@@ -60,3 +60,13 @@ def read(data: bytes, fallback_date: datetime | None = None) -> dict:
         "camera": camera or None,
         "large": _webp(img, LARGE), "thumb": _webp(img, THUMB),
     }
+
+
+def preview(data: bytes, size: int) -> bytes:
+    """Converte uma imagem (ex.: miniatura vinda do OneDrive) em webp de até `size` px."""
+    try:
+        img = Image.open(io.BytesIO(data))
+        img.load()
+    except (UnidentifiedImageError, OSError) as e:
+        raise ApiError("Não deu para ler a imagem do OneDrive.", 502) from e
+    return _webp(ImageOps.exif_transpose(img), size)

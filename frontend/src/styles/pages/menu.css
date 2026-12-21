@@ -24,3 +24,9 @@
 .change-item .mono { color: var(--muted); }
 .page-note { margin: 4px 20px 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
 .page-actions { display: flex; gap: 10px; padding: 16px 20px 0; }
+.onedrive-box { padding-bottom: 8px; }
+.onedrive-box .muted { color: var(--muted); font-size: 14px; margin-top: 14px; }
+.device-code { margin: 14px 20px 0; padding: 14px; border-radius: var(--radius); background: var(--surface); font-size: 30px; letter-spacing: 0.12em; text-align: center; user-select: all; }
+.import-progress { display: flex; align-items: center; gap: 10px; margin: 12px 20px 0; color: var(--text-2); }
+.error-text { color: var(--danger); }
+.section-label { margin: 26px 20px 6px; }

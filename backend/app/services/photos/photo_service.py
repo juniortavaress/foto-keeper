@@ -5,9 +5,11 @@ from datetime import datetime, timezone
 from flask import current_app
 
 from app.core.errors import ApiError
+from app.core.storage import StorageError
 from app.core.extensions import db
 from app.models import AlbumPhoto, Node, Photo
 from app.services.library.node_service import breadcrumb, get as get_node
+from app.services.onedrive import account, graph
 from app.services.onedrive.change_log import path_of, record
 from app.services.photos import images
 
@@ -21,6 +23,32 @@ def storage():
 def file_name(photo: Photo, size: str) -> str:
     ext = photo.filename.rsplit(".", 1)[-1].lower() if "." in photo.filename else "bin"
     return {"t": f"{photo.token}-t.webp", "l": f"{photo.token}-l.webp", "o": f"{photo.token}-o.{ext}"}[size]
+
+
+# Miniaturas pedidas ao OneDrive para fotos importadas (tamanho personalizado do Graph).
+REMOTE_SIZES = {"t": ("c480x480", images.THUMB), "l": ("c2048x2048", images.LARGE)}
+
+
+def read_file(photo: Photo, size: str) -> tuple[bytes | None, str | None]:
+    """(conteúdo, None) ou (None, link para baixar). Foto importada: a miniatura vem do OneDrive e fica guardada."""
+    store = storage()
+    try:
+        return store.read(file_name(photo, size)), None
+    except StorageError:
+        if not photo.onedrive_item_id:
+            raise ApiError("Arquivo da foto não encontrado.", 404) from None
+    token = account.token()
+    if size == "o":
+        item = graph.get_json(token, f"/me/drive/items/{photo.onedrive_item_id}?$select=id,@microsoft.graph.downloadUrl")
+        return None, item["@microsoft.graph.downloadUrl"]
+    custom, limit = REMOTE_SIZES[size]
+    data = (graph.get_bytes(token, f"/me/drive/items/{photo.onedrive_item_id}/thumbnails/0/{custom}/content")
+            or graph.get_bytes(token, f"/me/drive/items/{photo.onedrive_item_id}/thumbnails/0/large/content"))
+    if data is None:
+        raise ApiError("O OneDrive não tem miniatura desta foto.", 404)
+    data = images.preview(data, limit)
+    store.save(file_name(photo, size), data, "image/webp")
+    return data, None
 
 
 def wall_clock(dt: datetime) -> str:

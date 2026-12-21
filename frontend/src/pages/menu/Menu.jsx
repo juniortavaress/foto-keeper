@@ -15,7 +15,7 @@ export default function Menu() {
 
   const items = [
     { to: '/menu/fora-de-album', label: 'Fotos fora de álbum', meta: loose?.length },
-    { to: '/menu/onedrive', label: 'Mudanças para o OneDrive', meta: pending || undefined },
+    { to: '/menu/onedrive', label: 'OneDrive', meta: pending || undefined },
     { to: '/menu/lixeira', label: 'Lixeira', meta: trash?.length },
     { to: '/menu/configuracoes', label: 'Configurações' },
   ];
@@ -25,7 +25,7 @@ export default function Menu() {
       <Link to="/menu/onedrive" className="status-card">
         <span className={`dot ${pending === 0 ? 'ok' : ''}`} />
         <span className="grow">
-          <strong>{status?.connected ? 'OneDrive conectado' : 'OneDrive ainda não conectado'}</strong>
+          <strong>{status?.connected ? 'OneDrive conectado' : 'OneDrive não conectado'}</strong>
           <small>{pending ? `${plural(pending, 'mudança esperando', 'mudanças esperando')} para ir ao OneDrive` : 'Nada esperando para ir ao OneDrive'}</small>
         </span>
       </Link>

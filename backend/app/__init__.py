@@ -36,6 +36,9 @@ def create_app(config: dict | None = None) -> Flask:
         SUPABASE_URL=os.environ.get("SUPABASE_URL", ""),
         SUPABASE_SERVICE_KEY=os.environ.get("SUPABASE_SERVICE_KEY", ""),
         SUPABASE_BUCKET=os.environ.get("SUPABASE_BUCKET", "photos"),
+        # App público da Microsoft para login por código; pasta do OneDrive que o app espelha.
+        ONEDRIVE_CLIENT_ID=os.environ.get("ONEDRIVE_CLIENT_ID", "14d82eec-204b-4c2f-b7e8-296a70dab67e"),
+        ONEDRIVE_ROOT=os.environ.get("ONEDRIVE_ROOT", "Pessoal/Fotos").strip("/"),
     )
     app.config.update(config or {})
     app.config.setdefault("PHOTO_DIR", os.path.join(app.config["DATA_DIR"], "photos"))

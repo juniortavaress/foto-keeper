@@ -211,8 +211,32 @@ describe('Menu and its screens', () => {
     expect(await screen.findByText('3 mudanças esperando para ir ao OneDrive')).toBeInTheDocument();
   });
 
+  it('connects OneDrive with a code and imports', async () => {
+    let connected = false;
+    let polls = 0;
+    const calls = mockApi({
+      'GET onedrive/status': () => ({ connected, owner: connected ? 'Dono' : null, pending: 0, root: 'Pessoal/Fotos',
+        import: { state: 'idle', message: null, at: null } }),
+      'GET onedrive/changes': [],
+      'POST onedrive/login': { userCode: 'ABCD-1234', url: 'https://www.microsoft.com/link', expiresIn: 900, interval: 0.3 },
+      'POST onedrive/login/poll': () => {
+        polls += 1;
+        if (polls < 2) return { state: 'waiting' };
+        connected = true;
+        return { state: 'connected' };
+      },
+      'POST onedrive/import': {},
+    });
+    renderApp(<OneDrive />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar OneDrive' }));
+    expect(await screen.findByText('ABCD-1234')).toBeInTheDocument();
+    expect(await screen.findByText('Dono')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Importar fotos' }));
+    expect(calls.some((c) => c.method === 'POST' && c.path === 'onedrive/import')).toBe(true);
+  });
+
   it('lists the pending changes in words', async () => {
-    mockApi({ 'GET onedrive/changes': [{ id: 1, action: 'create_album', summary: 'Criar o álbum "Peri"', createdAt: '2026-12-21T10:00:00+00:00' }] });
+    mockApi({ 'GET onedrive/status': { connected: false, pending: 1, import: { state: 'idle' } }, 'GET onedrive/changes': [{ id: 1, action: 'create_album', summary: 'Criar o álbum "Peri"', createdAt: '2026-12-21T10:00:00+00:00' }] });
     renderApp(<OneDrive />);
     expect(await screen.findByText('Criar o álbum "Peri"')).toBeInTheDocument();
   });

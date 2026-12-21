@@ -1,6 +1,6 @@
 from urllib.parse import quote
 
-from flask import Blueprint, Response, abort, jsonify, request
+from flask import Blueprint, Response, abort, jsonify, redirect, request
 
 from app.core.auth_decorator import login_required
 from app.services.photos import photo_service
@@ -46,7 +46,9 @@ def file(photo_id, size):
     if size not in SIZES:
         abort(404)
     photo = photo_service.get(photo_id)
-    data = photo_service.storage().read(photo_service.file_name(photo, SIZES[size]))
+    data, link = photo_service.read_file(photo, SIZES[size])
+    if link:  # original de foto importada: baixa direto do OneDrive
+        return redirect(link)
     resp = Response(data, mimetype=photo.mime if size == "original" else "image/webp")
     # Privado: só o navegador da pessoa guarda; o arquivo de um token nunca muda.
     resp.headers["Cache-Control"] = "private, max-age=31536000, immutable"

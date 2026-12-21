@@ -66,7 +66,7 @@ def test_creating_records_what_changes_in_onedrive(client):
     assert 'Criar o álbum "Comidas"' in summaries
     assert not any("Fotos/Comidas" in s for s in summaries)  # álbum só de fotos não vira pasta
     status = client.get("/api/onedrive/status").get_json()
-    assert status == {"connected": False, "pending": 4}
+    assert status["connected"] is False and status["pending"] == 4
 
 
 def test_move_a_collection_moves_its_folder(client):

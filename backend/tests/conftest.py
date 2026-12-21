@@ -16,7 +16,7 @@ PASSWORD = "s3cret"
 TEST_DATABASE_URL = database_uri(os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/fotos_test"))
 MIGRATIONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "migrations")
-TABLES = "pending_changes, album_photos, photos, nodes"
+TABLES = "onedrive_account, pending_changes, album_photos, photos, nodes"
 
 
 def make_config(tmp_path, **extra) -> dict:

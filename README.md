@@ -21,6 +21,7 @@ cd frontend && npm test
 | `SECRET_KEY` | sim | Assina a sessão |
 | `DATABASE_URL` | sim | Banco Postgres |
 | `APP_PASSWORD` | sim | Senha para entrar no app |
+| `ONEDRIVE_ROOT` | não | Pasta do OneDrive espelhada (padrão `Pessoal/Fotos`) |
 | `TRUSTED_PROXIES` | não | Proxies na frente (Vercel + Render = 2) |
 | `DATA_DIR` | não | Pasta das fotos locais (padrão `data`) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET` | em produção | Storage das fotos |

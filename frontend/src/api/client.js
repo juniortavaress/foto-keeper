@@ -2,6 +2,7 @@
 // Usado por:
 //   - api/store.js
 //   - pages/albums/Albums.jsx
+//   - pages/onedrive/OneDrive.jsx
 //   - shared/auth/AuthContext.jsx
 //   - shared/hooks/usePhotoActions.js
 //   - shared/ui/modals/library/CreateNodeModal.jsx

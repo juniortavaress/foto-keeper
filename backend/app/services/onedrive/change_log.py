@@ -17,11 +17,6 @@ def record(action: str, summary: str, **payload) -> None:
     db.session.add(PendingChange(action=action, summary=summary, payload=payload))
 
 
-def status() -> dict:
-    pending = PendingChange.query.filter(PendingChange.applied_at.is_(None))
-    return {"connected": False, "pending": pending.count()}
-
-
 def list_pending(limit: int = 200) -> list[dict]:
     rows = (PendingChange.query.filter(PendingChange.applied_at.is_(None))
             .order_by(PendingChange.id.desc()).limit(limit).all())

@@ -2,6 +2,7 @@
 // Usado por:
 //   - app/Providers.jsx
 //   - pages/albums/Albums.jsx
+//   - pages/onedrive/OneDrive.jsx
 //   - pages/trash/Trash.jsx
 //   - pages/viewer/Viewer.jsx
 //   - shared/components/photos/PhotoBrowser.jsx
