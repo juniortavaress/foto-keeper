@@ -3,7 +3,7 @@
  * Usado por: app/main.jsx
  */
 
-.list { margin: 14px 20px 0 var(--gutter); padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.list { margin: 14px var(--gutter) 0 var(--gutter); padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .list li { border-bottom: 1px solid var(--line); }
 .list a, .list button, .list .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 0; border: 0; background: transparent; text-align: left; font-size: 18px; }
 .list .grow { flex: 1; min-width: 0; }
@@ -12,33 +12,35 @@
 .settings-group { margin-top: 22px; }
 .settings-group .label { margin: 0 0 10px var(--gutter); }
 .settings-group .list { margin-top: 0; }
-.settings-group .segmented { margin: 0 20px 0 var(--gutter); }
 .changes-list { margin-top: 14px; border-top: 1px solid var(--line); }
-.change-item { padding: 12px 20px 12px var(--gutter); border-bottom: 1px solid var(--line); }
+.change-item { padding: 12px var(--gutter) 12px var(--gutter); border-bottom: 1px solid var(--line); }
 .change-item p { margin: 0; }
 .change-item .mono { color: var(--muted); }
-.page-note { margin: 4px 20px 0 var(--gutter); color: var(--text-2); font-size: 15px; line-height: 1.45; }
-.page-actions { display: flex; gap: 10px; padding: 16px 20px 0 var(--gutter); }
+.page-note { margin: 4px var(--gutter) 0 var(--gutter); color: var(--text-2); font-size: 15px; line-height: 1.45; }
+.page-actions { display: flex; gap: 10px; padding: 16px var(--gutter) 0 var(--gutter); }
 .error-text { color: var(--danger); }
-.settings-group .segmented { max-width: 420px; }
 
-/* Tela do OneDrive: cartão da conta e o histórico logo abaixo, na mesma coluna. */
-.od-card { margin: 8px 20px 0 var(--gutter); padding: 18px 18px 20px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
-.od-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 18px; font-weight: 700; }
-.od-title .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
-.od-title .dot.ok { background: var(--ok); }
+/* Tela do OneDrive: status, fatos em linhas e o histórico, tudo na mesma coluna e sem cartão. */
+.od-card { margin: 8px var(--gutter) 0; }
+.od-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 17px; font-weight: 600; }
+.od-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--muted) 18%, transparent); }
+.od-title .dot.ok { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 18%, transparent); }
 .od-note { margin: 8px 0 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
-.od-facts { display: grid; gap: 12px; margin: 16px 0 0; }
-.od-facts dt { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
-.od-facts dd { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
+.od-facts { margin: 18px 0 0; border-top: 1px solid var(--line); }
+.od-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.od-facts dt { flex: none; font-family: var(--mono); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.od-facts dd { margin: 0; color: var(--text-2); font-size: 14px; text-align: right; overflow-wrap: anywhere; }
 .od-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.device-code { margin: 14px 0 0; padding: 14px; border-radius: var(--radius); background: var(--bg); font-size: 30px; letter-spacing: 0.12em; text-align: center; user-select: all; }
+.device-code { margin: 14px 0 0; padding: 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); font-size: 30px; letter-spacing: 0.12em; text-align: center; user-select: all; }
 .import-progress { display: inline-flex; align-items: center; gap: 10px; }
-.od-history { margin: 28px 20px 0 var(--gutter); }
-.od-history .changes-list { margin: 0; }
-.od-history .change-item { padding-inline: 0; }
+.od-history { margin: 36px var(--gutter) 0; }
+.od-history .label { margin: 0 0 6px; }
+.od-history .changes-list { margin: 0; border-top: 1px solid var(--line); }
+.od-history .change-item { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.od-history .change-item p { margin: 0; font-size: 15px; }
+.od-history .change-item .mono { flex: none; font-size: 11px; color: var(--muted); }
 .od-history .empty-state { padding: 28px 0; }
-.section-label { margin: 26px 20px 6px var(--gutter); }
+.section-label { margin: 26px var(--gutter) 6px var(--gutter); }
 
 /* Cartão de pasta: igual ao de álbum, com um selo de pasta no canto da capa. */
 .folder-list .folder-icon { color: var(--accent); flex: none; }
@@ -49,3 +51,9 @@
 .file-drop > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 40px; border: 2px dashed var(--accent); border-radius: var(--radius); background: var(--surface); color: var(--accent); text-align: center; }
 .file-drop strong { color: var(--text); font-size: 18px; }
 .file-drop span { color: var(--muted); font-size: 14px; }
+.menu-list { margin-top: 8px; }
+.list button.danger { color: var(--danger); }
+@media (max-width: 599px) {
+  .od-history .change-item { display: block; }
+  .od-history .change-item .mono { display: block; margin-top: 4px; }
+}

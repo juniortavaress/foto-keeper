@@ -54,6 +54,9 @@ def wall_clock(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).replace(tzinfo=None).isoformat()
 
 
+TRASH_DAYS = 30
+
+
 def card(p: Photo) -> dict:
     return {"id": p.id, "token": p.token, "takenAt": wall_clock(p.taken_at), "favorite": p.favorite,
             "w": p.width, "h": p.height}
@@ -95,6 +98,10 @@ def list_view(view: str) -> list[dict]:
         elif view == "loose":
             q = q.filter(~Photo.id.in_(db.session.query(AlbumPhoto.photo_id)))
         q = q.order_by(Photo.taken_at.desc(), Photo.id.desc())
+    if view == "trash":
+        # Dias até o OneDrive apagar de vez (a lixeira de lá guarda 30 dias)
+        now = datetime.now(timezone.utc)
+        return [{**card(p), "daysLeft": max(0, TRASH_DAYS - (now - p.deleted_at).days)} for p in q.all()]
     return [card(p) for p in q.all()]
 
 

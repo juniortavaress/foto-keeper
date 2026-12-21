@@ -27,6 +27,8 @@ export {
   Info as IconInfo,
   LibraryBig as IconAlbums,
   Menu as IconMenu,
+  Monitor as IconSystem,
+  Moon as IconMoon,
   Pencil as IconEdit,
   EllipsisVertical as IconMore,
   Plus as IconPlus,
@@ -35,6 +37,7 @@ export {
   Search as IconSearch,
   Settings as IconSettings,
   Share2 as IconShare,
+  Sun as IconSun,
   Trash2 as IconTrash,
   Upload as IconUpload,
 } from 'lucide-react';

@@ -2,6 +2,7 @@
 // Usado por:
 //   - pages/albums/Albums.jsx
 //   - pages/folders/Folders.jsx
+//   - pages/menu/Menu.jsx
 
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';

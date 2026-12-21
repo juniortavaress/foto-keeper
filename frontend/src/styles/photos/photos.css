@@ -7,7 +7,7 @@
 .year-label { display: flex; align-items: baseline; gap: 10px; margin: 20px var(--gutter) 8px; }
 .year-label strong { font-size: 26px; color: var(--accent); }
 .year-label i { flex: 1; height: 1px; background: var(--line); }
-.photo-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 2px; padding: 0 var(--gutter); touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.photo-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 2px; padding: 0 var(--gutter) 0 var(--gutter); touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .tile { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: var(--placeholder); overflow: hidden; }
 .tile img { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; pointer-events: none; }
 .tile .fav { position: absolute; right: 5px; bottom: 5px; color: #FFF; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
@@ -22,7 +22,7 @@
 .action-bar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 0; background: transparent; font-family: var(--mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
 .action-bar button.danger { color: var(--danger); }
 
-.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; padding: 12px var(--gutter) 0; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; padding: 12px var(--gutter) 0 var(--gutter); }
 .card { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .card-cover { aspect-ratio: 1; border-radius: var(--radius); overflow: hidden; background: var(--placeholder); display: grid; gap: 2px; }
 .card-cover.mosaic { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
@@ -36,7 +36,6 @@
   .cards { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 }
 @media (min-width: 900px) {
-  .photo-grid, .cards { padding-left: 32px; padding-right: 32px; }
   .day-label, .year-label, .section-label { margin-left: 32px; }
 }
 /* Coleção destacada enquanto um álbum é arrastado por cima */
@@ -55,3 +54,6 @@
 /* Sem a moldura quadrada do navegador ao tocar no cartão; no teclado, o foco aparece na capa */
 .card:focus { outline: none; }
 .card:focus-visible .card-cover { box-shadow: 0 0 0 2px var(--accent); }
+/* Lixeira: dias até o OneDrive apagar de vez */
+.tile .days-left { position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #FFF; font-family: var(--mono); font-size: 11px; }
+.tile .days-left.soon { background: var(--danger); }

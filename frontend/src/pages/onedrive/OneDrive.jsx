@@ -148,7 +148,7 @@ export default function OneDrive() {
   const { data: status, error } = useData('onedrive/status');
   const { data: changes } = useData('onedrive/changes');
   return (
-    <Layout title="OneDrive" crumbs={[{ to: '/menu', label: 'Menu' }]} small tabs={false} narrow>
+    <Layout title="OneDrive" crumbs={[{ to: '/menu', label: 'Menu' }]} small>
       {!status ? <Loading error={error} /> : status.connected ? <Connected status={status} /> : <Connect />}
       <section className="od-history">
         <p className="label">Últimas mudanças feitas no OneDrive</p>

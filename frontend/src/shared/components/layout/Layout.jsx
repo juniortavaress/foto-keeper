@@ -46,11 +46,11 @@ function Crumb({ crumb }) {
 /**
  * title, actions (botões à direita),
  * crumbs ([{ to, label, onDropNode, onDropPhotos }]: a trilha em cima do título; tocar nela volta, no lugar de uma seta), small (título menor), tabs (barra de abas; padrão true),
- * header (troca o cabeçalho inteiro, ex.: barras da seleção), narrow (coluna estreita: telas de lista e ajustes).
+ * header (troca o cabeçalho inteiro, ex.: barras da seleção).
  */
-export default function Layout({ title, actions, crumbs, small, tabs = true, header, narrow, children }) {
+export default function Layout({ title, actions, crumbs, small, tabs = true, header, children }) {
   return (
-    <div className={`shell ${tabs ? '' : 'no-tabs'} ${narrow ? 'narrow' : ''}`}>
+    <div className={`shell ${tabs ? '' : 'no-tabs'}`}>
       {header || (
         <>
           {/* A faixa ocupa a largura toda (fundo ao rolar); o conteúdo dela fica na mesma coluna da tela. */}

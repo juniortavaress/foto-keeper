@@ -7,14 +7,13 @@
 .shell { --gutter: 20px; display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(var(--tabbar) + var(--safe-bottom) + 12px); }
 .shell.no-tabs { padding-bottom: calc(var(--safe-bottom) + 24px); }
 .top-band { position: sticky; top: 0; z-index: 20; background: var(--bg); }
-.top { display: flex; align-items: center; gap: 2px; min-height: 60px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 8px 4px var(--gutter); background: var(--bg); }
+.top { display: flex; align-items: center; gap: 2px; min-height: 60px; padding: calc(env(safe-area-inset-top, 0px) + 8px) calc(var(--gutter) - 12px) 4px var(--gutter); background: var(--bg); }
 .top-title { flex: 1; min-width: 0; }
 .top h1 { min-width: 0; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top.small h1 { font-size: 24px; }
 .top-count { padding-right: 12px; }
 
 .top { width: 100%; max-width: 1100px; margin-inline: auto; }
-.narrow .top, .narrow .content { max-width: 680px; }
 .crumbs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 2px; padding: 0; list-style: none; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
 .crumbs li + li::before { content: '›'; margin-right: 4px; }
 .crumbs a { color: var(--text-2); padding: 6px 0; } /* área de toque maior */
@@ -41,3 +40,4 @@
 }
 /* Trilha como alvo de soltar: pílula com folga, sem mover o texto (margem negativa compensa o padding) */
 .crumbs a.drop-over { margin: 0 -10px; padding: 6px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.top > .link-btn { margin-right: 12px; } /* texto no topo termina na mesma linha que os ícones */

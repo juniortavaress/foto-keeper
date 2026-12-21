@@ -142,3 +142,9 @@ def test_upload_reports_onedrive_progress(client, onedrive):
     assert client.post("/api/photos/upload", data=form, content_type="multipart/form-data").status_code == 201
     assert client.get("/api/photos/upload/abc123").get_json() == {"pct": 100}
     assert client.get("/api/photos/upload/outro").get_json() == {"pct": 0}
+
+
+def test_trash_shows_days_left_until_onedrive_deletes(client, onedrive):
+    photo = upload(client).get_json()["photo"]
+    client.post("/api/photos/trash", json={"ids": [photo["id"]]})
+    assert client.get("/api/photos?view=trash").get_json()[0]["daysLeft"] == 30

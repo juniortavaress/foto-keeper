@@ -432,10 +432,13 @@ describe('Menu and its screens', () => {
   it('theme choice is saved and applied', async () => {
     mockApi({});
     renderApp(<Menu />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Claro' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Tema/ }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /Claro/ }));
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(localStorage.getItem('theme')).toBe('light');
-    await userEvent.click(screen.getByRole('button', { name: 'Escuro' }));
+    expect(screen.getByRole('button', { name: /Tema/ })).toHaveTextContent('Claro');
+    await userEvent.click(screen.getByRole('button', { name: /Tema/ }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /Escuro/ }));
     expect(document.documentElement.dataset.theme).toBe('dark');
   });
 });

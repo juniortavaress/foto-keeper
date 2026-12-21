@@ -48,7 +48,12 @@ function Tile({ photo, selecting, on, onOpen, onToggle, onHold, drag }) {
       onMouseDown={start} onMouseMove={move} onMouseUp={cancel} onMouseLeave={cancel}
       onContextMenu={(e) => e.preventDefault()} onClick={click} {...drag}>
       <img src={photoUrl(photo.id)} alt="" loading="lazy" decoding="async" />
-      {photo.favorite && <IconHeart className="fav" size={16} fill="currentColor" aria-hidden="true" />}
+      {photo.daysLeft != null && (
+        <span className={`days-left ${photo.daysLeft <= 3 ? 'soon' : ''}`} title="Dias até o OneDrive apagar de vez">
+          {photo.daysLeft === 0 ? 'hoje' : `${photo.daysLeft} ${photo.daysLeft === 1 ? 'dia' : 'dias'}`}
+        </span>
+      )}
+      {photo.favorite && photo.daysLeft == null && <IconHeart className="fav" size={16} fill="currentColor" aria-hidden="true" />}
       {selecting && <span className="check">{on && <IconCheck size={13} strokeWidth={3.5} aria-hidden="true" />}</span>}
     </button>
   );

@@ -43,13 +43,10 @@ export default function Trash() {
   );
 
   return (
-    <Layout title="Lixeira" crumbs={[{ to: '/menu', label: 'Menu' }]} small tabs={false} actions={empty} header={header || undefined}>
+    <Layout title="Lixeira" crumbs={[{ to: '/menu', label: 'Menu' }]} small actions={empty} header={header || undefined}>
       {!photos ? <Loading error={error} /> : photos.length ? (
-        <>
-          <p className="page-note">Estas fotos estão na lixeira do OneDrive (ficam lá 30 dias). Segure uma foto para recuperar.</p>
-          <PhotoGrid photos={photos} group="none" selection={selection}
-            onOpen={(p) => navigate(`/foto/${p.id}`, { state: { ids: photos.map((x) => x.id) } })} />
-        </>
+        <PhotoGrid photos={photos} group="none" selection={selection}
+          onOpen={(p) => navigate(`/foto/${p.id}`, { state: { ids: photos.map((x) => x.id) } })} />
       ) : <EmptyState icon={IconTrash} title="Lixeira vazia" />}
     </Layout>
   );
