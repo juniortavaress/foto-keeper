@@ -82,3 +82,6 @@
 .modal.upload-done > h2 { order: 1; text-align: center; }
 .modal.upload-done > .upload-done-where { order: 1; margin: -6px 0 4px; text-align: center; color: var(--muted); font-size: 15px; }
 .modal.upload-done .upload-thumbs { justify-content: center; }
+/* Escolhida: o destaque pega a linha inteira, seta junto */
+.tree-item:has(.tree-row[aria-pressed='true']) { background: var(--selected); }
+.tree-item .tree-row[aria-pressed='true'] { background: transparent; }

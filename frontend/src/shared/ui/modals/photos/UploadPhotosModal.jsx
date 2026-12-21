@@ -124,7 +124,7 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
   const ok = status.filter((s) => s === 'done').length;
   const where = pathOf(tree, target);
   const doneTitle = ok ? `${photosText(ok)} ${ok === 1 ? 'enviada' : 'enviadas'}` : 'Nenhuma foto nova enviada';
-  const thumbClass = (i) => (running && i === done ? 'now' : running && status[i] === 'wait' ? 'wait' : status[i]);
+  const thumbClass = (i) => (running && i === done ? 'now' : status[i] === 'wait' ? (running || finished ? 'wait' : '') : status[i]);
 
   return (
     <ModalBase className={finished ? 'upload-done' : ''} onClose={running ? undefined : onClose} onSubmit={start}
