@@ -1,0 +1,23 @@
+/*
+ * Botões: cápsula cheia (ação principal), contorno, perigo e botão de ícone.
+ * Usado por: app/main.jsx
+ */
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font-size: 17px; font-weight: 600; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #FFF; }
+.btn.block { width: 100%; }
+.btn.small { min-height: 38px; padding: 0 16px; font-size: 15px; }
+.icon-btn { width: 44px; height: 44px; display: inline-grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--text); flex: none; }
+.icon-btn:active { background: var(--line); }
+.icon-btn.accent { color: var(--accent); }
+.link-btn { border: 0; background: transparent; padding: 8px 4px; color: var(--accent); font-family: var(--mono); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+.segmented { display: flex; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px; gap: 3px; }
+.segmented button { flex: 1; min-height: 38px; border: 0; border-radius: 999px; background: transparent; font-weight: 600; font-size: 15px; }
+.segmented button[aria-pressed='true'], .segmented button[aria-selected='true'] { background: var(--accent); color: var(--on-accent); }
+.switch { width: 44px; height: 26px; flex: none; border: 0; border-radius: 999px; background: var(--line-strong); position: relative; padding: 0; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--text); transition: transform 0.18s ease; }
+.switch[aria-checked='true'] { background: var(--accent); }
+.switch[aria-checked='true']::after { transform: translateX(18px); background: var(--on-accent); }
+.input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); font-size: 18px; }
+.input:focus { border-color: var(--accent); outline: none; }

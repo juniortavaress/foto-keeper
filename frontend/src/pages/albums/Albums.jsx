@@ -1,0 +1,144 @@
+// Aba Álbuns: o início e cada coleção mostram cartões; um álbum mostra as fotos dele.
+// O + cria coleção, álbum ou envia fotos; o ⋮ edita ou apaga a coleção/álbum aberto.
+// Usado por: app/App.jsx
+
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { api } from '../../api/client';
+import { refresh, useData } from '../../api/store';
+import EmptyState from '../../shared/components/feedback/EmptyState';
+import Loading from '../../shared/components/feedback/Loading';
+import { IconAlbums, IconImages, IconMore, IconPlus } from '../../shared/components/icons';
+import Layout from '../../shared/components/layout/Layout';
+import PhotoBrowser from '../../shared/components/photos/PhotoBrowser';
+import { useConfirm } from '../../shared/confirm/ConfirmContext';
+import usePickPhotos from '../../shared/hooks/usePickPhotos';
+import CreateNodeModal from '../../shared/ui/modals/library/CreateNodeModal';
+import EditNodeModal from '../../shared/ui/modals/library/EditNodeModal';
+import PopoverMenu from '../../shared/ui/popover/PopoverMenu';
+import { useToast } from '../../shared/ui/toast/ToastProvider';
+import NodeCard from './components/NodeCard';
+
+const ICON = { size: 24, strokeWidth: 1.8, 'aria-hidden': true };
+
+function Cards({ children: nodes }) {
+  const collections = nodes.filter((n) => n.kind === 'collection');
+  const albums = nodes.filter((n) => n.kind !== 'collection');
+  // Com os dois tipos, separa em seções; com um só, a grade fica direta.
+  const both = collections.length > 0 && albums.length > 0;
+  return (
+    <>
+      {both && <p className="label section-label">Coleções</p>}
+      {collections.length > 0 && <div className="cards">{collections.map((n) => <NodeCard key={n.id} node={n} />)}</div>}
+      {both && <p className="label section-label">Álbuns</p>}
+      {albums.length > 0 && <div className="cards">{albums.map((n) => <NodeCard key={n.id} node={n} />)}</div>}
+    </>
+  );
+}
+
+export default function Albums() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const { data, error } = useData(id ? `nodes/${id}` : 'nodes');
+  const node = data?.node;
+  const isAlbum = node && node.kind !== 'collection';
+  const { data: photos, error: photosError } = useData(isAlbum ? `nodes/${id}/photos` : null);
+  const upload = usePickPhotos(node?.kind === 'album' ? node.id : null);
+  const [menu, setMenu] = useState(null); // 'add' | 'more'
+  const [creating, setCreating] = useState(null); // tipo a criar
+  const [editing, setEditing] = useState(false);
+
+  async function remove() {
+    const ok = await confirm({
+      title: `Apagar "${node.name}"?`,
+      message: node.kind === 'virtual'
+        ? 'Só o álbum some. As fotos continuam nas pastas delas.'
+        : 'Só dá para apagar vazio. No OneDrive o álbum precisa ser apagado pelo site; a pasta vazia sai daqui.',
+    });
+    if (!ok) return;
+    try {
+      await api.del(`nodes/${node.id}`);
+      await refresh(() => true);
+      toast(`"${node.name}" apagado`);
+      navigate(node.parentId ? `/albuns/${node.parentId}` : '/albuns', { replace: true });
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+
+  const addItems = [
+    ...(isAlbum ? [] : [
+      { label: 'Nova coleção', hint: 'Pasta para guardar álbuns', onClick: () => setCreating('collection') },
+      { label: 'Novo álbum', hint: 'Pasta + álbum no OneDrive', onClick: () => setCreating('album') },
+      { label: 'Novo álbum só de fotos', hint: 'Junta fotos de vários anos', onClick: () => setCreating('virtual') },
+    ]),
+    { label: 'Enviar fotos', hint: node?.kind === 'album' ? `Para ${node.name}` : 'Da galeria do celular', onClick: upload.pick },
+  ];
+  const moreItems = node ? [
+    { label: 'Renomear ou mudar de lugar', onClick: () => setEditing(true) },
+    { label: 'Apagar', hint: node.kind === 'virtual' ? 'As fotos ficam' : 'Só se estiver vazio', danger: true, onClick: remove },
+  ] : [];
+
+  const actions = (
+    <>
+      {node?.kind !== 'virtual' && (
+        <button type="button" className="icon-btn" onClick={() => setMenu('add')} aria-label="Criar ou enviar" title="Criar ou enviar">
+          <IconPlus {...ICON} />
+        </button>
+      )}
+      {node && (
+        <button type="button" className="icon-btn" onClick={() => setMenu('more')} aria-label="Mais opções" title="Mais opções">
+          <IconMore {...ICON} />
+        </button>
+      )}
+    </>
+  );
+  const crumbs = data ? [{ to: '/albuns', label: 'Álbuns' }, ...data.path.slice(0, -1).map((p) => ({ to: `/albuns/${p.id}`, label: p.name }))] : [];
+  const layout = { title: node ? node.name : 'Álbuns', actions, crumbs: node ? crumbs : undefined, back: node ? true : undefined };
+
+  const extras = (
+    <>
+      {menu && <PopoverMenu label={menu === 'add' ? 'Criar ou enviar' : 'Opções'} items={menu === 'add' ? addItems : moreItems} onClose={() => setMenu(null)} />}
+      {creating && <CreateNodeModal kind={creating} parentId={node?.kind === 'collection' ? node.id : null} onClose={() => setCreating(null)} />}
+      {editing && <EditNodeModal node={node} onClose={() => setEditing(false)} />}
+      {upload.element}
+    </>
+  );
+
+  if (!data || (isAlbum && !photos)) {
+    return <Layout {...layout}><Loading error={error || photosError} />{extras}</Layout>;
+  }
+
+  if (isAlbum) {
+    return (
+      <>
+        <PhotoBrowser layout={layout} photos={photos} album={node}
+          empty={node.kind === 'album' ? (
+            <EmptyState icon={IconImages} title="Álbum vazio" subtitle="Envie fotos da galeria do celular para este álbum.">
+              <button type="button" className="btn primary" onClick={upload.pick}>Enviar fotos</button>
+            </EmptyState>
+          ) : (
+            <EmptyState icon={IconImages} title="Álbum vazio"
+              subtitle="Este álbum não tem pasta. Segure uma foto em outro álbum e use Adicionar para trazer para cá." />
+          )} />
+        {extras}
+      </>
+    );
+  }
+
+  return (
+    <Layout {...layout}>
+      {data.children.length ? <Cards>{data.children}</Cards> : (
+        <EmptyState icon={IconAlbums} title={node ? 'Coleção vazia' : 'Nenhum álbum ainda'}
+          subtitle={node ? 'Crie álbuns ou outras coleções aqui dentro.' : 'Comece por uma coleção (ex.: 2026) ou um álbum.'}>
+          <button type="button" className="btn primary" onClick={() => setCreating(node ? 'album' : 'collection')}>
+            {node ? 'Novo álbum' : 'Nova coleção'}
+          </button>
+        </EmptyState>
+      )}
+      {extras}
+    </Layout>
+  );
+}

@@ -1,0 +1,36 @@
+/*
+ * Foto em tela cheia: um toque esconde os menus, deslizar troca de foto, arrastar para cima mostra as informações.
+ * Usado por: app/main.jsx
+ */
+
+.viewer { position: fixed; inset: 0; z-index: 50; background: var(--viewer); color: #EDE6DA; overflow: hidden; touch-action: none; }
+.viewer-stage { position: absolute; inset: 0; width: 100%; display: grid; place-items: center; padding: 0; border: 0; background: transparent; transition: transform 0.22s ease; }
+.viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.viewer-bar { position: absolute; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 4px; background: rgba(11, 10, 9, 0.72); backdrop-filter: blur(8px); transition: opacity 0.18s ease, transform 0.18s ease; }
+.viewer-bar.top-bar { top: 0; padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px 6px 4px; }
+.viewer-bar.bottom-bar { bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: var(--safe-bottom); height: calc(72px + var(--safe-bottom)); }
+.viewer-bar .icon-btn { color: #EDE6DA; }
+.viewer-bar .when { flex: 1; min-width: 0; }
+.viewer-bar .when strong { display: block; font-size: 16px; }
+.viewer-bar .when span { font-family: var(--mono); font-size: 11px; color: #9C9286; }
+.viewer-bar.bottom-bar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; background: transparent; color: #EDE6DA; font-family: var(--mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+.viewer-bar.bottom-bar button.wide { grid-column: 1 / -1; flex-direction: row; gap: 10px; font-size: 12px; }
+.viewer-bar.bottom-bar button.on svg { color: var(--accent); fill: var(--accent); }
+.viewer.bare .viewer-bar.top-bar { opacity: 0; transform: translateY(-100%); pointer-events: none; }
+.viewer.bare .viewer-bar.bottom-bar { opacity: 0; transform: translateY(100%); pointer-events: none; }
+.viewer .handle { position: absolute; left: 50%; bottom: calc(80px + var(--safe-bottom)); transform: translateX(-50%); width: 36px; height: 4px; border-radius: 2px; background: rgba(237, 230, 218, 0.5); border: 0; padding: 0; }
+.viewer.bare .handle { opacity: 0; }
+
+.info-sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; max-height: 62dvh; overflow-y: auto; padding: 10px 20px calc(var(--safe-bottom) + 24px); background: var(--surface); color: var(--text); border-radius: 24px 24px 0 0; animation: sheet-in 0.24s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.info-sheet::before { content: ''; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong); margin: 0 auto 14px; }
+.info-sheet h2 { margin: 0 0 2px; font-size: 22px; }
+.info-sheet dl { margin: 14px 0 0; display: grid; gap: 14px; }
+.info-sheet dt { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.info-sheet dd { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
+.info-close { margin-top: 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text); font-size: 14px; }
+.viewer-nav { position: absolute; top: 50%; z-index: 2; transform: translateY(-50%); background: rgba(11, 10, 9, 0.5) !important; }
+.viewer-nav.prev { left: 12px; }
+.viewer-nav.next { right: 12px; }
+@media (hover: none) { .viewer-nav { display: none !important; } }

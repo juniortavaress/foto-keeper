@@ -1,0 +1,106 @@
+import io
+import os
+
+import pytest
+from flask_migrate import upgrade
+from PIL import Image
+from sqlalchemy import create_engine, text
+
+from app import create_app, database_uri
+from app.core import rate_limit
+from app.core.extensions import db
+
+PASSWORD = "s3cret"
+
+# Banco separado, nunca o de desenvolvimento. Criado na primeira execução se não existir.
+TEST_DATABASE_URL = database_uri(os.environ.get(
+    "TEST_DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/fotos_test"))
+MIGRATIONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "migrations")
+TABLES = "pending_changes, album_photos, photos, nodes"
+
+
+def make_config(tmp_path, **extra) -> dict:
+    return {
+        "TESTING": True,
+        "APP_PASSWORD": PASSWORD,
+        "SECRET_KEY": "test",
+        "COMPRESS_MIN_SIZE": 0,
+        "SQLALCHEMY_DATABASE_URI": TEST_DATABASE_URL,
+        "DATA_DIR": str(tmp_path),
+        "PHOTO_DIR": str(tmp_path / "photos"),
+        **extra,
+    }
+
+
+def _create_database_if_missing():
+    base, name = TEST_DATABASE_URL.rsplit("/", 1)
+    engine = create_engine(f"{base}/postgres", isolation_level="AUTOCOMMIT")
+    with engine.connect() as conn:
+        if not conn.execute(text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": name}).scalar():
+            conn.execute(text(f'CREATE DATABASE "{name}"'))
+    engine.dispose()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def schema(tmp_path_factory):
+    """Esquema novo, a partir das migrations, uma vez por execução."""
+    _create_database_if_missing()
+    app = create_app(make_config(tmp_path_factory.mktemp("schema")))
+    with app.app_context():
+        db.session.execute(text(f"DROP TABLE IF EXISTS {TABLES}, alembic_version CASCADE"))
+        db.session.commit()
+        upgrade(directory=MIGRATIONS)
+        db.engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def clean_tables(schema):
+    rate_limit.failures.clear()
+    engine = create_engine(TEST_DATABASE_URL)
+    with engine.begin() as conn:
+        conn.execute(text(f"TRUNCATE {TABLES} RESTART IDENTITY CASCADE"))
+    engine.dispose()
+
+
+@pytest.fixture
+def app(tmp_path):
+    application = create_app(make_config(tmp_path))
+    yield application
+    with application.app_context():
+        db.engine.dispose()
+
+
+@pytest.fixture
+def anon(app):
+    return app.test_client()
+
+
+@pytest.fixture
+def client(app):
+    c = app.test_client()
+    assert c.post("/api/login", json={"password": PASSWORD}).status_code == 200
+    return c
+
+
+def jpeg_bytes(size=(1200, 900), color=(200, 30, 30), date="2026:12:06 10:30:00", model="Galaxy S24"):
+    """JPEG com data e câmera no EXIF, como vem do celular."""
+    img = Image.new("RGB", size, color)
+    exif = Image.Exif()
+    exif[272] = model
+    exif[271] = "samsung"
+    exif.get_ifd(0x8769)[36867] = date
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", exif=exif)
+    return buf.getvalue()
+
+
+def make_node(client, name, kind, parent=None):
+    r = client.post("/api/nodes", json={"name": name, "kind": kind, "parentId": parent})
+    assert r.status_code == 201, r.get_json()
+    return r.get_json()["id"]
+
+
+def upload(client, node_id, name="IMG_001.jpg", data=None):
+    data = data if data is not None else jpeg_bytes()
+    return client.post(f"/api/nodes/{node_id}/photos", data={"file": (io.BytesIO(data), name)},
+                       content_type="multipart/form-data")

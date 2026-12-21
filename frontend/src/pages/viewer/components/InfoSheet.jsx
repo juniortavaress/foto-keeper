@@ -1,0 +1,46 @@
+// Informações da foto (sobem de baixo): data, câmera, tamanho, álbuns, pasta no OneDrive.
+// Usado por: pages/viewer/Viewer.jsx
+
+import { Link } from 'react-router-dom';
+import { longDate, timeOf } from '../../../shared/utils/dates';
+
+// "2,4 MB" ou, abaixo de 1 MB, "350 KB".
+const fileSize = (bytes) => (bytes < 1024 * 1024
+  ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+  : `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`);
+
+export default function InfoSheet({ photo, onClose }) {
+  return (
+    <section className="info-sheet" aria-label="Informações da foto" onClick={(e) => e.stopPropagation()}>
+      <h2>{longDate(photo.takenAt)}</h2>
+      <span className="mono muted">{timeOf(photo.takenAt)}</span>
+      <dl>
+        <div>
+          <dt>Arquivo</dt>
+          <dd>{photo.filename} · {photo.w} × {photo.h} · {fileSize(photo.size)}</dd>
+        </div>
+        {photo.camera && (
+          <div>
+            <dt>Câmera</dt>
+            <dd>{photo.camera}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Álbuns</dt>
+          <dd>
+            {photo.albums.length ? (
+              <span className="chips">
+                {photo.albums.map((a) => <Link key={a.id} to={`/albuns/${a.id}`}>{a.name}</Link>)}
+              </span>
+            ) : 'Fora de álbum'}
+          </dd>
+        </div>
+        <div>
+          <dt>Pasta no OneDrive</dt>
+          <dd>{photo.home ? photo.home.folder : 'Sem pasta'}</dd>
+        </div>
+      </dl>
+      <button type="button" className="btn block info-close" onClick={onClose}>Fechar</button>
+    </section>
+  );
+}

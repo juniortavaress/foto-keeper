@@ -1,0 +1,19 @@
+// Fotos fora de álbum: as que não estão em nenhum álbum (segure e use Adicionar ou Mover para organizar).
+// Usado por: app/App.jsx
+
+import { useData } from '../../api/store';
+import EmptyState from '../../shared/components/feedback/EmptyState';
+import Loading from '../../shared/components/feedback/Loading';
+import { IconCheck } from '../../shared/components/icons';
+import Layout from '../../shared/components/layout/Layout';
+import PhotoBrowser from '../../shared/components/photos/PhotoBrowser';
+
+export default function LoosePhotos() {
+  const { data: photos, error } = useData('photos?view=loose');
+  const layout = { title: 'Fora de álbum', back: '/menu', small: true, tabs: false };
+  if (!photos) return <Layout {...layout}><Loading error={error} /></Layout>;
+  return (
+    <PhotoBrowser layout={layout} photos={photos}
+      empty={<EmptyState icon={IconCheck} title="Tudo organizado" subtitle="Todas as fotos estão em algum álbum." />} />
+  );
+}

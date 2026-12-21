@@ -1,0 +1,162 @@
+// Foto em tela cheia. Um toque esconde ou mostra os menus; deslizar para os lados troca de foto;
+// arrastar para cima mostra as informações; para baixo, fecha.
+// Usado por: app/App.jsx
+
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useData } from '../../api/store';
+import Loading from '../../shared/components/feedback/Loading';
+import {
+  IconAddTo, IconBack, IconChevronLeft, IconChevronRight, IconHeart, IconInfo, IconMove, IconRestore, IconShare, IconTrash,
+} from '../../shared/components/icons';
+import { useConfirm } from '../../shared/confirm/ConfirmContext';
+import usePhotoActions from '../../shared/hooks/usePhotoActions';
+import MovePhotosModal from '../../shared/ui/modals/photos/MovePhotosModal';
+import { useToast } from '../../shared/ui/toast/ToastProvider';
+import { longDate, timeOf } from '../../shared/utils/dates';
+import { photoUrl } from '../../shared/utils/photos';
+import InfoSheet from './components/InfoSheet';
+
+const ICON = { size: 22, strokeWidth: 1.8, 'aria-hidden': true };
+const SWIPE = 60; // px para contar como deslizar
+
+export default function Viewer() {
+  const { id } = useParams();
+  const photoId = Number(id);
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const actions = usePhotoActions();
+  const { data: photo, error } = useData(`photos/${photoId}`);
+  const [chrome, setChrome] = useState(true);
+  const [info, setInfo] = useState(false);
+  const [moving, setMoving] = useState(null);
+  const [offset, setOffset] = useState(0);
+  const touch = useRef(null);
+
+  const ids = state?.ids?.includes(photoId) ? state.ids : [photoId];
+  const index = ids.indexOf(photoId);
+  const close = () => (state?.ids ? navigate(-1) : navigate('/'));
+  const go = (step) => {
+    const next = ids[index + step];
+    if (next) navigate(`/foto/${next}`, { replace: true, state });
+  };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (moving) return;
+      if (e.key === 'ArrowRight') go(1);
+      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'Escape') {
+        if (info) setInfo(false);
+        else close();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const onTouchStart = (e) => {
+    if (e.touches.length !== 1) { touch.current = null; return; }
+    touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchMove = (e) => {
+    if (!touch.current || info) return;
+    const dx = e.touches[0].clientX - touch.current.x;
+    if (Math.abs(dx) > Math.abs(e.touches[0].clientY - touch.current.y)) setOffset(dx);
+  };
+  const onTouchEnd = (e) => {
+    const start = touch.current;
+    touch.current = null;
+    setOffset(0);
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+    else if (dy < -SWIPE) setInfo(true);
+    else if (dy > SWIPE) {
+      if (info) setInfo(false);
+      else close();
+    }
+  };
+
+  async function share() {
+    try {
+      const blob = await fetch(photoUrl(photoId, 'original')).then((r) => r.blob());
+      const file = new File([blob], photo.filename, { type: photo.mime });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = photo.filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (err) {
+      if (err.name !== 'AbortError') toast('Não foi possível enviar a foto.');
+    }
+  }
+
+  async function trash() {
+    const ok = await confirm({
+      title: 'Apagar esta foto?',
+      message: 'Vai para a lixeira (aqui e no OneDrive). Dá para recuperar pelo Menu › Lixeira.',
+      confirmLabel: 'Mandar para a lixeira',
+    });
+    if (!ok) return;
+    await actions.trash([photoId]).catch(() => null);
+    if (ids[index + 1]) go(1);
+    else if (ids[index - 1]) go(-1);
+    else close();
+  }
+
+  if (!photo) return <div className="viewer"><Loading error={error} /></div>;
+  const deleted = !!photo.deletedAt;
+
+  return (
+    <div className={`viewer ${chrome ? '' : 'bare'}`} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+      <button type="button" className="viewer-stage" style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}
+        onClick={() => (info ? setInfo(false) : setChrome((c) => !c))} aria-label="Mostrar ou esconder os menus">
+        <img src={photoUrl(photoId, 'large')} alt={`Foto de ${longDate(photo.takenAt)}`} />
+      </button>
+
+      <header className="viewer-bar top-bar">
+        <button type="button" className="icon-btn" onClick={close} aria-label="Fechar"><IconBack {...ICON} /></button>
+        <div className="when">
+          <strong>{longDate(photo.takenAt)}</strong>
+          <span>{timeOf(photo.takenAt)}{photo.home ? ` · ${photo.home.name}` : ''}</span>
+        </div>
+        <button type="button" className="icon-btn" onClick={() => setInfo(true)} aria-label="Informações"><IconInfo {...ICON} /></button>
+      </header>
+
+      {index > 0 && <button type="button" className="icon-btn viewer-nav prev" onClick={() => go(-1)} aria-label="Foto anterior"><IconChevronLeft {...ICON} /></button>}
+      {index < ids.length - 1 && <button type="button" className="icon-btn viewer-nav next" onClick={() => go(1)} aria-label="Próxima foto"><IconChevronRight {...ICON} /></button>}
+
+      {!info && <button type="button" className="handle" onClick={() => setInfo(true)} aria-label="Mostrar informações" />}
+
+      <nav className="viewer-bar bottom-bar" aria-label="Ações da foto">
+        {deleted ? (
+          <button type="button" className="wide" onClick={() => actions.restore([photoId]).then(close, () => {})}>
+            <IconRestore {...ICON} />Recuperar da lixeira
+          </button>
+        ) : (
+          <>
+            <button type="button" className={photo.favorite ? 'on' : ''} aria-pressed={photo.favorite}
+              onClick={() => actions.favorite([photoId], !photo.favorite).catch(() => {})}>
+              <IconHeart {...ICON} />Favorita
+            </button>
+            <button type="button" onClick={() => setMoving('add')}><IconAddTo {...ICON} />Adicionar</button>
+            <button type="button" onClick={() => setMoving('move')}><IconMove {...ICON} />Mover</button>
+            <button type="button" onClick={share}><IconShare {...ICON} />Enviar</button>
+            <button type="button" onClick={trash}><IconTrash {...ICON} />Apagar</button>
+          </>
+        )}
+      </nav>
+
+      {info && <InfoSheet photo={photo} onClose={() => setInfo(false)} />}
+      {moving && <MovePhotosModal ids={[photoId]} mode={moving} fromName={photo.home?.name} onClose={() => setMoving(null)} />}
+    </div>
+  );
+}

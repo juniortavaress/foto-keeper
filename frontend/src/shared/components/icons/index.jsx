@@ -1,0 +1,33 @@
+// Ícones do app (Lucide) com os nomes IconX; ponto único para trocar ou adicionar ícones.
+// Usado por: vários arquivos (14 no total)
+
+/*
+ * Para um ícone novo, importe o do `lucide-react` aqui e exporte como `IconNome`; não desenhe SVG à mão.
+ * Tamanho (`size`), traço (`strokeWidth`) e preenchimento (`fill`) vêm de quem usa.
+ */
+export {
+  CircleAlert as IconAlert,
+  ArrowLeft as IconBack,
+  Check as IconCheck,
+  ChevronLeft as IconChevronLeft,
+  ChevronRight as IconChevronRight,
+  ChevronDown as IconChevronDown,
+  X as IconClose,
+  CloudUpload as IconCloud,
+  Download as IconDownload,
+  Folder as IconFolder,
+  FolderInput as IconMove,
+  Heart as IconHeart,
+  Images as IconImages,
+  Info as IconInfo,
+  LibraryBig as IconAlbums,
+  Menu as IconMenu,
+  EllipsisVertical as IconMore,
+  Plus as IconPlus,
+  SquarePlus as IconAddTo,
+  RotateCcw as IconRestore,
+  Search as IconSearch,
+  Settings as IconSettings,
+  Share2 as IconShare,
+  Trash2 as IconTrash,
+} from 'lucide-react';

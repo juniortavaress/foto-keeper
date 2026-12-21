@@ -1,0 +1,53 @@
+// Testes do que está em shared/: datas em português e a árvore de destino.
+
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { mockApi, renderApp, tree } from '../../test/helpers';
+import TreePicker from '../shared/components/library/TreePicker';
+import { dayLabel, groupBy, longDate, timeOf, yearOf } from '../shared/utils/dates';
+import { photosText } from '../shared/utils/photos';
+
+describe('dates', () => {
+  const now = new Date(2026, 11, 21);
+
+  it('day label in Portuguese, with the year only when it is not this year', () => {
+    expect(dayLabel('2026-12-20T10:30:00', now)).toBe('DOM 20 DEZ');
+    expect(dayLabel('2025-03-01T08:00:00', now)).toBe('SÁB 1 MAR 2025');
+  });
+
+  it('long date and time keep the camera clock (no timezone shift)', () => {
+    expect(longDate('2026-12-06T23:30:00')).toBe('6 de dezembro de 2026');
+    expect(timeOf('2026-12-06T23:30:00')).toBe('23:30');
+  });
+
+  it('groups consecutive photos by key', () => {
+    const photos = [{ takenAt: '2026-01-01T00:00:00' }, { takenAt: '2026-05-01T00:00:00' }, { takenAt: '2025-01-01T00:00:00' }];
+    expect(groupBy(photos, yearOf, yearOf).map((g) => [g.key, g.items.length])).toEqual([['2026', 2], ['2025', 1]]);
+  });
+
+  it('plural', () => {
+    expect(photosText(1)).toBe('1 foto');
+    expect(photosText(3)).toBe('3 fotos');
+  });
+});
+
+describe('TreePicker', () => {
+  it('shows the tree indented and blocks what cannot be chosen', async () => {
+    mockApi({ 'GET nodes/tree': tree });
+    const onChange = vi.fn();
+    renderApp(<TreePicker value={undefined} onChange={onChange}
+      allow={(n) => (n.kind === 'album' ? true : 'NÃO')} />);
+    const peri = await screen.findByRole('option', { name: /Peri/ });
+    expect(screen.getByRole('option', { name: /2026/ })).toBeDisabled();
+    await userEvent.click(peri);
+    expect(onChange).toHaveBeenCalledWith(3);
+  });
+
+  it('can offer the root and hide items', async () => {
+    mockApi({ 'GET nodes/tree': tree });
+    renderApp(<TreePicker value={null} onChange={() => {}} root="Álbuns (início)" hide={(n) => n.kind !== 'collection'} />);
+    expect(await screen.findByRole('option', { name: /Álbuns \(início\)/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('option', { name: /Peri/ })).not.toBeInTheDocument();
+  });
+});

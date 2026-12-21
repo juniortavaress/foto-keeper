@@ -1,0 +1,36 @@
+"""Fotos e em quais álbuns cada uma aparece."""
+from app.core.extensions import db
+from app.models.library import now
+
+
+class Photo(db.Model):
+    __tablename__ = "photos"
+
+    id = db.Column(db.Integer, primary_key=True)
+    token = db.Column(db.String(32), nullable=False, unique=True)  # nome dos arquivos guardados
+    filename = db.Column(db.String(255), nullable=False)  # nome original, como no OneDrive
+    size = db.Column(db.BigInteger, nullable=False)
+    width = db.Column(db.Integer, nullable=False)
+    height = db.Column(db.Integer, nullable=False)
+    mime = db.Column(db.String(40), nullable=False)
+    taken_at = db.Column(db.DateTime(timezone=True), nullable=False, index=True)
+    camera = db.Column(db.String(120))
+    favorite = db.Column(db.Boolean, nullable=False, default=False)
+    # Pasta onde o arquivo mora (um álbum com pasta). Vazio = foto fora de álbum.
+    home_id = db.Column(db.Integer, db.ForeignKey("nodes.id", ondelete="SET NULL"), index=True)
+    deleted_at = db.Column(db.DateTime(timezone=True), index=True)  # na lixeira desde
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)
+    onedrive_item_id = db.Column(db.String(64))
+
+    home = db.relationship("Node")
+    albums = db.relationship("Node", secondary="album_photos", lazy="select", viewonly=True)
+
+
+class AlbumPhoto(db.Model):
+    """Foto dentro de um álbum de fotos (inclui o álbum da própria pasta)."""
+
+    __tablename__ = "album_photos"
+
+    node_id = db.Column(db.Integer, db.ForeignKey("nodes.id", ondelete="CASCADE"), primary_key=True)
+    photo_id = db.Column(db.Integer, db.ForeignKey("photos.id", ondelete="CASCADE"), primary_key=True, index=True)
+    added_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)

@@ -1,0 +1,26 @@
+/*
+ * Telas do Menu: lista de atalhos, situação do OneDrive, configurações e fila de mudanças.
+ * Usado por: app/main.jsx
+ */
+
+.status-card { display: flex; align-items: center; gap: 12px; margin: 12px 20px 0; padding: 14px; border-radius: var(--radius); background: var(--surface); }
+.status-card .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+.status-card .dot.ok { background: var(--ok); }
+.status-card strong { display: block; font-size: 17px; }
+.status-card .grow { flex: 1; min-width: 0; }
+.status-card small { display: block; font-size: 13px; color: var(--muted); }
+.list { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.list li { border-bottom: 1px solid var(--line); }
+.list a, .list button, .list .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 20px; border: 0; background: transparent; text-align: left; font-size: 18px; }
+.list .grow { flex: 1; min-width: 0; }
+.list .grow small { display: block; font-size: 13px; color: var(--muted); }
+.list .mono { color: var(--muted); }
+.settings-group { margin-top: 22px; }
+.settings-group .label { margin-left: 20px; }
+.settings-group .segmented { margin: 0 20px; }
+.changes-list { margin-top: 14px; border-top: 1px solid var(--line); }
+.change-item { padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.change-item p { margin: 0; }
+.change-item .mono { color: var(--muted); }
+.page-note { margin: 4px 20px 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
+.page-actions { display: flex; gap: 10px; padding: 16px 20px 0; }

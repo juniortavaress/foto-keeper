@@ -1,0 +1,70 @@
+/*
+ * Cores dos temas escuro e claro, fontes, reset e utilitários.
+ * Usado por: app/main.jsx
+ */
+
+:root,
+:root[data-theme='dark'] {
+  --bg: #151311;
+  --surface: #1E1B18;
+  --selected: #1B2A22;
+  --line: #2B2724;
+  --line-strong: #3A3531;
+  --line-dashed: #5A534D;
+  --text: #EDE6DA;
+  --text-2: #C9C0B3;
+  --muted: #9C9286;
+  --accent: #62A883;
+  --on-accent: #151311;
+  --ok: #7FB07A;
+  --danger: #E0705A;
+  --bar: rgba(21, 19, 17, 0.82);
+  --placeholder: #2B2724;
+  --shadow: rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #F4F0EA;
+  --surface: #FFFFFF;
+  --selected: #E2EEE6;
+  --line: #E2DACF;
+  --line-strong: #D3C9BC;
+  --line-dashed: #B5AA9C;
+  --text: #1D1A17;
+  --text-2: #4A433C;
+  --muted: #756C62;
+  --accent: #2F6B4F;
+  --on-accent: #F4F0EA;
+  --ok: #3E7A3A;
+  --danger: #B83A24;
+  --bar: rgba(244, 240, 234, 0.86);
+  --placeholder: #E2DACF;
+  --shadow: rgba(29, 26, 23, 0.18);
+  color-scheme: light;
+}
+
+:root {
+  --viewer: #0B0A09;
+  --sans: 'IBM Plex Sans Condensed', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --radius: 14px;
+  --tabbar: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body { font-family: var(--sans); font-size: 16px; line-height: 1.4; overscroll-behavior-y: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.5; }
+input { font: inherit; color: inherit; }
+img { display: block; max-width: 100%; }
+:focus:not(:focus-visible) { outline: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mono { font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+.muted { color: var(--muted); }
+.label { margin: 0 0 8px; font-family: var(--mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }

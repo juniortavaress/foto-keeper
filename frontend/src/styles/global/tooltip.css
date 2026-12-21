@@ -1,0 +1,7 @@
+/*
+ * Bolha das dicas (TooltipProvider), no lugar do title nativo.
+ * Usado por: app/main.jsx
+ */
+
+.tooltip-bubble { position: fixed; z-index: 120; transform: translateX(-50%); max-width: min(260px, calc(100vw - 24px)); padding: 6px 12px; border-radius: 10px; background: var(--text); color: var(--bg); font-size: 14px; line-height: 1.35; text-align: center; pointer-events: none; animation: tip-in 0.14s ease both; }
+@keyframes tip-in { from { opacity: 0; } to { opacity: 1; } }

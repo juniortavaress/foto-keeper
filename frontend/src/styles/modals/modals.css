@@ -1,0 +1,41 @@
+/*
+ * Casca dos modais (ModalBase): no celular sobe de baixo como uma folha; no computador fica no centro.
+ * Usado por: app/main.jsx
+ */
+
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+.modal-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.5); animation: backdrop-in 0.18s ease both; }
+.modal { width: 100%; max-height: 92dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px 20px calc(var(--safe-bottom) + 20px); background: var(--surface); border-top: 1px solid var(--line-strong); border-radius: 24px 24px 0 0; animation: sheet-in 0.24s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.modal::before { content: ''; width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong); margin: 0 auto 4px; flex: none; }
+.modal h2 { margin: 0; font-size: 24px; font-weight: 700; }
+.modal-actions { display: flex; gap: 10px; margin-top: 6px; }
+.modal-actions .btn { flex: 1; }
+.modal .hint { margin: 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
+.modal .error { margin: 0; color: var(--danger); font-weight: 600; }
+.modal .note { padding: 12px 14px; border-radius: var(--radius); background: var(--bg); color: var(--text-2); font-size: 14px; line-height: 1.45; }
+.modal .note .mono { display: block; margin-bottom: 4px; color: var(--ok); }
+.kind-list { display: flex; flex-direction: column; gap: 8px; }
+.kind-list button { padding: 12px 14px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: transparent; text-align: left; }
+.kind-list button[aria-pressed='true'] { border-color: var(--accent); background: var(--selected); }
+.kind-list strong { display: block; font-size: 17px; }
+.kind-list span { display: block; margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--text-2); }
+
+/* Árvore para escolher o destino */
+.tree { display: flex; flex-direction: column; border-top: 1px solid var(--line); max-height: 42dvh; overflow-y: auto; }
+.tree-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-right: 8px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; font-size: 16px; }
+.tree-row[aria-pressed='true'] { background: var(--selected); color: var(--accent); font-weight: 700; }
+.tree-row:disabled { color: var(--muted); opacity: 1; }
+.tree-row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.progress { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--accent); transition: width 0.2s ease; }
+.upload-thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.upload-thumbs span { aspect-ratio: 1; background: var(--placeholder) center / cover; position: relative; }
+.upload-thumbs span.done::after { content: '✓'; position: absolute; right: 3px; bottom: 2px; font-size: 12px; font-weight: 700; color: #FFF; text-shadow: 0 1px 2px #000; }
+.upload-thumbs span.skipped { opacity: 0.4; }
+
+@media (min-width: 700px) {
+  .modal-backdrop { align-items: center; padding: 24px; }
+  .modal { max-width: 460px; border-radius: 20px; border: 1px solid var(--line-strong); padding-bottom: 24px; animation-name: pop-in; }
+  .modal::before { display: none; }
+}

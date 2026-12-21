@@ -1,0 +1,22 @@
+# Segredos
+.env
+.env.*
+!.env.example
+
+# Python 
+.venv/
+.pytest_cache/
+
+# Arquivos locais do backend (fotos e dados de dev)
+backend/data/
+
+# Node
+node_modules/
+
+# Editor e ferramentas
+.vscode/
+.claude/
+
+# So deste projeto
+dados/
+CLAUDE.local.md

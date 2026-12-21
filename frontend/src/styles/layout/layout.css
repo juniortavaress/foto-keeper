@@ -1,0 +1,34 @@
+/*
+ * Moldura das telas: cabeçalho, trilha de navegação, barra de abas e menu suspenso.
+ * Usado por: app/main.jsx
+ */
+
+.shell { min-height: 100dvh; padding-bottom: calc(var(--tabbar) + var(--safe-bottom) + 12px); }
+.shell.no-tabs { padding-bottom: calc(var(--safe-bottom) + 24px); }
+.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 2px; min-height: 60px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 8px 4px 20px; background: var(--bg); }
+.top.with-back { padding-left: 4px; }
+.top h1 { flex: 1; min-width: 0; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top.small h1 { font-size: 24px; }
+.top-count { padding-right: 12px; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0 20px 4px; list-style: none; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.crumbs li + li::before { content: '›'; margin-right: 4px; }
+.crumbs a { color: var(--text-2); }
+.content { max-width: 1100px; margin: 0 auto; }
+
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, 1fr); height: calc(var(--tabbar) + var(--safe-bottom)); padding-bottom: var(--safe-bottom); background: var(--bg); border-top: 1px solid var(--line); }
+.tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; color: var(--muted); }
+.tabbar a.active { color: var(--text); }
+.tabbar a.active svg { color: var(--accent); }
+
+.popover-backdrop { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, 0.35); }
+.popover { position: fixed; z-index: 71; top: 62px; right: 12px; width: min(280px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 16px; box-shadow: 0 14px 40px var(--shadow); overflow: hidden; animation: pop-in 0.16s ease both; }
+.popover button { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 13px 16px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; }
+.popover button:last-child { border-bottom: 0; }
+.popover button strong { font-size: 17px; }
+.popover button span { margin-top: 2px; font-size: 13px; color: var(--muted); }
+.popover button.danger strong { color: var(--danger); }
+
+@media (min-width: 900px) {
+  .top { padding-left: 32px; }
+  .crumbs { padding: 0 32px 4px; }
+}

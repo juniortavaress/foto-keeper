@@ -1,0 +1,101 @@
+from urllib.parse import quote
+
+from flask import Blueprint, Response, abort, jsonify, request
+
+from app.core.auth_decorator import login_required
+from app.services.photos import photo_service
+
+photos_bp = Blueprint("photos", __name__)
+
+SIZES = {"thumb": "t", "large": "l", "original": "o"}
+
+
+def _body() -> dict:
+    return request.get_json(silent=True) or {}
+
+
+@photos_bp.get("/photos")
+@login_required
+def list_view():
+    return jsonify(photo_service.list_view(request.args.get("view", "all")))
+
+
+@photos_bp.get("/nodes/<int:node_id>/photos")
+@login_required
+def list_album(node_id):
+    return jsonify(photo_service.list_album(node_id))
+
+
+@photos_bp.post("/nodes/<int:node_id>/photos")
+@login_required
+def upload(node_id):
+    """Uma foto por pedido (campo `file`), para a barra de progresso andar foto a foto."""
+    result = photo_service.upload(node_id, request.files.get("file"), request.form.get("lastModified"))
+    return jsonify(result), 200 if result["skipped"] else 201
+
+
+@photos_bp.get("/photos/<int:photo_id>")
+@login_required
+def show(photo_id):
+    return jsonify(photo_service.detail(photo_service.get(photo_id)))
+
+
+@photos_bp.get("/photos/<int:photo_id>/<size>")
+@login_required
+def file(photo_id, size):
+    if size not in SIZES:
+        abort(404)
+    photo = photo_service.get(photo_id)
+    data = photo_service.storage().read(photo_service.file_name(photo, SIZES[size]))
+    resp = Response(data, mimetype=photo.mime if size == "original" else "image/webp")
+    # Privado: só o navegador da pessoa guarda; o arquivo de um token nunca muda.
+    resp.headers["Cache-Control"] = "private, max-age=31536000, immutable"
+    if size == "original":
+        resp.headers["Content-Disposition"] = f"attachment; filename*=UTF-8''{quote(photo.filename)}"
+    return resp
+
+
+@photos_bp.post("/photos/favorite")
+@login_required
+def favorite():
+    body = _body()
+    return jsonify(photo_service.set_favorite(body.get("ids"), body.get("value", True)))
+
+
+@photos_bp.post("/photos/move")
+@login_required
+def move():
+    body = _body()
+    return jsonify(photo_service.move(body.get("ids"), body.get("nodeId")))
+
+
+@photos_bp.post("/photos/add")
+@login_required
+def add():
+    body = _body()
+    return jsonify(photo_service.add_to(body.get("ids"), body.get("nodeId")))
+
+
+@photos_bp.post("/photos/remove")
+@login_required
+def remove():
+    body = _body()
+    return jsonify(photo_service.remove_from(body.get("ids"), body.get("nodeId")))
+
+
+@photos_bp.post("/photos/trash")
+@login_required
+def trash():
+    return jsonify(photo_service.trash(_body().get("ids")))
+
+
+@photos_bp.post("/photos/restore")
+@login_required
+def restore():
+    return jsonify(photo_service.restore(_body().get("ids")))
+
+
+@photos_bp.post("/trash/empty")
+@login_required
+def empty_trash():
+    return jsonify(photo_service.empty_trash(_body().get("ids")))

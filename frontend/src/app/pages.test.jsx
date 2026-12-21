@@ -1,0 +1,289 @@
+// Testes das telas: login, Fotos, Álbuns, Favoritas, Menu, Lixeira, Configurações e a foto em tela cheia.
+
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockApi, node, photo, renderApp, tree } from '../../test/helpers';
+import Albums from '../pages/albums/Albums';
+import Favorites from '../pages/favorites/Favorites';
+import Menu from '../pages/menu/Menu';
+import OneDrive from '../pages/onedrive/OneDrive';
+import Photos from '../pages/photos/Photos';
+import Settings from '../pages/settings/Settings';
+import Trash from '../pages/trash/Trash';
+import Viewer from '../pages/viewer/Viewer';
+
+/** Segura a foto (toque longo) para entrar no modo seleção. */
+async function hold(el) {
+  vi.useFakeTimers();
+  fireEvent.mouseDown(el, { clientX: 5, clientY: 5 });
+  act(() => { vi.advanceTimersByTime(500); });
+  fireEvent.mouseUp(el);
+  fireEvent.click(el);
+  vi.useRealTimers();
+}
+
+describe('login', () => {
+  it('shows only the password screen until logged in', async () => {
+    const calls = mockApi({ 'POST login': { loggedIn: true }, 'GET photos': [] }, { loggedIn: false });
+    renderApp(<Photos />);
+    const input = await screen.findByLabelText('Senha');
+    expect(screen.queryByText('Fotos', { selector: 'h1' })).not.toBeInTheDocument();
+    await userEvent.type(input, 'segredo');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByText('Nenhuma foto ainda')).toBeInTheDocument();
+    expect(calls.find((c) => c.path === 'login').body).toEqual({ password: 'segredo' });
+  });
+
+  it('shows the server message on a wrong password', async () => {
+    mockApi({ 'POST login': () => new Response(JSON.stringify({ error: 'Senha incorreta.' }), { status: 401 }) },
+      { loggedIn: false });
+    renderApp(<Photos />);
+    await userEvent.type(await screen.findByLabelText('Senha'), 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Senha incorreta.');
+  });
+});
+
+describe('Photos', () => {
+  it('groups photos by day, newest first', async () => {
+    mockApi({ 'GET photos': [photo({ takenAt: '2026-12-20T10:00:00' }), photo({ takenAt: '2026-12-06T09:00:00' })] });
+    renderApp(<Photos />);
+    expect(await screen.findByRole('heading', { name: 'DOM 20 DEZ' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'DOM 6 DEZ' })).toBeInTheDocument();
+  });
+
+  it('a tap opens the photo; holding starts the selection with the actions', async () => {
+    const calls = mockApi({ 'GET photos': [photo({ id: 7 }), photo({ id: 8 })], 'POST photos/favorite': { changed: 2 } });
+    renderApp(<Photos />);
+    const tiles = await screen.findAllByRole('button', { name: /Foto de/ });
+    await hold(tiles[0]);
+    expect(screen.getByRole('heading', { name: '1 selecionada' })).toBeInTheDocument();
+    fireEvent.click(tiles[1]); // na seleção, um toque marca outra
+    expect(screen.getByRole('heading', { name: '2 selecionadas' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Favoritar' }));
+    await waitFor(() => expect(calls.find((c) => c.path === 'photos/favorite').body).toEqual({ ids: [7, 8], value: true }));
+    expect(await screen.findByText('2 fotos nas favoritas')).toBeInTheDocument();
+  });
+
+  it('opens the photo on a tap', async () => {
+    mockApi({ 'GET photos': [photo({ id: 7 })] });
+    renderApp(<Photos />);
+    await userEvent.click(await screen.findByRole('button', { name: /Foto de/ }));
+    expect(screen.getByText('tela da foto')).toBeInTheDocument();
+  });
+
+  it('moving asks for an album with a folder and says what happens in OneDrive', async () => {
+    const calls = mockApi({ 'GET photos': [photo({ id: 7 })], 'GET nodes/tree': tree, 'POST photos/move': { changed: 1 } });
+    renderApp(<Photos />);
+    await hold(await screen.findByRole('button', { name: /Foto de/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mover' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/os arquivos mudam de pasta e de álbum/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('option', { name: /Comidas/ })).toBeDisabled(); // só álbum: use Adicionar
+    await userEvent.click(within(dialog).getByRole('option', { name: /Peri/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Mover para Peri' }));
+    await waitFor(() => expect(calls.find((c) => c.path === 'photos/move').body).toEqual({ ids: [7], nodeId: 3 }));
+  });
+
+  it('adding allows photo-only albums', async () => {
+    const calls = mockApi({ 'GET photos': [photo({ id: 7 })], 'GET nodes/tree': tree, 'POST photos/add': { changed: 1 } });
+    renderApp(<Photos />);
+    await hold(await screen.findByRole('button', { name: /Foto de/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Nenhum arquivo muda de lugar/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('option', { name: /Comidas/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Adicionar a Comidas' }));
+    await waitFor(() => expect(calls.find((c) => c.path === 'photos/add').body).toEqual({ ids: [7], nodeId: 4 }));
+  });
+
+  it('deleting asks first and sends to the trash', async () => {
+    const calls = mockApi({ 'GET photos': [photo({ id: 7 })], 'POST photos/trash': { changed: 1 } });
+    renderApp(<Photos />);
+    await hold(await screen.findByRole('button', { name: /Foto de/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mandar para a lixeira' }));
+    await waitFor(() => expect(calls.find((c) => c.path === 'photos/trash').body).toEqual({ ids: [7] }));
+  });
+
+  it('uploads photos from the phone one by one, skipping repeats', async () => {
+    const calls = mockApi({
+      'GET photos': [],
+      'GET nodes/tree': tree,
+      'POST nodes/2/photos': (() => { let n = 0; return () => ({ skipped: n++ === 1, photo: photo() }); })(),
+    });
+    renderApp(<Photos />);
+    await screen.findByText('Nenhuma foto ainda');
+    const files = [new File(['a'], 'a.jpg', { type: 'image/jpeg' }), new File(['b'], 'b.jpg', { type: 'image/jpeg' })];
+    fireEvent.change(screen.getByTestId('pick-photos'), { target: { files } });
+    const dialog = await screen.findByRole('dialog', { name: 'Enviar 2 fotos' });
+    await userEvent.click(within(dialog).getByRole('option', { name: /Galeria/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    expect(await within(dialog).findByText('Envio terminado')).toBeInTheDocument();
+    expect(within(dialog).getByText(/1 foto já estava no álbum/)).toBeInTheDocument();
+    expect(calls.filter((c) => c.path === 'nodes/2/photos')).toHaveLength(2);
+  });
+});
+
+describe('Albums', () => {
+  const root = {
+    node: null, path: [],
+    children: [
+      node({ id: 1, name: '2026', collections: 1, albums: 3, covers: [10, 11] }),
+      node({ id: 4, name: 'Comidas', kind: 'virtual', photos: 233, covers: [12] }),
+    ],
+  };
+
+  it('shows collections and albums as cards', async () => {
+    mockApi({ 'GET nodes': root });
+    renderApp(<Albums />);
+    expect(await screen.findByText('1 coleção · 3 álbuns')).toBeInTheDocument();
+    expect(screen.getByText('233 fotos · só álbum')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Comidas/ })).toHaveAttribute('href', '/albuns/4');
+  });
+
+  it('creates a collection from the + menu, explaining the OneDrive folder', async () => {
+    const calls = mockApi({ 'GET nodes': root, 'GET nodes/tree': tree, 'POST nodes': { id: 9, name: '2027', kind: 'collection' } });
+    renderApp(<Albums />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Criar ou enviar' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /Nova coleção/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Criar' });
+    await userEvent.type(within(dialog).getByLabelText('Nome'), '2027');
+    expect(within(dialog).getByText(/Cria a pasta "2027". Coleção não vira álbum/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Criar' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST').body).toEqual({ name: '2027', kind: 'collection', parentId: null }));
+    expect(await screen.findByText('Coleção "2027" criada')).toBeInTheDocument();
+  });
+
+  it('inside an album shows its photos with breadcrumb', async () => {
+    mockApi({
+      'GET nodes/2': { node: { id: 2, name: 'Galeria', kind: 'album', parentId: 1 }, path: [{ id: 1, name: '2026' }, { id: 2, name: 'Galeria' }], children: [] },
+      'GET nodes/2/photos': [photo()],
+    });
+    renderApp(<Albums />, { path: '/albuns/2', route: '/albuns/:id' });
+    expect(await screen.findAllByRole('button', { name: /Foto de/ })).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'Galeria', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '2026' })).toHaveAttribute('href', '/albuns/1');
+  });
+
+  it('photo-only album offers "Tirar daqui" and no upload', async () => {
+    const calls = mockApi({
+      'GET nodes/4': { node: { id: 4, name: 'Comidas', kind: 'virtual', parentId: null }, path: [{ id: 4, name: 'Comidas' }], children: [] },
+      'GET nodes/4/photos': [photo({ id: 5 })],
+      'POST photos/remove': { changed: 1 },
+    });
+    renderApp(<Albums />, { path: '/albuns/4', route: '/albuns/:id' });
+    await hold(await screen.findByRole('button', { name: /Foto de/ }));
+    expect(screen.queryByRole('button', { name: 'Criar ou enviar' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Tirar daqui' }));
+    await waitFor(() => expect(calls.find((c) => c.path === 'photos/remove').body).toEqual({ ids: [5], nodeId: 4 }));
+  });
+
+  it('deleting an album that still has photos shows why it cannot', async () => {
+    mockApi({
+      'GET nodes/2': { node: { id: 2, name: 'Galeria', kind: 'album', parentId: 1 }, path: [{ id: 2, name: 'Galeria' }], children: [] },
+      'GET nodes/2/photos': [photo()],
+      'DELETE nodes/2': () => new Response(JSON.stringify({ error: 'Este álbum ainda guarda fotos. Mova ou apague as fotos antes.' }), { status: 409 }),
+    });
+    renderApp(<Albums />, { path: '/albuns/2', route: '/albuns/:id' });
+    await screen.findAllByRole('button', { name: /Foto de/ });
+    await userEvent.click(screen.getByRole('button', { name: 'Mais opções' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /Apagar/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Apagar' }));
+    expect(await screen.findByText(/ainda guarda fotos/)).toBeInTheDocument();
+  });
+});
+
+describe('Favorites', () => {
+  it('splits favorites by year', async () => {
+    mockApi({ 'GET photos': [photo({ favorite: true, takenAt: '2026-01-02T10:00:00' }), photo({ favorite: true, takenAt: '2025-05-02T10:00:00' })] });
+    renderApp(<Favorites />);
+    expect(await screen.findByRole('heading', { name: /2026/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /2025/ })).toBeInTheDocument();
+  });
+});
+
+describe('Menu and its screens', () => {
+  it('shows what is waiting to go to OneDrive', async () => {
+    mockApi({ 'GET onedrive/status': { connected: false, pending: 3 }, 'GET photos': [] });
+    renderApp(<Menu />);
+    expect(await screen.findByText('3 mudanças esperando para ir ao OneDrive')).toBeInTheDocument();
+  });
+
+  it('lists the pending changes in words', async () => {
+    mockApi({ 'GET onedrive/changes': [{ id: 1, action: 'create_album', summary: 'Criar o álbum "Peri"', createdAt: '2026-12-21T10:00:00+00:00' }] });
+    renderApp(<OneDrive />);
+    expect(await screen.findByText('Criar o álbum "Peri"')).toBeInTheDocument();
+  });
+
+  it('trash restores or deletes for good after confirming', async () => {
+    const calls = mockApi({ 'GET photos': [photo({ id: 3 })], 'POST trash/empty': { changed: 1 } });
+    renderApp(<Trash />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Esvaziar' }));
+    expect(await screen.findByText(/Não dá para desfazer/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar de vez' }));
+    await waitFor(() => expect(calls.find((c) => c.path === 'trash/empty').body).toEqual({ ids: [3] }));
+  });
+
+  it('theme choice is saved and applied', async () => {
+    mockApi({});
+    renderApp(<Settings />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Claro' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(localStorage.getItem('theme')).toBe('light');
+    await userEvent.click(screen.getByRole('button', { name: 'Escuro' }));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+  });
+});
+
+describe('Viewer', () => {
+  const detail = {
+    ...photo({ id: 7 }), filename: 'IMG_7.jpg', size: 2400000, mime: 'image/jpeg', camera: 'samsung Galaxy S24',
+    deletedAt: null, home: { id: 2, name: 'Galeria', folder: 'Fotos/2026/Galeria' },
+    albums: [{ id: 2, name: 'Galeria', kind: 'album' }, { id: 4, name: 'Comidas', kind: 'virtual' }], path: [],
+  };
+  const renderViewer = () => renderApp(<Viewer />, { path: '/foto/7', route: '/foto/:id', state: { ids: [6, 7, 8] } });
+
+  beforeEach(() => { localStorage.clear(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('a tap hides and shows the menus', async () => {
+    mockApi({ 'GET photos/7': detail });
+    const { container } = renderViewer();
+    await userEvent.click(await screen.findByRole('button', { name: 'Mostrar ou esconder os menus' }));
+    expect(container.querySelector('.viewer')).toHaveClass('bare');
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar ou esconder os menus' }));
+    expect(container.querySelector('.viewer')).not.toHaveClass('bare');
+  });
+
+  it('swiping up shows the info with albums and OneDrive folder', async () => {
+    mockApi({ 'GET photos/7': detail });
+    const { container } = renderViewer();
+    await screen.findByText('20 de dezembro de 2026');
+    const viewer = container.querySelector('.viewer');
+    fireEvent.touchStart(viewer, { touches: [{ clientX: 100, clientY: 500 }] });
+    fireEvent.touchEnd(viewer, { changedTouches: [{ clientX: 100, clientY: 300 }] });
+    const info = await screen.findByRole('region', { name: 'Informações da foto' });
+    expect(within(info).getByText('Fotos/2026/Galeria')).toBeInTheDocument();
+    expect(within(info).getByRole('link', { name: 'Comidas' })).toBeInTheDocument();
+    expect(within(info).getByText('samsung Galaxy S24')).toBeInTheDocument();
+  });
+
+  it('swiping sideways goes to the next photo', async () => {
+    mockApi({ 'GET photos/7': detail, 'GET photos/8': { ...detail, id: 8, filename: 'IMG_8.jpg', takenAt: '2026-11-01T10:00:00' } });
+    const { container } = renderViewer();
+    await screen.findByText('20 de dezembro de 2026');
+    const viewer = container.querySelector('.viewer');
+    fireEvent.touchStart(viewer, { touches: [{ clientX: 300, clientY: 300 }] });
+    fireEvent.touchEnd(viewer, { changedTouches: [{ clientX: 100, clientY: 310 }] });
+    expect(await screen.findByText('1 de novembro de 2026')).toBeInTheDocument();
+  });
+
+  it('heart toggles favorite', async () => {
+    const calls = mockApi({ 'GET photos/7': detail, 'POST photos/favorite': { changed: 1 } });
+    renderViewer();
+    await userEvent.click(await screen.findByRole('button', { name: 'Favorita' }));
+    await waitFor(() => expect(calls.find((c) => c.path === 'photos/favorite').body).toEqual({ ids: [7], value: true }));
+  });
+});
