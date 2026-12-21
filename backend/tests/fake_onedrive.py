@@ -90,6 +90,9 @@ class FakeOneDrive:
     def _view(self, item):
         if item.get("folder"):
             return {"id": item["id"], "name": item["name"], "folder": {"childCount": 0}}
+        if item["mime"].startswith("video/"):
+            return {"id": item["id"], "name": item["name"], "size": item["size"], "file": {"mimeType": item["mime"]},
+                    "video": {"width": 1920, "height": 1080, "duration": 12500}}
         return {"id": item["id"], "name": item["name"], "size": item["size"], "file": {"mimeType": item["mime"]},
                 "image": {"width": 4000, "height": 3000},
                 "photo": {"takenDateTime": item["taken"], "cameraMake": "samsung", "cameraModel": "Galaxy S24"}}

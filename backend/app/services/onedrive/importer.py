@@ -2,7 +2,7 @@
 
 - Pode rodar de novo: atualiza pelo id do OneDrive e não apaga nada do app.
 - Álbum do OneDrive com alguma foto da pasta espelhada entra na raiz de Álbuns; os outros ficam de fora.
-- As fotos não são baixadas: a miniatura vem do OneDrive na primeira vez que aparece.
+- Fotos e vídeos (HEIF reconhecido pela extensão). Não são baixados: a miniatura vem do OneDrive na primeira vez que aparece.
 """
 import logging
 import secrets
@@ -20,7 +20,17 @@ from app.services.onedrive.change_log import record
 
 log = logging.getLogger(__name__)
 
-FIELDS = "id,name,size,folder,file,image,photo,fileSystemInfo"
+FIELDS = "id,name,size,folder,file,image,photo,video,fileSystemInfo"
+# O OneDrive às vezes manda HEIF como application/octet-stream: reconhece pela extensão.
+IMAGE_EXTS = {"heic": "image/heic", "heif": "image/heif"}
+
+
+def media_mime(item: dict) -> str | None:
+    """Tipo do arquivo se for foto ou vídeo; None para o resto (fica de fora)."""
+    mime = (item.get("file") or {}).get("mimeType") or ""
+    if mime.startswith(("image/", "video/")):
+        return mime
+    return IMAGE_EXTS.get(item["name"].rsplit(".", 1)[-1].lower())
 
 
 def change_root(path: str, background: bool = True) -> dict:
@@ -79,8 +89,10 @@ def run(prune: bool = False) -> None:
         _albums(account.token(), counts, by_key)
         acc = account.current()
         acc.import_state, acc.imported_at = "done", datetime.now(timezone.utc)
-        acc.import_message = (f"{counts['photos']} fotos, {counts['folders']} pastas e {counts['albums']} álbuns"
-                              + (f". {counts['skipped']} arquivos que não são foto ficaram de fora" if counts["skipped"] else "")
+        acc.import_message = (f"{counts['photos']} fotos, "
+                              + (f"{counts['videos']} vídeo{'s' if counts['videos'] > 1 else ''}, " if counts["videos"] else "")
+                              + f"{counts['folders']} pastas e {counts['albums']} álbuns"
+                              + (f". {counts['skipped']} arquivos que não são foto nem vídeo ficaram de fora" if counts["skipped"] else "")
                               + ".")
         db.session.commit()
     except Exception as e:  # noqa: BLE001 - qualquer falha vira mensagem na tela
@@ -97,13 +109,13 @@ def _folder_contents(token, item_id, folder, path, counts, by_key) -> None:
     _progress(f"Lendo {'/'.join(path) or 'a pasta principal'}…")
     kids = graph.get_all(token, f"/me/drive/items/{item_id}/children?$top=999&$select={FIELDS}")
     for f in (k for k in kids if "file" in k):
-        if not (f["file"].get("mimeType") or "").startswith("image/"):
+        if not media_mime(f):
             counts["skipped"] += 1
             continue
         photo = _photo(f, folder)
         counts.setdefault("seen_photos", set()).add(photo.id)
         by_key.setdefault((photo.filename, photo.size), photo)
-        counts["photos"] += 1
+        counts["videos" if photo.duration_ms is not None else "photos"] += 1
     db.session.commit()
     for item in (k for k in kids if "folder" in k):
         child = Folder.query.filter_by(onedrive_id=item["id"]).first()
@@ -148,13 +160,15 @@ def _photo(item: dict, folder: Folder | None) -> Photo:
     if photo is None:
         photo = Photo(token=secrets.token_hex(8), onedrive_item_id=item["id"])
         db.session.add(photo)
-    meta, image = item.get("photo") or {}, item.get("image") or {}
+    meta, video = item.get("photo") or {}, item.get("video")
+    image = video or item.get("image") or {}
     fs = item.get("fileSystemInfo") or {}
     photo.filename = item["name"][:255]
     photo.size = item.get("size") or 0
     photo.width = image.get("width") or 0
     photo.height = image.get("height") or 0
-    photo.mime = item["file"].get("mimeType", "image/jpeg")[:40]
+    photo.mime = (media_mime(item) or "image/jpeg")[:40]
+    photo.duration_ms = (video.get("duration") or 0) if video is not None else None
     # O OneDrive guarda a hora da câmera como se fosse UTC: é o mesmo "relógio de parede" do upload.
     photo.taken_at = (_date(meta.get("takenDateTime")) or _date(fs.get("lastModifiedDateTime"))
                       or datetime.now(timezone.utc))

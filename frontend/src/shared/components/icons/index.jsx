@@ -31,6 +31,7 @@ export {
   Moon as IconMoon,
   Pencil as IconEdit,
   EllipsisVertical as IconMore,
+  Play as IconPlay,
   Plus as IconPlus,
   SquarePlus as IconAddTo,
   RefreshCw as IconRefresh,

@@ -7,6 +7,8 @@ def scenario(onedrive):
     peri, gallery = onedrive.folder("12.06 - Peri", year), onedrive.folder("Galeria", year)
     a, b = onedrive.image("a.jpg", peri), onedrive.image("b.jpg", peri)
     onedrive.image("v.mp4", peri, mime="video/mp4")
+    onedrive.image("h.heif", peri, mime="application/octet-stream")  # HEIF que o OneDrive não reconhece
+    onedrive.image("notas.txt", peri, mime="text/plain")  # não é foto nem vídeo: fica de fora
     c = onedrive.image("c.jpg", gallery, size=2000)
     onedrive.image("solta.jpg", "root", size=3000)
     onedrive.bundle("2026-12 Peri", [a, b])
@@ -32,7 +34,7 @@ def test_import_mirrors_folders_and_brings_the_albums(client, onedrive):
     scenario(onedrive)
     status = client.post("/api/onedrive/import").get_json()
     assert status["import"]["state"] == "done"
-    assert status["import"]["message"].startswith("4 fotos, 3 pastas e 2 álbuns")
+    assert status["import"]["message"].startswith("5 fotos, 1 vídeo, 3 pastas e 2 álbuns. 1 arquivos que não são foto nem vídeo")
 
     root = client.get("/api/folders").get_json()
     assert [f["name"] for f in root["folders"]] == ["2026"] and len(root["photos"]) == 1
@@ -42,10 +44,10 @@ def test_import_mirrors_folders_and_brings_the_albums(client, onedrive):
     albums = client.get("/api/nodes").get_json()
     by_name = {n["name"]: n for n in albums["children"]}
     assert by_name["2026-12 Peri"]["photos"] == 2 and by_name["Comidas"]["photos"] == 2
-    assert albums["loose"]["photos"] == 1  # a solta.jpg não está em álbum nenhum
+    assert albums["loose"]["photos"] == 3  # solta.jpg, o vídeo e o HEIF não estão em álbum
 
     client.post("/api/onedrive/import")  # de novo: não duplica
-    assert len(client.get("/api/photos").get_json()) == 4
+    assert len(client.get("/api/photos").get_json()) == 6
     assert len(client.get("/api/nodes").get_json()["children"]) == 2
 
 
@@ -107,10 +109,17 @@ def test_change_root_keeps_photos_inside_and_drops_the_rest(client, onedrive):
 
     status = client.post("/api/onedrive/root", json={"path": "Pessoal/Fotos/2026"}).get_json()
     assert status["root"] == "Pessoal/Fotos/2026" and status["import"]["state"] == "done"
-    assert sorted(names_by_id().values()) == ["a.jpg", "b.jpg", "c.jpg"]  # solta.jpg ficou fora
+    assert sorted(names_by_id().values()) == ["a.jpg", "b.jpg", "c.jpg", "h.heif", "v.mp4"]  # solta.jpg ficou fora
     assert client.get(f"/api/photos/{kept}").get_json()["favorite"] is True
     assert sorted(f["name"] for f in client.get("/api/folders").get_json()["folders"]) == ["12.06 - Peri", "Galeria"]
 
 
 def test_change_root_needs_an_existing_folder(client, onedrive):
     assert client.post("/api/onedrive/root", json={"path": "Pessoal/Nada"}).status_code >= 400
+
+
+def test_videos_come_in_with_duration(client, onedrive):
+    scenario(onedrive)
+    client.post("/api/onedrive/import")
+    videos = [p for p in client.get("/api/photos").get_json() if p.get("video")]
+    assert len(videos) == 1 and videos[0]["duration"] == 12  # 12,5 s arredonda para 12

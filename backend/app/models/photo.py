@@ -15,6 +15,7 @@ class Photo(db.Model):
     mime = db.Column(db.String(40), nullable=False)
     taken_at = db.Column(db.DateTime(timezone=True), nullable=False, index=True)
     camera = db.Column(db.String(120))
+    duration_ms = db.Column(db.Integer)  # só vídeo: duração; vazio = foto
     favorite = db.Column(db.Boolean, nullable=False, default=False)
     # Pasta do OneDrive onde o arquivo mora. Vazio = direto na pasta espelhada (raiz).
     folder_id = db.Column(db.Integer, db.ForeignKey("folders.id", ondelete="RESTRICT"), index=True)

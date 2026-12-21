@@ -118,10 +118,17 @@ export default function Viewer() {
 
   return (
     <div className={`viewer ${chrome ? '' : 'bare'} ${info ? 'with-info' : ''}`} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-      <button type="button" className="viewer-stage" style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}
-        onClick={() => (info ? setInfo(false) : setChrome((c) => !c))} aria-label="Mostrar ou esconder os menus">
-        <img src={photoUrl(photoId, 'large')} alt={`Foto de ${longDate(photo.takenAt)}`} />
-      </button>
+      {photo.video ? (
+        // Vídeo toca direto do OneDrive (o original redireciona para o link de download)
+        <div className="viewer-stage" style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}>
+          <video key={photoId} src={photoUrl(photoId, 'original')} poster={photoUrl(photoId, 'large')} controls autoPlay playsInline />
+        </div>
+      ) : (
+        <button type="button" className="viewer-stage" style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}
+          onClick={() => (info ? setInfo(false) : setChrome((c) => !c))} aria-label="Mostrar ou esconder os menus">
+          <img src={photoUrl(photoId, 'large')} alt={`Foto de ${longDate(photo.takenAt)}`} />
+        </button>
+      )}
 
       <header className="viewer-bar top-bar">
         <button type="button" className="icon-btn" onClick={close} aria-label="Fechar"><IconBack {...ICON} /></button>

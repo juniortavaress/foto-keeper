@@ -59,7 +59,8 @@ TRASH_DAYS = 30
 
 def card(p: Photo) -> dict:
     return {"id": p.id, "token": p.token, "takenAt": wall_clock(p.taken_at), "favorite": p.favorite,
-            "w": p.width, "h": p.height}
+            "w": p.width, "h": p.height,
+            **({"video": True, "duration": round((p.duration_ms or 0) / 1000)} if p.duration_ms is not None else {})}
 
 
 def detail(p: Photo) -> dict:

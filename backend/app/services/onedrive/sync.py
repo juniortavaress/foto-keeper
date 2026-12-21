@@ -14,7 +14,7 @@ from app.core.extensions import db
 from app.models import Folder, Photo
 from app.services.folders.folder_service import names_of
 from app.services.onedrive import account, drive, graph
-from app.services.onedrive.importer import FIELDS, _photo
+from app.services.onedrive.importer import FIELDS, _photo, media_mime
 
 log = logging.getLogger(__name__)
 _lock = threading.Lock()  # uma sincronização por vez
@@ -97,7 +97,7 @@ def _apply(items: list[dict], root: str, full: bool) -> int:
     # Fotos
     seen_photos = set()
     for item in (i for i in live if "file" in i):
-        if not (item["file"].get("mimeType") or "").startswith("image/"):
+        if not media_mime(item):
             continue
         found, parent = _parent(item, root)
         if not found:

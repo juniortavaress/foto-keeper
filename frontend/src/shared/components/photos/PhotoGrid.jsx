@@ -7,8 +7,8 @@ import { useRef } from 'react';
 import { photoDragProps } from '../../hooks/useNodeDrop';
 import usePinchColumns from '../../hooks/usePinchColumns';
 import { dayKey, dayLabel, groupBy, yearOf } from '../../utils/dates';
-import { photoUrl, photosText } from '../../utils/photos';
-import { IconCheck, IconHeart } from '../icons';
+import { durationText, photoUrl, photosText } from '../../utils/photos';
+import { IconCheck, IconHeart, IconPlay } from '../icons';
 
 const HOLD_MS = 450;
 const MOVE_TOLERANCE = 10; // px: mais que isso é rolagem, não "segurar"
@@ -48,6 +48,9 @@ function Tile({ photo, selecting, on, onOpen, onToggle, onHold, drag }) {
       onMouseDown={start} onMouseMove={move} onMouseUp={cancel} onMouseLeave={cancel}
       onContextMenu={(e) => e.preventDefault()} onClick={click} {...drag}>
       <img src={photoUrl(photo.id)} alt="" loading="lazy" decoding="async" />
+      {photo.video && (
+        <span className="video-badge"><IconPlay size={11} fill="currentColor" aria-hidden="true" />{durationText(photo.duration)}</span>
+      )}
       {photo.daysLeft != null && (
         <span className={`days-left ${photo.daysLeft <= 3 ? 'soon' : ''}`} title="Dias até o OneDrive apagar de vez">
           {photo.daysLeft === 0 ? 'hoje' : `${photo.daysLeft} ${photo.daysLeft === 1 ? 'dia' : 'dias'}`}
