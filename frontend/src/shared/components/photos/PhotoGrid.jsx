@@ -75,26 +75,31 @@ export default function PhotoGrid({ photos, group = 'day', selection, onOpen }) 
     return photoDragProps(ids, () => ids().map((id) => photoUrl(id)));
   };
   const [cols, pinchRef] = usePinchColumns();
-  const groups = group === 'none'
-    ? [{ key: 'all', label: null, items: photos }]
-    : group === 'year'
-      ? groupBy(photos, yearOf, yearOf)
-      : groupBy(photos, dayKey, (iso) => dayLabel(iso));
+  const grid = (items) => (
+    <div className="photo-grid">
+      {items.map((p) => (
+        <Tile key={p.id} photo={p} selecting={selection.active} on={selection.ids.has(p.id)}
+          onOpen={onOpen} onToggle={selection.toggle} onHold={selection.start} drag={dragOf(p)} />
+      ))}
+    </div>
+  );
+  const yearHead = (y) => (
+    <h2 className="year-label"><strong>{y.label}</strong><i /><span className="mono muted">{photosText(y.items.length)}</span></h2>
+  );
 
+  if (group === 'none') return <div ref={pinchRef} style={{ '--cols': cols }}>{grid(photos)}</div>;
+  // Sempre por ano; no modo 'day' cada ano ainda se divide por dia (o dia já não repete o ano)
   return (
     <div ref={pinchRef} style={{ '--cols': cols }}>
-      {groups.map((g) => (
-        <section key={g.key} aria-label={g.label || 'Fotos'}>
-          {g.label && group === 'year' && (
-            <h2 className="year-label"><strong>{g.label}</strong><i /><span className="mono muted">{photosText(g.items.length)}</span></h2>
-          )}
-          {g.label && group === 'day' && <h2 className="day-label">{g.label}</h2>}
-          <div className="photo-grid">
-            {g.items.map((p) => (
-              <Tile key={p.id} photo={p} selecting={selection.active} on={selection.ids.has(p.id)}
-                onOpen={onOpen} onToggle={selection.toggle} onHold={selection.start} drag={dragOf(p)} />
-            ))}
-          </div>
+      {groupBy(photos, yearOf, yearOf).map((y) => (
+        <section key={y.key} aria-label={y.label}>
+          {yearHead(y)}
+          {group === 'year' ? grid(y.items) : groupBy(y.items, dayKey, (iso) => dayLabel(iso, new Date(iso))).map((d) => (
+            <section key={d.key} aria-label={d.label}>
+              <h2 className="day-label">{d.label}</h2>
+              {grid(d.items)}
+            </section>
+          ))}
         </section>
       ))}
     </div>

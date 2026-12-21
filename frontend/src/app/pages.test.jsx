@@ -129,7 +129,7 @@ describe('Photos', () => {
 
   it('uploads a whole folder keeping its subfolders, into a folder created in the modal', async () => {
     const calls = mockApi({
-      'GET photos': { photos: [] },
+      'GET photos': [],
       'GET folders/tree': folderTree,
       'POST folders': { id: 30, name: 'Novas' },
       'POST photos/upload': () => ({ skipped: false, photo: photo() }),

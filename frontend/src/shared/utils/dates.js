@@ -1,5 +1,6 @@
 // Datas das fotos em português: rótulo do dia na grade, ano, data longa e agrupamentos.
 // Usado por:
+//   - pages/photos/Photos.jsx
 //   - pages/viewer/Viewer.jsx
 //   - pages/viewer/components/InfoSheet.jsx
 //   - shared/components/photos/PhotoGrid.jsx

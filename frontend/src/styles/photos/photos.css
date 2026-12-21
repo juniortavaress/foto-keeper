@@ -58,3 +58,9 @@
 .tile .days-left { position: absolute; right: 6px; bottom: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #FFF; font-family: var(--mono); font-size: 11px; }
 .tile .days-left.soon { background: var(--danger); }
 .tile .video-badge { position: absolute; left: 6px; top: 6px; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; background: rgba(0, 0, 0, 0.55); color: #FFF; font-family: var(--mono); font-size: 11px; }
+/* Filtro de ano na aba Fotos: rola para o lado, sem barra */
+.year-filter { display: flex; gap: 6px; overflow-x: auto; padding: 4px var(--gutter) 6px; scrollbar-width: none; }
+.year-filter::-webkit-scrollbar { display: none; }
+.year-filter button { flex: none; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-2); font-family: var(--mono); font-size: 13px; }
+.year-filter button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #FFF); }
+@media (min-width: 900px) { .year-filter { flex-wrap: wrap; overflow: visible; } } /* no PC não tem como arrastar para o lado */
