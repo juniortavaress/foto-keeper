@@ -3,8 +3,8 @@
  * Usado por: app/main.jsx
  */
 
-.day-label { margin: 18px var(--gutter) 8px; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-2); }
-.year-label { display: flex; align-items: baseline; gap: 10px; margin: 20px var(--gutter) 8px; }
+.day-label { margin: 14px var(--gutter) 8px; font-family: var(--mono); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-2); }
+.year-label { display: flex; align-items: baseline; gap: 10px; margin: 28px var(--gutter) 0; }
 .year-label strong { font-size: 26px; color: var(--accent); }
 .year-label i { flex: 1; height: 1px; background: var(--line); }
 .photo-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 2px; padding: 0 var(--gutter) 0 var(--gutter); touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -67,3 +67,5 @@
 /* Ano das fotos à vista, enquanto rola: pílula no topo, no meio */
 .scroll-year { position: fixed; z-index: 30; top: calc(env(safe-area-inset-top, 0px) + 72px); left: 50%; transform: translate(-50%, -8px); padding: 6px 14px; border-radius: 999px; background: var(--text); color: var(--bg); font-family: var(--mono); font-size: 14px; font-weight: 700; letter-spacing: 1px; box-shadow: 0 6px 20px var(--shadow); opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; }
 .scroll-year.on { opacity: 1; transform: translate(-50%, 0); }
+.year-label strong { line-height: 1; }
+.year-label + .photo-grid { margin-top: 12px; }

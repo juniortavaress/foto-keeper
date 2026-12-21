@@ -174,7 +174,6 @@ export default function Folders() {
         top={(
           <>
             <FolderList folders={data.folders} onMove={moveFolder} onPhotos={movePhotos} />
-            {data.folders.length > 0 && data.photos.length > 0 && <p className="label section-label">Fotos</p>}
           </>
         )} />
       {extras}
