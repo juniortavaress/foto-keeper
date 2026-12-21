@@ -5,6 +5,7 @@
 - Fotos e vídeos (HEIF reconhecido pela extensão). Não são baixados: a miniatura vem do OneDrive na primeira vez que aparece.
 """
 import logging
+import re
 import secrets
 import threading
 from collections import Counter
@@ -155,6 +156,26 @@ def _date(text: str | None) -> datetime | None:
         return None
 
 
+# Data no nome do arquivo, como o celular grava: IMG_20250814_072733.jpg, VID-20250813-WA0001.mp4
+NAME_DATE = re.compile(r"(?<!\d)(20\d{2}|19\d{2})-?(\d{2})-?(\d{2})(?:[_\- ]?(\d{2})(\d{2})(\d{2}))?")
+
+
+def _plausible(dt: datetime | None) -> datetime | None:
+    """Data de câmera sem relógio acertado (ex.: 1971) não vale: antes de 1990 é descartada."""
+    return dt if dt and dt.year >= 1990 else None
+
+
+def _name_date(name: str) -> datetime | None:
+    m = NAME_DATE.search(name)
+    if not m:
+        return None
+    y, mo, d, h, mi, se = (int(x) if x else 0 for x in m.groups())
+    try:
+        return _plausible(datetime(y, mo, d, h, mi, se, tzinfo=timezone.utc))
+    except ValueError:
+        return None
+
+
 def _photo(item: dict, folder: Folder | None) -> Photo:
     photo = Photo.query.filter_by(onedrive_item_id=item["id"]).first()
     if photo is None:
@@ -170,8 +191,8 @@ def _photo(item: dict, folder: Folder | None) -> Photo:
     photo.mime = (media_mime(item) or "image/jpeg")[:40]
     photo.duration_ms = (video.get("duration") or 0) if video is not None else None
     # O OneDrive guarda a hora da câmera como se fosse UTC: é o mesmo "relógio de parede" do upload.
-    photo.taken_at = (_date(meta.get("takenDateTime")) or _date(fs.get("lastModifiedDateTime"))
-                      or datetime.now(timezone.utc))
+    photo.taken_at = (_plausible(_date(meta.get("takenDateTime"))) or _name_date(item["name"])
+                      or _date(fs.get("lastModifiedDateTime")) or datetime.now(timezone.utc))
     camera = " ".join(x for x in (meta.get("cameraMake"), meta.get("cameraModel")) if x)
     photo.camera = camera[:120] or None
     photo.folder = folder

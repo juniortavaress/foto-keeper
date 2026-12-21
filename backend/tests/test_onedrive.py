@@ -123,3 +123,9 @@ def test_videos_come_in_with_duration(client, onedrive):
     client.post("/api/onedrive/import")
     videos = [p for p in client.get("/api/photos").get_json() if p.get("video")]
     assert len(videos) == 1 and videos[0]["duration"] == 12  # 12,5 s arredonda para 12
+
+
+def test_impossible_camera_date_falls_back_to_the_file_name(client, onedrive):
+    onedrive.image("IMG_20250814_072733_296.jpg", "root", taken="1971-08-14T08:27:33Z")
+    client.post("/api/onedrive/import")
+    assert client.get("/api/photos").get_json()[0]["takenAt"].startswith("2025-08-14T07:27:33")
