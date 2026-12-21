@@ -13,6 +13,7 @@ from app.services.library.node_service import get as get_node
 from app.services.onedrive import drive
 from app.services.onedrive.change_log import record
 from app.services.photos import images
+from app.services.photos import upload_progress as progress
 
 VIEWS = ("all", "favorites", "loose", "trash")
 
@@ -112,7 +113,7 @@ def _album(node_id) -> Node:
     return node
 
 
-def upload(folder_id, album_id, file, last_modified=None, sub_path=None) -> dict:
+def upload(folder_id, album_id, file, last_modified=None, sub_path=None, upload_id=None) -> dict:
     """Envia uma foto para uma pasta do OneDrive e, se pedir, também para um álbum. Repetida é pulada.
     sub_path ("Viagem/Dia 1"): subpastas a partir da escolhida, criadas se faltarem (envio de pasta inteira)."""
     folder = folders.get(folder_id)
@@ -132,10 +133,15 @@ def upload(folder_id, album_id, file, last_modified=None, sub_path=None) -> dict
         fallback = datetime.fromtimestamp(int(last_modified) / 1000, tz=timezone.utc) if last_modified else None
     except (TypeError, ValueError, OSError):
         pass
+    # % para a tela: preparar 0-10, OneDrive 10-90, álbum e cache 90-100
+    progress.set(upload_id, 2)
     info = images.read(data, fallback)
+    progress.set(upload_id, 10)
     if "." not in name:
         name = f"{name}.{info['ext']}"
-    item = drive.upload(folder, name, data, info["mime"])
+    item = drive.upload(folder, name, data, info["mime"],
+                        (lambda sent, total: progress.set(upload_id, 10 + 80 * sent / total)) if upload_id else None)
+    progress.set(upload_id, 90)
     photo = Photo(token=secrets.token_hex(8), filename=item.get("name", name), size=len(data),
                   width=info["width"], height=info["height"], mime=info["mime"], taken_at=info["taken_at"],
                   camera=info["camera"], folder=folder, onedrive_item_id=item["id"])
@@ -149,7 +155,12 @@ def upload(folder_id, album_id, file, last_modified=None, sub_path=None) -> dict
     store = storage()
     store.save(file_name(photo, "l"), info["large"])
     store.save(file_name(photo, "t"), info["thumb"])
+    progress.set(upload_id, 100)
     return {"skipped": False, "photo": card(photo)}
+
+
+def upload_progress(upload_id: str) -> int:
+    return progress.get(upload_id)
 
 
 def _photos(ids) -> list[Photo]:

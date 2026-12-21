@@ -2,7 +2,7 @@
 // O + cria pasta ou envia fotos para a pasta aberta; o ⋮ renomeia, muda de lugar ou apaga a pasta.
 // Usado por: app/App.jsx
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import { refresh, useData } from '../../api/store';
@@ -62,6 +62,27 @@ export default function Folders() {
   const upload = usePickPhotos({ folderId: folder?.id ?? null });
   const [menu, setMenu] = useState(null); // 'add' | 'more'
   const [modal, setModal] = useState(null); // 'create' | 'edit'
+  const [fileOver, setFileOver] = useState(false);
+  const { drop: dropFiles } = upload;
+
+  // Fotos ou pastas arrastadas do Explorador e soltas em qualquer lugar da tela vão para a pasta aberta
+  useEffect(() => {
+    let depth = 0; // dragenter/leave disparam em cada filho: conta para saber quando saiu da janela
+    const isFiles = (e) => e.dataTransfer?.types.includes('Files');
+    const enter = (e) => { if (isFiles(e)) { depth += 1; setFileOver(true); } };
+    const leave = (e) => { if (isFiles(e) && --depth <= 0) { depth = 0; setFileOver(false); } };
+    const over = (e) => { if (isFiles(e)) e.preventDefault(); };
+    const drop = (e) => {
+      if (!isFiles(e)) return;
+      e.preventDefault();
+      depth = 0;
+      setFileOver(false);
+      dropFiles(e.dataTransfer);
+    };
+    const events = [['dragenter', enter], ['dragleave', leave], ['dragover', over], ['drop', drop]];
+    events.forEach(([t, fn]) => window.addEventListener(t, fn));
+    return () => events.forEach(([t, fn]) => window.removeEventListener(t, fn));
+  }, [dropFiles]);
 
   async function remove() {
     const ok = await confirm({ title: `Apagar a pasta "${folder.name}"?`, message: 'Só dá para apagar vazia. Ela vai para a lixeira do OneDrive.' });
@@ -114,6 +135,11 @@ export default function Folders() {
       {modal === 'create' && <FolderModal parentId={folder?.id ?? null} onClose={() => setModal(null)} />}
       {modal === 'edit' && <FolderModal folder={folder} onClose={() => setModal(null)} />}
       {upload.element}
+      {fileOver && (
+        <div className="file-drop" aria-hidden="true">
+          <div><IconUpload size={32} /><strong>Solte para enviar para {folder ? folder.name : 'a pasta principal'}</strong><span>Fotos ou pastas inteiras</span></div>
+        </div>
+      )}
     </>
   );
 

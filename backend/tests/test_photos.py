@@ -134,3 +134,11 @@ def test_folder_upload_creates_the_subfolders(client, onedrive):
     assert onedrive.path(item_of(onedrive, "b.jpg")["parent"]) == "Fotos/Galeria/Viagem/Dia 1"
     tree = client.get("/api/folders/tree").get_json()
     assert tree[0]["children"][0]["children"][0]["name"] == "Dia 1"
+
+
+def test_upload_reports_onedrive_progress(client, onedrive):
+    big = jpeg_bytes() + os.urandom(1500 * 1024)  # algumas partes de 640 KB
+    form = {"file": (io.BytesIO(big), "grande.jpg"), "uploadId": "abc123"}
+    assert client.post("/api/photos/upload", data=form, content_type="multipart/form-data").status_code == 201
+    assert client.get("/api/photos/upload/abc123").get_json() == {"pct": 100}
+    assert client.get("/api/photos/upload/outro").get_json() == {"pct": 0}

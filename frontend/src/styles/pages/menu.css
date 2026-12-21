@@ -43,3 +43,8 @@
 /* Cartão de pasta: igual ao de álbum, com um selo de pasta no canto da capa. */
 .folder-list .folder-icon { color: var(--accent); flex: none; }
 .list a.drop-over { background: color-mix(in srgb, var(--accent) 12%, transparent); outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+/* Fotos ou pastas arrastadas do Explorador por cima da tela de Pastas */
+.file-drop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(2px); pointer-events: none; }
+.file-drop > div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 40px; border: 2px dashed var(--accent); border-radius: var(--radius); background: var(--surface); color: var(--accent); text-align: center; }
+.file-drop strong { color: var(--text); font-size: 18px; }
+.file-drop span { color: var(--muted); font-size: 14px; }

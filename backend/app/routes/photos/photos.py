@@ -32,8 +32,15 @@ def upload():
     """Uma foto por pedido (campo `file`), para a barra de progresso andar foto a foto."""
     form = request.form
     result = photo_service.upload(form.get("folderId"), form.get("albumId"), request.files.get("file"),
-                                  form.get("lastModified"), form.get("subPath"))
+                                  form.get("lastModified"), form.get("subPath"), form.get("uploadId"))
     return jsonify(result), 200 if result["skipped"] else 201
+
+
+@photos_bp.get("/photos/upload/<upload_id>")
+@login_required
+def upload_progress(upload_id):
+    """% do envio para o OneDrive, consultado pela tela enquanto o envio acontece."""
+    return jsonify({"pct": photo_service.upload_progress(upload_id)})
 
 
 @photos_bp.get("/photos/<int:photo_id>")

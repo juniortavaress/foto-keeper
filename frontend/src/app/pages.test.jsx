@@ -252,6 +252,21 @@ describe('Albums', () => {
 });
 
 describe('Folders', () => {
+  it('opens the upload modal when photos are dropped from the computer', async () => {
+    mockApi({
+      'GET folders': { folder: null, path: [], fullPath: 'Fotos', folders: [], photos: [photo()] },
+      'GET folders/tree': folderTree,
+    });
+    renderApp(<Folders />);
+    await screen.findAllByRole('button', { name: /Foto de/ });
+    const files = [new File(['a'], 'a.jpg', { type: 'image/jpeg' }), new File(['x'], 'notas.txt')];
+    const dataTransfer = { types: ['Files'], files, items: [] };
+    fireEvent.dragEnter(window, { dataTransfer });
+    expect(screen.getByText(/Solte para enviar para a pasta principal/)).toBeInTheDocument();
+    fireEvent.drop(window, { dataTransfer });
+    expect(await screen.findByRole('dialog', { name: 'Enviar 1 foto' })).toBeInTheDocument();
+  });
+
   it('lists the OneDrive folders like a file manager and creates one there', async () => {
     const calls = mockApi({
       'GET folders': { folder: null, path: [], fullPath: 'Fotos', folders: [{ id: 20, name: '2026', photos: 0, folders: 3 }], photos: [photo()] },

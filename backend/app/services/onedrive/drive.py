@@ -7,6 +7,7 @@ from app.services.onedrive import account, graph
 
 SMALL_UPLOAD = 4 * 1024 * 1024  # acima disto o Graph pede envio em partes
 CHUNK = 5 * 320 * 1024  # partes múltiplas de 320 KB, como o Graph exige
+PROGRESS_CHUNK = 2 * 320 * 1024  # partes menores quando a tela acompanha o %
 
 
 def _token() -> str:
@@ -44,18 +45,20 @@ def delete_folder(folder: Folder) -> None:
     graph.call(_token(), "DELETE", f"/me/drive/items/{folder.onedrive_id}")
 
 
-def upload(folder: Folder | None, name: str, data: bytes, mime: str) -> dict:
-    """Envia o arquivo para a pasta. Nome repetido dá erro (não sobrescreve)."""
+def upload(folder: Folder | None, name: str, data: bytes, mime: str, on_progress=None) -> dict:
+    """Envia o arquivo para a pasta. Nome repetido dá erro (não sobrescreve).
+    on_progress(enviados, total): com ele, vai em partes pequenas para dar o % de verdade."""
     token, parent = _token(), folder_id(folder)
     target = f"/me/drive/items/{parent}:/{graph.quote_path(name)}:"
-    if len(data) <= SMALL_UPLOAD:
+    chunk = PROGRESS_CHUNK if on_progress else CHUNK
+    if len(data) <= (chunk if on_progress else SMALL_UPLOAD):
         return graph.call(token, "PUT", f"{target}/content?@microsoft.graph.conflictBehavior=fail",
                           raw=data, content_type=mime)
     session = graph.call(token, "POST", f"{target}/createUploadSession",
                          {"item": {"@microsoft.graph.conflictBehavior": "fail"}})
     url, item = session["uploadUrl"], {}
-    for start in range(0, len(data), CHUNK):
-        part = data[start:start + CHUNK]
+    for start in range(0, len(data), chunk):
+        part = data[start:start + chunk]
         status, body = graph.send("PUT", url, part, {
             "Content-Range": f"bytes {start}-{start + len(part) - 1}/{len(data)}",
             "Content-Length": str(len(part))})
@@ -63,6 +66,8 @@ def upload(folder: Folder | None, name: str, data: bytes, mime: str) -> dict:
             raise ApiError("O envio para o OneDrive falhou no meio. Tente de novo.", 502)
         if status in (200, 201):
             item = graph.json_loads(body)
+        if on_progress:
+            on_progress(start + len(part), len(data))
     return item
 
 
