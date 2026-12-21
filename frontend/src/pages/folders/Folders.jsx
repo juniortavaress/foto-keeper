@@ -32,10 +32,11 @@ function meta(f) {
 }
 
 // Linha de pasta: arrastável, e soltar outra pasta nela move a outra para dentro
-function FolderRow({ folder, onMove, onPhotos }) {
-  const drop = useNodeDrop((ids) => onMove(ids, folder.id, folder.name), folder.id, (ids) => onPhotos(ids, folder.id, folder.name));
+function FolderRow({ folder, onMove, onPhotos, onReorder }) {
+  const drop = useNodeDrop((ids) => onMove(ids, folder.id, folder.name), folder.id, (ids) => onPhotos(ids, folder.id, folder.name),
+    (ids, place) => onReorder(ids, folder.id, place));
   return (
-    <li>
+    <li className={drop.edge ? `drop-${drop.edge}` : undefined}>
       <Link to={`/pastas/${folder.id}`} className={drop.over ? 'drop-over' : ''} {...dragProps(() => [folder.id])} {...drop.props}>
         <IconFolder size={22} strokeWidth={1.6} className="folder-icon" aria-hidden="true" />
         <span className="grow">{folder.name}<small>{meta(folder)}</small></span>
@@ -45,11 +46,11 @@ function FolderRow({ folder, onMove, onPhotos }) {
   );
 }
 
-function FolderList({ folders, onMove, onPhotos }) {
+function FolderList({ folders, onMove, onPhotos, onReorder }) {
   if (!folders.length) return null;
   return (
     <ul className="list folder-list">
-      {folders.map((f) => <FolderRow key={f.id} folder={f} onMove={onMove} onPhotos={onPhotos} />)}
+      {folders.map((f) => <FolderRow key={f.id} folder={f} onMove={onMove} onPhotos={onPhotos} onReorder={onReorder} />)}
     </ul>
   );
 }
@@ -137,6 +138,20 @@ export default function Folders() {
       toast(err.message);
     }
   }
+  // Pasta solta na borda de outra: muda a ordem deste nível (só no app). De outro nível, só muda se já estiver aqui.
+  async function reorder(ids, targetId, place) {
+    const here = data.folders.map((f) => f.id);
+    if (!ids.every((i) => here.includes(i))) return;
+    const rest = here.filter((i) => !ids.includes(i));
+    const at = rest.indexOf(targetId) + (place === 'after' ? 1 : 0);
+    const next = [...rest.slice(0, at), ...ids, ...rest.slice(at)];
+    try {
+      await api.post('folders/reorder', { parentId: folder?.id ?? null, ids: next });
+      await refresh((k) => k.startsWith('folders'));
+    } catch (err) {
+      toast(err.message);
+    }
+  }
   // Fotos soltas numa pasta (ou na trilha) mudam de pasta no OneDrive
   const movePhotos = (ids, folderId, name) => photoActions.move(ids, folderId, name).catch(() => {});
   const crumbs = data ? [
@@ -173,7 +188,7 @@ export default function Folders() {
       <PhotoBrowser layout={layout} photos={data.photos} empty={empty || null}
         top={(
           <>
-            <FolderList folders={data.folders} onMove={moveFolder} onPhotos={movePhotos} />
+            <FolderList folders={data.folders} onMove={moveFolder} onPhotos={movePhotos} onReorder={reorder} />
             {data.folders.length > 0 && data.photos.length > 0 && <p className="label section-label photos-label">Fotos</p>}
           </>
         )} />

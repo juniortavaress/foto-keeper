@@ -46,28 +46,48 @@ export const photoDragProps = (getIds, getUrls) => dragOf(PHOTOS_TYPE, getIds, g
 /** Arrastar coleções, álbuns ou pastas: getIds() devolve os ids (as selecionadas vão juntas). */
 export const dragProps = (getIds, getUrls) => dragOf(DRAG_TYPE, getIds, getUrls);
 
-/** Faz do elemento um alvo: { over, props }. onDrop(ids) recebe cartões soltos (sem o próprio alvo); onPhotos(ids) fotos. */
-export default function useNodeDrop(onDrop, selfId, onPhotos) {
+// Perto da borda de cima ou de baixo = reordenar; no meio = soltar dentro
+const EDGE = 0.28;
+const edgeOf = (e) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const y = (e.clientY - r.top) / (r.height || 1);
+  return y < EDGE ? 'before' : y > 1 - EDGE ? 'after' : null;
+};
+
+/**
+ * Faz do elemento um alvo: { over, edge, props }. onDrop(ids) recebe cartões soltos (sem o próprio alvo);
+ * onPhotos(ids) fotos; onReorder(ids, 'before' | 'after') quando o cartão cai na borda do alvo.
+ */
+export default function useNodeDrop(onDrop, selfId, onPhotos, onReorder) {
   const [over, setOver] = useState(false);
-  if (!onDrop && !onPhotos) return { over: false, props: {} };
+  const [edge, setEdge] = useState(null);
+  if (!onDrop && !onPhotos) return { over: false, edge: null, props: {} };
   const accepts = (e) => (onDrop && e.dataTransfer.types.includes(DRAG_TYPE)) || (onPhotos && e.dataTransfer.types.includes(PHOTOS_TYPE));
+  const cardEdge = (e) => (onReorder && e.dataTransfer.types.includes(DRAG_TYPE) ? edgeOf(e) : null);
+  const leave = () => { setOver(false); setEdge(null); };
   return {
     over,
+    edge,
     props: {
       onDragOver: (e) => {
         if (!accepts(e)) return;
         e.preventDefault();
-        setOver(true);
+        const at = cardEdge(e);
+        setEdge(at);
+        setOver(!at);
       },
-      onDragLeave: () => setOver(false),
+      onDragLeave: leave,
       onDrop: (e) => {
-        setOver(false);
+        const at = cardEdge(e);
+        leave();
         if (!accepts(e)) return;
         e.preventDefault();
         const photos = onPhotos && e.dataTransfer.getData(PHOTOS_TYPE);
         if (photos) { onPhotos(JSON.parse(photos)); return; }
         const ids = JSON.parse(e.dataTransfer.getData(DRAG_TYPE) || '[]').filter((id) => id !== selfId);
-        if (ids.length) onDrop(ids);
+        if (!ids.length) return;
+        if (at) onReorder(ids, at);
+        else onDrop(ids);
       },
     },
   };

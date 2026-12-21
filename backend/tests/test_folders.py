@@ -64,3 +64,12 @@ def test_folder_with_photos_and_subfolders_goes_to_the_trash(client, onedrive):
     client.post("/api/photos/restore", json={"ids": [photo["id"]]})
     item = next(i for i in onedrive.items.values() if i["name"] == "b.jpg")
     assert onedrive.path(item["parent"]) == "Fotos/Viagem/Dia 1"
+
+
+def test_reorder_keeps_the_order_chosen_in_the_app(client, onedrive):
+    ids = [client.post("/api/folders", json={"name": n}).get_json()["id"] for n in ("A", "B", "C")]
+    names = lambda: [f["name"] for f in client.get("/api/folders").get_json()["folders"]]  # noqa: E731
+    assert names() == ["A", "B", "C"]
+    assert client.post("/api/folders/reorder", json={"parentId": None, "ids": [ids[2], ids[0], ids[1]]}).status_code == 200
+    assert names() == ["C", "A", "B"]
+    assert client.post("/api/folders/reorder", json={"parentId": None, "ids": [ids[0]]}).status_code == 400

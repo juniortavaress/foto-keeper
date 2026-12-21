@@ -22,6 +22,7 @@ class Folder(db.Model):
     parent_id = db.Column(db.Integer, db.ForeignKey("folders.id", ondelete="RESTRICT"), index=True)
     onedrive_id = db.Column(db.String(64), nullable=False, unique=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)
+    position = db.Column(db.Integer)  # ordem escolhida no app (arrastando); vazio = depois das ordenadas
 
     parent = db.relationship("Folder", remote_side=[id], backref=db.backref("children", lazy="select"))
 

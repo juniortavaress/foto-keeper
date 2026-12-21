@@ -60,3 +60,8 @@
 .history-list .change-item { padding: 10px 0; }
 .history-list .change-item p { font-size: 15px; }
 .history-list .change-item .mono { display: block; margin-top: 2px; font-size: 11px; }
+/* Reordenar pastas arrastando: linha verde onde a pasta vai entrar */
+.folder-list li { position: relative; }
+.folder-list li.drop-before::before, .folder-list li.drop-after::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+.folder-list li.drop-before::before { top: -2px; }
+.folder-list li.drop-after::after { bottom: -2px; }

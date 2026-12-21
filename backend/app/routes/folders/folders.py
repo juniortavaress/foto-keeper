@@ -52,3 +52,10 @@ def delete(folder_id):
 def progress(op_id):
     """Andamento de apagar pasta: {"pct", "step"} ("3/10" = foto 3 de 10 indo para a lixeira)."""
     return jsonify(folder_service.delete_progress(op_id))
+
+
+@folders_bp.post("/reorder")
+@login_required
+def reorder():
+    body = _body()
+    return jsonify(folder_service.reorder(body.get("parentId"), body.get("ids")))

@@ -47,8 +47,9 @@ def breadcrumb(folder: Folder | None) -> list[dict]:
 
 def _children(folder: Folder | None) -> list[Folder]:
     q = Folder.query.filter(Folder.parent_id == folder.id if folder else Folder.parent_id.is_(None))
-    # Anos (nomes numéricos) do mais novo ao mais antigo; o resto em ordem alfabética.
-    return sorted(q.all(), key=lambda f: (not f.name.isdigit(), -int(f.name) if f.name.isdigit() else 0, f.name.lower()))
+    # Primeiro a ordem que a pessoa arrastou; sem ordem: anos do mais novo ao mais antigo, o resto por nome.
+    return sorted(q.all(), key=lambda f: (f.position is None, f.position or 0, not f.name.isdigit(),
+                                          -int(f.name) if f.name.isdigit() else 0, f.name.lower()))
 
 
 def _counts(ids: list[int]) -> tuple[dict, dict]:
@@ -237,3 +238,15 @@ def delete(folder_id: int, with_photos: bool = False, op_id: str | None = None) 
 
 def delete_progress(op_id: str) -> dict:
     return progress.get_step(op_id)
+
+
+def reorder(parent_id, ids) -> dict:
+    """Guarda a ordem das pastas de um nível (só no app: o OneDrive não tem ordem)."""
+    parent = get(parent_id)
+    kids = {f.id: f for f in _children(parent)}
+    if not isinstance(ids, list) or set(ids) != set(kids):
+        raise ApiError("A lista não bate com as pastas deste lugar. Recarregue e tente de novo.", 400)
+    for i, folder_id in enumerate(ids):
+        kids[folder_id].position = i
+    db.session.commit()
+    return {"changed": len(ids)}
