@@ -25,6 +25,7 @@ export {
   Info as IconInfo,
   LibraryBig as IconAlbums,
   Menu as IconMenu,
+  Pencil as IconEdit,
   EllipsisVertical as IconMore,
   Plus as IconPlus,
   SquarePlus as IconAddTo,

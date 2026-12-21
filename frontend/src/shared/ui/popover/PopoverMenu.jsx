@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-/** items: [{ label, hint, onClick, danger }]. Fecha no ESC, no toque fora e depois de escolher. */
+/** items: [{ label, hint, icon, onClick, danger }]. Fecha no ESC, no toque fora e depois de escolher. */
 export default function PopoverMenu({ label, items, onClose }) {
   // Abre colado no botão que foi tocado (ele ainda está com o foco)
   const [place] = useState(() => {
@@ -29,8 +29,11 @@ export default function PopoverMenu({ label, items, onClose }) {
         {items.map((item) => (
           <button key={item.label} type="button" role="menuitem" className={item.danger ? 'danger' : ''}
             onClick={() => { onClose(); item.onClick(); }}>
-            <strong>{item.label}</strong>
-            {item.hint && <span>{item.hint}</span>}
+            {item.icon && <item.icon size={18} strokeWidth={1.8} aria-hidden="true" />}
+            <span className="popover-text">
+              <strong>{item.label}</strong>
+              {item.hint && <small>{item.hint}</small>}
+            </span>
           </button>
         ))}
       </div>
