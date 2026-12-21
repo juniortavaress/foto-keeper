@@ -69,3 +69,6 @@
 .scroll-year.on { opacity: 1; transform: translate(-50%, 0); }
 .year-label strong { line-height: 1; }
 .year-label + .photo-grid { margin-top: 12px; }
+/* "Fotos" logo acima do ano, os dois juntos (o ano encosta no rótulo) */
+.section-label.photos-label { margin-top: 24px; margin-bottom: 0; }
+.photos-label + div > section:first-child > .year-label { margin-top: 6px; }
