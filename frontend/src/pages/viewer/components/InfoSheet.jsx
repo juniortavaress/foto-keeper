@@ -44,12 +44,12 @@ export default function InfoSheet({ photo, onClose }) {
         <div>
           <dt>Onde está</dt>
           <dd className="where">
-            <span>
+            <span title={photo.inOneDrive ? 'O arquivo está no OneDrive' : 'O arquivo não está no OneDrive'}>
               {photo.inOneDrive ? <IconCloudCheck size={16} aria-hidden="true" /> : <IconCloudOff size={16} aria-hidden="true" />}
-              {photo.inOneDrive ? 'Na nuvem (OneDrive)' : 'Só neste app'}
+              {photo.inOneDrive ? 'OneDrive' : 'Só no app'}
             </span>
             {photo.cached && (
-              <span><IconCached size={16} aria-hidden="true" />Versão de tela guardada aqui (sai depois de 1 h sem uso)</span>
+              <span title="Cópia de tela guardada neste PC; sai depois de 1 h sem uso"><IconCached size={16} aria-hidden="true" />Neste PC</span>
             )}
           </dd>
         </div>
