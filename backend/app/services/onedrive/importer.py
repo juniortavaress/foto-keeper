@@ -165,10 +165,15 @@ def _plausible(dt: datetime | None) -> datetime | None:
     return dt if dt and dt.year >= 1990 else None
 
 
+# Só o ano no começo, para foto sem data que a pessoa datou: "2008 - gi e ju.jpg" (vira 1º de janeiro)
+NAME_YEAR = re.compile(r"^((?:19|20)\d{2}) - ")
+
+
 def _name_date(name: str) -> datetime | None:
     m = NAME_DATE.search(name)
     if not m:
-        return None
+        y = NAME_YEAR.match(name)
+        return _plausible(datetime(int(y.group(1)), 1, 1, tzinfo=timezone.utc)) if y else None
     y, mo, d, h, mi, se = (int(x) if x else 0 for x in m.groups())
     try:
         return _plausible(datetime(y, mo, d, h, mi, se, tzinfo=timezone.utc))
