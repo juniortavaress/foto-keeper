@@ -3,9 +3,9 @@
  * Usado por: app/main.jsx
  */
 
-.list { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.list { margin: 14px 20px 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .list li { border-bottom: 1px solid var(--line); }
-.list a, .list button, .list .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 20px; border: 0; background: transparent; text-align: left; font-size: 18px; }
+.list a, .list button, .list .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 0; border: 0; background: transparent; text-align: left; font-size: 18px; }
 .list .grow { flex: 1; min-width: 0; }
 .list .grow small { display: block; font-size: 13px; color: var(--muted); }
 .list .mono { color: var(--muted); }
@@ -19,7 +19,6 @@
 .page-note { margin: 4px 20px 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
 .page-actions { display: flex; gap: 10px; padding: 16px 20px 0; }
 .error-text { color: var(--danger); }
-.folder-list .folder-icon { color: var(--accent); flex: none; }
 .settings-group .segmented { max-width: 420px; }
 
 /* Tela do OneDrive: cartão da conta e o histórico logo abaixo, na mesma coluna. */
@@ -38,3 +37,9 @@
 .od-history .changes-list { margin: 0 -20px; }
 .od-history .empty-state { padding: 28px 0; }
 .section-label { margin: 26px 20px 6px; }
+
+/* Cartão de pasta: igual ao de álbum, com um selo de pasta no canto da capa. */
+.folder-list .folder-icon { color: var(--accent); flex: none; }
+@media (min-width: 900px) {
+  .list { margin-inline: 32px 20px; } /* linha alinhada com o título e o + */
+}

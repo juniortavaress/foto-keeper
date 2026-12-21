@@ -10,8 +10,8 @@
 //   - pages/trash/Trash.jsx
 //   - shared/components/photos/PhotoBrowser.jsx
 
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { IconAlbums, IconBack, IconFolder, IconHeart, IconImages, IconMenu } from '../icons';
+import { Link, NavLink } from 'react-router-dom';
+import { IconAlbums, IconFolder, IconHeart, IconImages, IconMenu } from '../icons';
 
 const TAB_ICON = { size: 22, strokeWidth: 1.8, 'aria-hidden': true };
 
@@ -37,34 +37,29 @@ function TabBar() {
 }
 
 /**
- * title, actions (botões à direita), back (caminho ou true = voltar uma tela),
- * crumbs ([{ to, label }]), small (título menor), tabs (barra de abas; padrão true),
+ * title, actions (botões à direita),
+ * crumbs ([{ to, label }]: a trilha em cima do título; tocar nela volta, no lugar de uma seta), small (título menor), tabs (barra de abas; padrão true),
  * header (troca o cabeçalho inteiro, ex.: barras da seleção), narrow (coluna estreita: telas de lista e ajustes).
  */
-export default function Layout({ title, actions, back, crumbs, small, tabs = true, header, narrow, children }) {
-  const navigate = useNavigate();
-  const goBack = () => (typeof back === 'string' ? navigate(back) : navigate(-1));
+export default function Layout({ title, actions, crumbs, small, tabs = true, header, narrow, children }) {
   return (
     <div className={`shell ${tabs ? '' : 'no-tabs'} ${narrow ? 'narrow' : ''}`}>
       {header || (
         <>
           {/* A faixa ocupa a largura toda (fundo ao rolar); o conteúdo dela fica na mesma coluna da tela. */}
           <header className="top-band">
-            <div className={`top ${back ? 'with-back' : ''} ${small ? 'small' : ''}`}>
-              {back && (
-                <button type="button" className="icon-btn" onClick={goBack} aria-label="Voltar">
-                  <IconBack size={22} strokeWidth={1.8} aria-hidden="true" />
-                </button>
-              )}
-              <h1>{title}</h1>
+            <div className={`top ${small ? 'small' : ''}`}>
+              <div className="top-title">
+                {crumbs?.length > 0 && (
+                  <ol className="crumbs" aria-label="Onde você está">
+                    {crumbs.map((c) => <li key={c.to}><Link to={c.to}>{c.label}</Link></li>)}
+                  </ol>
+                )}
+                <h1>{title}</h1>
+              </div>
               {actions}
             </div>
           </header>
-          {crumbs?.length > 0 && (
-            <ol className="crumbs" aria-label="Onde você está">
-              {crumbs.map((c) => <li key={c.to}><Link to={c.to}>{c.label}</Link></li>)}
-            </ol>
-          )}
         </>
       )}
       <main className="content page">{children}</main>

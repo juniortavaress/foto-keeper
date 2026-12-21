@@ -3,11 +3,19 @@
 //   - pages/albums/Albums.jsx
 //   - pages/folders/Folders.jsx
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 /** items: [{ label, hint, onClick, danger }]. Fecha no ESC, no toque fora e depois de escolher. */
 export default function PopoverMenu({ label, items, onClose }) {
+  // Abre colado no botão que foi tocado (ele ainda está com o foco)
+  const [place] = useState(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body) return undefined;
+    const r = el.getBoundingClientRect();
+    return { top: r.bottom + 6, right: Math.max(12, window.innerWidth - r.right) };
+  });
+
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -17,7 +25,7 @@ export default function PopoverMenu({ label, items, onClose }) {
   return createPortal(
     <>
       <div className="popover-backdrop" onClick={onClose} aria-hidden="true" />
-      <div className="popover" role="menu" aria-label={label}>
+      <div className="popover" style={place} role="menu" aria-label={label}>
         {items.map((item) => (
           <button key={item.label} type="button" role="menuitem" className={item.danger ? 'danger' : ''}
             onClick={() => { onClose(); item.onClick(); }}>

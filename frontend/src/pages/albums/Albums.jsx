@@ -97,7 +97,7 @@ export default function Albums() {
     </>
   );
   const crumbs = data ? [{ to: '/albuns', label: 'Álbuns' }, ...data.path.slice(0, -1).map((p) => ({ to: `/albuns/${p.id}`, label: p.name }))] : [];
-  const layout = { title: node ? node.name : 'Álbuns', actions, crumbs: node ? crumbs : undefined, back: node ? true : undefined };
+  const layout = { title: node ? node.name : 'Álbuns', actions, crumbs: node ? crumbs : undefined };
 
   const extras = (
     <>

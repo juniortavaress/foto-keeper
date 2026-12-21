@@ -43,7 +43,7 @@ export default function Trash() {
   );
 
   return (
-    <Layout title="Lixeira" back="/menu" small tabs={false} actions={empty} header={header || undefined}>
+    <Layout title="Lixeira" crumbs={[{ to: '/menu', label: 'Menu' }]} small tabs={false} actions={empty} header={header || undefined}>
       {!photos ? <Loading error={error} /> : photos.length ? (
         <>
           <p className="page-note">Estas fotos estão na lixeira do OneDrive (ficam lá 30 dias). Segure uma foto para recuperar.</p>

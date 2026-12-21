@@ -59,6 +59,19 @@ def _counts(ids: list[int]) -> tuple[dict, dict]:
     return photos, subs
 
 
+def _covers(ids: list[int]) -> dict[int, list[int]]:
+    """Capa de cada pasta: até 4 fotos mais recentes dela ou das subpastas."""
+    out: dict[int, list[int]] = {}
+    for fid in ids:
+        todo, inside = [fid], []
+        while todo:  # junta a pasta e as subpastas (árvore pequena: poucas consultas)
+            inside += todo
+            todo = [f for (f,) in db.session.query(Folder.id).filter(Folder.parent_id.in_(todo))]
+        out[fid] = [p for (p,) in db.session.query(Photo.id).filter(
+            Photo.folder_id.in_(inside), Photo.deleted_at.is_(None)).order_by(Photo.taken_at.desc()).limit(4)]
+    return out
+
+
 def children_of(folder_id) -> dict:
     from app.services.photos.photo_service import card  # photo_service também usa este módulo
     folder = get(folder_id)
@@ -67,12 +80,13 @@ def children_of(folder_id) -> dict:
     files = (Photo.query.filter(Photo.folder_id == folder.id if folder else Photo.folder_id.is_(None),
                                 Photo.deleted_at.is_(None))
              .order_by(Photo.taken_at.desc(), Photo.id.desc()).all())
+    covers = _covers([f.id for f in kids])
     return {
         "folder": {"id": folder.id, "name": folder.name, "parentId": folder.parent_id} if folder else None,
         "path": breadcrumb(folder),
         "fullPath": path_of(folder),
-        "folders": [{"id": f.id, "name": f.name, "photos": photos.get(f.id, 0), "folders": subs.get(f.id, 0)}
-                    for f in kids],
+        "folders": [{"id": f.id, "name": f.name, "photos": photos.get(f.id, 0), "folders": subs.get(f.id, 0),
+                     "covers": covers.get(f.id, [])} for f in kids],
         "photos": [card(p) for p in files],
     }
 

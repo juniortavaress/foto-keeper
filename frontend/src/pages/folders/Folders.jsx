@@ -84,7 +84,7 @@ export default function Folders() {
     </>
   );
   const crumbs = data ? [{ to: '/pastas', label: 'Pastas' }, ...data.path.slice(0, -1).map((p) => ({ to: `/pastas/${p.id}`, label: p.name }))] : [];
-  const layout = { title: folder ? folder.name : 'Pastas', actions, crumbs: folder ? crumbs : undefined, back: folder ? true : undefined };
+  const layout = { title: folder ? folder.name : 'Pastas', actions, crumbs: folder ? crumbs : undefined };
 
   const extras = (
     <>

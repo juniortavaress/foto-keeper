@@ -10,7 +10,7 @@ import PhotoBrowser from '../../shared/components/photos/PhotoBrowser';
 
 export default function LoosePhotos() {
   const { data: photos, error } = useData('photos?view=loose');
-  const layout = { title: 'Sem álbum', back: '/albuns', crumbs: [{ to: '/albuns', label: 'Álbuns' }] };
+  const layout = { title: 'Sem álbum', crumbs: [{ to: '/albuns', label: 'Álbuns' }] };
   if (!photos) return <Layout {...layout}><Loading error={error} /></Layout>;
   return (
     <PhotoBrowser layout={layout} photos={photos}
