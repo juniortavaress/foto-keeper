@@ -34,6 +34,8 @@ export default function Viewer() {
   const [info, setInfo] = useState(false);
   const [moving, setMoving] = useState(null);
   const [offset, setOffset] = useState(0);
+  const [sharp, setSharp] = useState(null); // id da foto cuja versão boa já carregou
+
   const touch = useRef(null);
 
   const ids = state?.ids?.includes(photoId) ? state.ids : [photoId];
@@ -113,7 +115,14 @@ export default function Viewer() {
     else close();
   }
 
-  if (!photo) return <div className="viewer"><Loading error={error} /></div>;
+  // Enquanto os dados chegam, a miniatura (já no cache da grade) aparece na hora
+  if (!photo) {
+    return (
+      <div className="viewer">
+        {error ? <Loading error={error} /> : <div className="viewer-stage"><img className="blurry" src={photoUrl(photoId)} alt="" /></div>}
+      </div>
+    );
+  }
   const deleted = !!photo.deletedAt;
 
   return (
@@ -126,7 +135,9 @@ export default function Viewer() {
       ) : (
         <button type="button" className="viewer-stage" style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}
           onClick={() => (info ? setInfo(false) : setChrome((c) => !c))} aria-label="Mostrar ou esconder os menus">
-          <img src={photoUrl(photoId, 'large')} alt={`Foto de ${longDate(photo.takenAt)}`} />
+          {sharp !== photoId && <img className="blurry" src={photoUrl(photoId)} alt="" />}
+          <img key={photoId} className={sharp === photoId ? '' : 'loading-sharp'} src={photoUrl(photoId, 'large')}
+            alt={`Foto de ${longDate(photo.takenAt)}`} onLoad={() => setSharp(photoId)} />
         </button>
       )}
 

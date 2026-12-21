@@ -53,3 +53,7 @@
 @keyframes panel-in { from { transform: translateX(24px); opacity: 0; } }
 .viewer > .loading { position: absolute; inset: 0; min-height: 0; } /* carregando no meio da tela */
 .info-date { display: flex; align-items: center; gap: 4px; } .info-date .icon-btn { width: 32px; height: 32px; color: var(--muted); }
+/* Miniatura na hora; a versão boa entra por cima quando termina de carregar */
+.viewer-stage { isolation: isolate; }
+.viewer-stage img.blurry { position: absolute; inset: 0; }
+.viewer-stage img.loading-sharp { position: absolute; inset: 0; opacity: 0; }
