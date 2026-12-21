@@ -11,6 +11,7 @@ def scenario(onedrive):
     onedrive.image("solta.jpg", "root", size=3000)
     onedrive.bundle("2026-12 Peri", [a, b])
     onedrive.bundle("Comidas", [a, c])
+    onedrive.bundle("De outra pasta", [])  # nenhuma foto da pasta espelhada: não entra
 
 
 def test_login_by_code_connects(anon_client, onedrive):

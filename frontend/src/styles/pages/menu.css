@@ -18,12 +18,23 @@
 .change-item .mono { color: var(--muted); }
 .page-note { margin: 4px 20px 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
 .page-actions { display: flex; gap: 10px; padding: 16px 20px 0; }
-.onedrive-box { padding-bottom: 8px; }
-.onedrive-box .muted { color: var(--muted); font-size: 14px; margin-top: 14px; }
-.device-code { margin: 14px 20px 0; padding: 14px; border-radius: var(--radius); background: var(--surface); font-size: 30px; letter-spacing: 0.12em; text-align: center; user-select: all; }
-.import-progress { display: flex; align-items: center; gap: 10px; margin: 12px 20px 0; color: var(--text-2); }
 .error-text { color: var(--danger); }
-.section-label { margin: 26px 20px 6px; }
 .folder-list .folder-icon { color: var(--accent); flex: none; }
-.folder-path { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .settings-group .segmented { max-width: 420px; }
+
+/* Tela do OneDrive: cartão da conta e o histórico logo abaixo, na mesma coluna. */
+.od-card { margin: 8px 20px 0; padding: 18px 18px 20px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.od-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 18px; font-weight: 700; }
+.od-title .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
+.od-title .dot.ok { background: var(--ok); }
+.od-note { margin: 8px 0 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
+.od-facts { display: grid; gap: 12px; margin: 16px 0 0; }
+.od-facts dt { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.od-facts dd { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
+.od-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.device-code { margin: 14px 0 0; padding: 14px; border-radius: var(--radius); background: var(--bg); font-size: 30px; letter-spacing: 0.12em; text-align: center; user-select: all; }
+.import-progress { display: inline-flex; align-items: center; gap: 10px; }
+.od-history { margin: 28px 20px 0; }
+.od-history .changes-list { margin: 0 -20px; }
+.od-history .empty-state { padding: 28px 0; }
+.section-label { margin: 26px 20px 6px; }

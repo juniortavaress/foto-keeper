@@ -1,7 +1,7 @@
 """Importa do OneDrive (só lê): as pastas viram o espelho de Pastas e os álbuns de fotos viram álbuns do app.
 
 - Pode rodar de novo: atualiza pelo id do OneDrive e não apaga nada do app.
-- Álbum do OneDrive novo entra na raiz de Álbuns; depois a pessoa organiza em coleções.
+- Álbum do OneDrive com alguma foto da pasta espelhada entra na raiz de Álbuns; os outros ficam de fora.
 - As fotos não são baixadas: a miniatura vem do OneDrive na primeira vez que aparece.
 """
 import logging
@@ -141,16 +141,18 @@ def _albums(token, counts, by_key) -> None:
     bundles = graph.get_all(token, "/me/drive/bundles?$filter=bundle/album%20ne%20null&$top=200")
     for bundle in bundles:
         _progress(f'Lendo o álbum "{bundle["name"]}"…')
+        # O id da foto muda entre álbum e pasta: liga por nome + tamanho.
+        items = graph.get_all(token, f"/me/drive/items/{bundle['id']}/children?$top=999&$select=name,size")
+        photos = [p for p in (by_key.get((i["name"], i.get("size"))) for i in items) if p is not None]
         node = Node.query.filter_by(onedrive_album_id=bundle["id"]).first()
         if node is None:
+            if not photos:
+                continue  # álbum sem nenhuma foto da pasta espelhada: não entra no app
             node = Node(name=_free_name(bundle["name"][:120]), kind="album", onedrive_album_id=bundle["id"])
             db.session.add(node)
             db.session.flush()
         counts["albums"] += 1
-        # O id da foto muda entre álbum e pasta: liga por nome + tamanho.
-        items = graph.get_all(token, f"/me/drive/items/{bundle['id']}/children?$top=999&$select=name,size")
-        for i in items:
-            p = by_key.get((i["name"], i.get("size")))
-            if p is not None and not db.session.get(AlbumPhoto, (node.id, p.id)):
+        for p in photos:
+            if not db.session.get(AlbumPhoto, (node.id, p.id)):
                 db.session.add(AlbumPhoto(node_id=node.id, photo_id=p.id))
         db.session.commit()

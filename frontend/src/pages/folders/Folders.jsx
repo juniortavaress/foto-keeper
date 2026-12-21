@@ -106,7 +106,6 @@ export default function Folders() {
       <PhotoBrowser layout={layout} photos={data.photos} empty={empty || null}
         top={(
           <>
-            <p className="page-note mono folder-path">{data.fullPath}</p>
             <FolderList folders={data.folders} />
             {data.folders.length > 0 && data.photos.length > 0 && <p className="label section-label">Fotos</p>}
           </>

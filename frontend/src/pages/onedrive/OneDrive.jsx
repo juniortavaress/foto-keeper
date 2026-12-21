@@ -59,29 +59,29 @@ function Connect() {
 
   if (code) {
     return (
-      <div className="onedrive-box">
-        <p className="page-note">Abra o site da Microsoft, entre com a sua conta e digite este código:</p>
+      <section className="od-card">
+        <p className="od-title">Digite este código no site da Microsoft</p>
         <p className="device-code mono">{code.userCode}</p>
-        <div className="page-actions">
+        <div className="od-actions">
           <a className="btn primary" href={code.url} target="_blank" rel="noreferrer">Abrir o site</a>
           <button type="button" className="btn" onClick={() => navigator.clipboard?.writeText(code.userCode).then(() => toast('Código copiado'))}>
             Copiar código
           </button>
         </div>
-        <p className="page-note muted">Esperando você entrar… O código vale {Math.round(code.expiresIn / 60)} minutos.</p>
-      </div>
+        <p className="od-note">Esperando você entrar… O código vale {Math.round(code.expiresIn / 60)} minutos.</p>
+      </section>
     );
   }
   return (
-    <div className="onedrive-box">
-      <p className="page-note">
-        Conecte para ver aqui as suas pastas e álbuns do OneDrive. O app espelha o OneDrive: criar, mover,
-        adicionar a álbum e apagar aqui faz o mesmo <strong>lá</strong>, na hora.
+    <section className="od-card">
+      <p className="od-title"><span className="dot" />Não conectado</p>
+      <p className="od-note">
+        Conecte para ver aqui as suas pastas e álbuns do OneDrive. O que você fizer no app acontece lá na hora.
       </p>
-      <div className="page-actions">
+      <div className="od-actions">
         <button type="button" className="btn primary" disabled={busy} onClick={start}>Conectar OneDrive</button>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -121,24 +121,26 @@ function Connected({ status }) {
 
   const { state, message, at } = status.import;
   return (
-    <div className="onedrive-box">
-      <p className="page-note">
-        Conectado{status.owner ? <> como <strong>{status.owner}</strong></> : null}. Pasta espelhada: <span className="mono">{status.root}</span>.
-      </p>
-      {running ? (
-        <div className="import-progress"><span className="loading inline" aria-hidden="true"><span /></span><span>{message}</span></div>
-      ) : message ? (
-        <p className={`page-note ${state === 'error' ? 'error-text' : ''}`}>
-          {state === 'done' ? `Última importação${at ? ` (${whenText(at)})` : ''}: ${message}` : message}
-        </p>
-      ) : null}
-      <div className="page-actions">
+    <section className="od-card">
+      <p className="od-title"><span className="dot ok" />Conectado{status.owner ? ` como ${status.owner}` : ''}</p>
+      <dl className="od-facts">
+        <div><dt>Pasta espelhada</dt><dd className="mono">{status.root}</dd></div>
+        <div>
+          <dt>Importação</dt>
+          <dd className={state === 'error' ? 'error-text' : ''}>
+            {running ? (
+              <span className="import-progress"><span className="loading inline" aria-hidden="true"><span /></span>{message}</span>
+            ) : state === 'done' ? `${message}${at ? ` · ${whenText(at)}` : ''}` : message || 'Ainda não importou'}
+          </dd>
+        </div>
+      </dl>
+      <div className="od-actions">
         <button type="button" className="btn primary" disabled={running} onClick={importNow}>
           {at ? 'Importar de novo' : 'Importar fotos'}
         </button>
         <button type="button" className="btn" disabled={running} onClick={disconnect}>Desconectar</button>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -148,9 +150,9 @@ export default function OneDrive() {
   return (
     <Layout title="OneDrive" back="/menu" small tabs={false} narrow>
       {!status ? <Loading error={error} /> : status.connected ? <Connected status={status} /> : <Connect />}
-      <p className="label section-label">Últimas mudanças feitas no OneDrive</p>
-      {!changes ? <Loading /> : changes.length ? (
-        <>
+      <section className="od-history">
+        <p className="label">Últimas mudanças feitas no OneDrive</p>
+        {!changes ? <Loading /> : changes.length ? (
           <div className="changes-list">
             {changes.map((c) => (
               <div key={c.id} className="change-item">
@@ -159,8 +161,8 @@ export default function OneDrive() {
               </div>
             ))}
           </div>
-        </>
-      ) : <EmptyState icon={IconCloud} title="Nenhuma mudança ainda" subtitle="O que você criar, mover ou apagar por aqui aparece nesta lista." />}
+        ) : <EmptyState icon={IconCloud} title="Nenhuma mudança ainda" subtitle="O que você criar, mover ou apagar por aqui aparece nesta lista." />}
+      </section>
     </Layout>
   );
 }
