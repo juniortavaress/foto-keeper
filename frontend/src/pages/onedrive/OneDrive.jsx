@@ -1,4 +1,4 @@
-// OneDrive: conectar a conta (login por código), importar as pastas e os álbuns, e a fila de mudanças.
+// OneDrive: conectar a conta (login por código), importar as pastas e os álbuns, e o histórico de mudanças.
 // Usado por: app/App.jsx
 
 import { useEffect, useState } from 'react';
@@ -73,8 +73,8 @@ function Connect() {
   return (
     <div className="onedrive-box">
       <p className="page-note">
-        Conecte para ver aqui as suas pastas e álbuns do OneDrive. Por enquanto o app só <strong>lê</strong>:
-        nada muda no OneDrive.
+        Conecte para ver aqui as suas pastas e álbuns do OneDrive. O app espelha o OneDrive: criar, mover,
+        adicionar a álbum e apagar aqui faz o mesmo <strong>lá</strong>, na hora.
       </p>
       <div className="page-actions">
         <button type="button" className="btn primary" disabled={busy} onClick={start}>Conectar OneDrive</button>
@@ -146,10 +146,9 @@ export default function OneDrive() {
   return (
     <Layout title="OneDrive" back="/menu" small tabs={false}>
       {!status ? <Loading error={error} /> : status.connected ? <Connected status={status} /> : <Connect />}
-      <p className="label section-label">Mudanças esperando</p>
+      <p className="label section-label">Últimas mudanças feitas no OneDrive</p>
       {!changes ? <Loading /> : changes.length ? (
         <>
-          <p className="page-note">Feitas aqui e ainda não enviadas. Antes de enviar, você confere a lista.</p>
           <div className="changes-list">
             {changes.map((c) => (
               <div key={c.id} className="change-item">
@@ -159,7 +158,7 @@ export default function OneDrive() {
             ))}
           </div>
         </>
-      ) : <EmptyState icon={IconCloud} title="Nada esperando" subtitle="Tudo que você mudar aqui aparece nesta lista antes de ir para o OneDrive." />}
+      ) : <EmptyState icon={IconCloud} title="Nenhuma mudança ainda" subtitle="O que você criar, mover ou apagar por aqui aparece nesta lista." />}
     </Layout>
   );
 }

@@ -8,15 +8,18 @@ from app.core.errors import ApiError
 
 LOGIN = "https://login.microsoftonline.com/consumers/oauth2/v2.0"
 API = "https://graph.microsoft.com/v1.0"
+ERRORS = {
+    403: "O OneDrive não deixou fazer isso.",
+    404: "Não achei isso no OneDrive. Importe de novo para atualizar.",
+    409: "Já existe um item com esse nome no OneDrive.",
+}
 
 
-def send(method: str, url: str, form: dict | None = None, token: str | None = None) -> tuple[int, bytes]:
+def send(method: str, url: str, data: bytes | None = None, headers: dict | None = None) -> tuple[int, bytes]:
     """Faz o pedido e devolve (status, corpo). Erro HTTP também volta como status, sem exceção."""
-    data = urllib.parse.urlencode(form).encode() if form is not None else None
-    headers = {"Authorization": f"Bearer {token}"} if token else {}
-    req = urllib.request.Request(url, data=data, method=method, headers=headers)
+    req = urllib.request.Request(url, data=data, method=method, headers=headers or {})
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with urllib.request.urlopen(req, timeout=60) as resp:
             return resp.status, resp.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()
@@ -25,18 +28,31 @@ def send(method: str, url: str, form: dict | None = None, token: str | None = No
 
 
 def login(path: str, form: dict) -> tuple[int, dict]:
-    status, body = send("POST", f"{LOGIN}/{path}", form)
+    status, body = send("POST", f"{LOGIN}/{path}", urllib.parse.urlencode(form).encode(),
+                        {"Content-Type": "application/x-www-form-urlencoded"})
     return status, json.loads(body or b"{}")
 
 
-def get_json(token: str, path: str) -> dict:
-    """GET no Graph. `path` pode ser relativo (/me/drive/...) ou o nextLink completo."""
-    status, body = send("GET", path if path.startswith("https://") else API + path, token=token)
+def call(token: str, method: str, path: str, body: dict | None = None,
+         raw: bytes | None = None, content_type: str | None = None) -> dict:
+    """Pedido ao Graph. `path` relativo (/me/drive/...) ou link completo. Erro vira ApiError em português."""
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    data = raw
+    if body is not None:
+        data, content_type = json.dumps(body).encode(), "application/json"
+    if content_type:
+        headers["Content-Type"] = content_type
+    url = path if path.startswith("https://") else API + path
+    status, resp = send(method, url, data, headers)
     if status == 401:
         raise ApiError("O acesso ao OneDrive expirou. Conecte de novo.", 401)
     if status >= 400:
-        raise ApiError(f"O OneDrive respondeu {status}.", 502)
-    return json.loads(body)
+        raise ApiError(ERRORS.get(status, f"O OneDrive respondeu {status}."), 409 if status == 409 else 502)
+    return json.loads(resp) if resp else {}
+
+
+def get_json(token: str, path: str) -> dict:
+    return call(token, "GET", path)
 
 
 def get_all(token: str, path: str) -> list[dict]:
@@ -50,8 +66,12 @@ def get_all(token: str, path: str) -> list[dict]:
 
 
 def get_bytes(token: str, path: str) -> bytes | None:
-    status, body = send("GET", API + path, token=token)
+    status, body = send("GET", API + path, None, {"Authorization": f"Bearer {token}"})
     return body if status < 400 else None
+
+
+def json_loads(body: bytes) -> dict:
+    return json.loads(body) if body else {}
 
 
 def quote_path(path: str) -> str:

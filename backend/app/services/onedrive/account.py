@@ -5,11 +5,11 @@ from flask import current_app
 
 from app.core.errors import ApiError
 from app.core.extensions import db
-from app.models import OneDriveAccount, PendingChange
+from app.models import OneDriveAccount
 from app.services.onedrive import graph
 
-# Só leitura por enquanto: Files.ReadWrite entra quando o app passar a aplicar a fila, avisando antes.
-SCOPE = "Files.Read offline_access"
+# O app espelha o OneDrive: o que muda aqui muda lá, então precisa de escrita.
+SCOPE = "Files.ReadWrite offline_access"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 
 
@@ -28,10 +28,9 @@ def _client() -> str:
 
 def status() -> dict:
     acc = current()
-    pending = PendingChange.query.filter(PendingChange.applied_at.is_(None)).count()
     db.session.commit()
     return {
-        "connected": bool(acc.refresh_token), "owner": acc.owner, "pending": pending,
+        "connected": bool(acc.refresh_token), "owner": acc.owner,
         "root": current_app.config["ONEDRIVE_ROOT"],
         "import": {"state": acc.import_state, "message": acc.import_message,
                    "at": acc.imported_at.isoformat() if acc.imported_at else None},

@@ -1,4 +1,4 @@
-// Lixeira: fotos apagadas. Segure para recuperar ou apagar de vez; "Esvaziar" apaga todas (pede confirmação).
+// Lixeira: fotos na lixeira do OneDrive. Segure para recuperar; "Esvaziar" tira todas daqui (pede confirmação).
 // Usado por: app/App.jsx
 
 import { useNavigate } from 'react-router-dom';
@@ -24,9 +24,9 @@ export default function Trash() {
 
   async function purge(list) {
     const ok = await confirm({
-      title: `Apagar ${photosText(list.length)} de vez?`,
-      message: 'Não dá para desfazer. Os arquivos saem deste app e, quando o OneDrive estiver conectado, de lá também.',
-      confirmLabel: 'Apagar de vez',
+      title: `Tirar ${photosText(list.length)} da lixeira do app?`,
+      message: 'Elas somem daqui. No OneDrive continuam na lixeira de lá por 30 dias, e dá para recuperar pelo site.',
+      confirmLabel: 'Tirar da lixeira',
     });
     if (ok) await actions.purge(list).then(selection.clear, () => {});
   }
@@ -35,7 +35,7 @@ export default function Trash() {
     <SelectionBars count={ids.length} onCancel={selection.clear} onAll={() => selection.selectAll(photos)}
       actions={[
         { key: 'restore', label: 'Recuperar', icon: IconRestore, onClick: () => actions.restore(ids).then(selection.clear, () => {}) },
-        { key: 'purge', label: 'Apagar de vez', icon: IconTrash, danger: true, onClick: () => purge(ids) },
+        { key: 'purge', label: 'Tirar da lixeira', icon: IconTrash, danger: true, onClick: () => purge(ids) },
       ]} />
   );
   const empty = photos?.length > 0 && (
@@ -46,7 +46,7 @@ export default function Trash() {
     <Layout title="Lixeira" back="/menu" small tabs={false} actions={empty} header={header || undefined}>
       {!photos ? <Loading error={error} /> : photos.length ? (
         <>
-          <p className="page-note">Fotos ficam aqui até você recuperar ou apagar de vez. Segure uma foto para escolher.</p>
+          <p className="page-note">Estas fotos estão na lixeira do OneDrive (ficam lá 30 dias). Segure uma foto para recuperar.</p>
           <PhotoGrid photos={photos} group="none" selection={selection}
             onOpen={(p) => navigate(`/foto/${p.id}`, { state: { ids: photos.map((x) => x.id) } })} />
         </>

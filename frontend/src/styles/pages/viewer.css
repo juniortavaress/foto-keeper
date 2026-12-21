@@ -26,6 +26,8 @@
 .info-sheet h2 { margin: 0 0 2px; font-size: 22px; }
 .info-sheet dl { margin: 14px 0 0; display: grid; gap: 14px; }
 .info-sheet dt { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.info-sheet .where { display: grid; gap: 6px; }
+.info-sheet .where span { display: flex; align-items: center; gap: 8px; }
 .info-sheet dd { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
 .info-close { margin-top: 20px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }

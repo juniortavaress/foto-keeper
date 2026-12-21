@@ -33,9 +33,9 @@ def create_app(config: dict | None = None) -> Flask:
         # prepare_threshold=None: o pooler do Supabase não guarda prepared statements entre clientes.
         SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True, "pool_size": 5, "max_overflow": 5,
                                    "connect_args": {"prepare_threshold": None, "connect_timeout": 10}},
-        SUPABASE_URL=os.environ.get("SUPABASE_URL", ""),
-        SUPABASE_SERVICE_KEY=os.environ.get("SUPABASE_SERVICE_KEY", ""),
-        SUPABASE_BUCKET=os.environ.get("SUPABASE_BUCKET", "photos"),
+        # Cache das imagens no disco: limite total e quanto tempo a versão de tela fica sem uso.
+        PHOTO_CACHE_MB=int(os.environ.get("PHOTO_CACHE_MB", "2048")),
+        PHOTO_CACHE_LARGE_AGE=3600,
         # App público da Microsoft para login por código; pasta do OneDrive que o app espelha.
         ONEDRIVE_CLIENT_ID=os.environ.get("ONEDRIVE_CLIENT_ID", "14d82eec-204b-4c2f-b7e8-296a70dab67e"),
         ONEDRIVE_ROOT=os.environ.get("ONEDRIVE_ROOT", "Pessoal/Fotos").strip("/"),

@@ -23,9 +23,9 @@ cd frontend && npm test
 | `APP_PASSWORD` | sim | Senha para entrar no app |
 | `ONEDRIVE_ROOT` | não | Pasta do OneDrive espelhada (padrão `Pessoal/Fotos`) |
 | `TRUSTED_PROXIES` | não | Proxies na frente (Vercel + Render = 2) |
-| `DATA_DIR` | não | Pasta das fotos locais (padrão `data`) |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET` | em produção | Storage das fotos |
-| `USE_PROD_DB` | não | `1` usa o banco e o Storage de produção (`PROD_*`) |
+| `DATA_DIR` | não | Pasta do cache das imagens (padrão `data`) |
+| `PHOTO_CACHE_MB` | não | Limite do cache das imagens (padrão 2048) |
+| `USE_PROD_DB` | não | `1` usa o banco de produção (`PROD_DATABASE_URL`) |
 
 No Render as variáveis ficam sem o prefixo `PROD_`; a Vercel só repassa `/api`.
 

@@ -38,6 +38,6 @@ export default function usePhotoActions() {
     remove: (ids, nodeId, name) => run('photos/remove', { ids, nodeId }, (n) => `${photosText(n)} fora de ${name}`),
     trash: (ids) => run('photos/trash', { ids }, (n) => `${said(n, 'foi', 'foram')} para a lixeira`),
     restore: (ids) => run('photos/restore', { ids }, (n) => `${said(n, 'voltou', 'voltaram')} da lixeira`),
-    purge: (ids) => run('trash/empty', { ids }, (n) => `${said(n, 'apagada', 'apagadas')} de vez`),
+    purge: (ids) => run('trash/empty', { ids }, (n) => `${said(n, 'tirada', 'tiradas')} da lixeira`),
   }), [run]);
 }

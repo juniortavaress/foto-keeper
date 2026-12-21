@@ -15,7 +15,7 @@ def status():
 @onedrive_bp.get("/changes")
 @login_required
 def changes():
-    return jsonify(change_log.list_pending())
+    return jsonify(change_log.history())
 
 
 @onedrive_bp.post("/login")

@@ -4,6 +4,7 @@ from sqlalchemy import func
 from app.core.errors import ApiError
 from app.core.extensions import db
 from app.models import KINDS, AlbumPhoto, Node, Photo
+from app.services.onedrive import drive
 from app.services.onedrive.change_log import path_of, record
 
 KIND_LABEL = {"collection": "coleção", "album": "álbum", "virtual": "álbum só de fotos"}
@@ -154,13 +155,12 @@ def create(body: dict) -> dict:
     name = _clean_name(body.get("name"))
     parent = _check_parent(body.get("parentId"))
     _check_unique(parent, name)
-    node = Node(name=name, kind=kind, parent=parent)
+    folder = drive.create_folder(name, parent) if kind != "virtual" else None
+    node = Node(name=name, kind=kind, parent=parent, onedrive_folder_id=folder)
     db.session.add(node)
     db.session.flush()
     if node.has_folder:
-        record("create_folder", f'Criar a pasta "{path_of(node)}"', node_id=node.id, path=path_of(node))
-    if kind != "collection":
-        record("create_album", f'Criar o álbum "{name}"', node_id=node.id, name=name)
+        record("create_folder", f'Pasta "{path_of(node)}" criada', node_id=node.id, path=path_of(node))
     db.session.commit()
     return summarize([node])[0]
 
@@ -172,15 +172,19 @@ def update(node_id: int, body: dict) -> dict:
         name = _clean_name(body["name"])
         if name != node.name:
             _check_unique(node.parent, name, skip=node.id)
-            if node.kind != "collection":
-                record("rename_album", f'Renomear o álbum "{node.name}" para "{name}"', node_id=node.id, name=name)
+            if node.has_folder:
+                drive.rename_folder(node, name)
+            # O Graph não deixa renomear álbum (403): o do OneDrive fica com o nome antigo.
+            record("rename", f'"{node.name}" renomeado para "{name}"', node_id=node.id, name=name)
             node.name = name
     if "parentId" in body:
         parent = _check_parent(body["parentId"], moving=node)
         _check_unique(parent, node.name, skip=node.id)
+        if node.has_folder and parent is not node.parent:
+            drive.move_folder(node, parent)
         node.parent = parent
     if node.has_folder and path_of(node) != old_path:
-        record("move_folder", f'Mover a pasta "{old_path}" para "{path_of(node)}"',
+        record("move_folder", f'Pasta "{old_path}" movida para "{path_of(node)}"',
                node_id=node.id, old=old_path, new=path_of(node))
     db.session.commit()
     return summarize([node])[0]
@@ -192,11 +196,13 @@ def delete(node_id: int) -> None:
         raise ApiError("Esvazie a coleção antes de apagar.", 409)
     if node.kind == "album" and Photo.query.filter(Photo.home_id == node.id).first():
         raise ApiError("Este álbum ainda guarda fotos. Mova ou apague as fotos antes.", 409)
-    if node.kind != "collection":
-        record("delete_album", f'Apagar o álbum "{node.name}" (só pelo site do OneDrive; as fotos ficam)',
-               node_id=node.id, name=node.name)
     if node.has_folder:
-        record("delete_folder", f'Apagar a pasta vazia "{path_of(node)}"', path=path_of(node))
+        drive.delete_folder(node)
+        record("delete_folder", f'Pasta vazia "{path_of(node)}" apagada', path=path_of(node))
+    if node.onedrive_album_id:
+        # O Graph não apaga álbum (403): fica para a pessoa apagar no site, as fotos não somem.
+        record("delete_album", f'Álbum "{node.name}" tirado do app. Apague no site do OneDrive se quiser.',
+               node_id=node.id, name=node.name)
     AlbumPhoto.query.filter(AlbumPhoto.node_id == node.id).delete()
     db.session.delete(node)
     db.session.commit()

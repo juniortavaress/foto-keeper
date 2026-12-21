@@ -2,6 +2,7 @@
 // Usado por: pages/viewer/Viewer.jsx
 
 import { Link } from 'react-router-dom';
+import { IconCached, IconCloudCheck, IconCloudOff } from '../../../shared/components/icons';
 import { longDate, timeOf } from '../../../shared/utils/dates';
 
 // "2,4 MB" ou, abaixo de 1 MB, "350 KB".
@@ -38,6 +39,18 @@ export default function InfoSheet({ photo, onClose }) {
         <div>
           <dt>Pasta no OneDrive</dt>
           <dd>{photo.home ? photo.home.folder : 'Sem pasta'}</dd>
+        </div>
+        <div>
+          <dt>Onde está</dt>
+          <dd className="where">
+            <span>
+              {photo.inOneDrive ? <IconCloudCheck size={16} aria-hidden="true" /> : <IconCloudOff size={16} aria-hidden="true" />}
+              {photo.inOneDrive ? 'Na nuvem (OneDrive)' : 'Só neste app'}
+            </span>
+            {photo.cached && (
+              <span><IconCached size={16} aria-hidden="true" />Versão de tela guardada aqui (sai depois de 1 h sem uso)</span>
+            )}
+          </dd>
         </div>
       </dl>
       <button type="button" className="btn block info-close" onClick={onClose}>Fechar</button>

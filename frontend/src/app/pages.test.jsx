@@ -205,17 +205,17 @@ describe('Favorites', () => {
 });
 
 describe('Menu and its screens', () => {
-  it('shows what is waiting to go to OneDrive', async () => {
-    mockApi({ 'GET onedrive/status': { connected: false, pending: 3 }, 'GET photos': [] });
+  it('asks to connect OneDrive when it is not connected', async () => {
+    mockApi({ 'GET onedrive/status': { connected: false }, 'GET photos': [] });
     renderApp(<Menu />);
-    expect(await screen.findByText('3 mudanças esperando para ir ao OneDrive')).toBeInTheDocument();
+    expect(await screen.findByText('Conecte para ver e organizar suas fotos')).toBeInTheDocument();
   });
 
   it('connects OneDrive with a code and imports', async () => {
     let connected = false;
     let polls = 0;
     const calls = mockApi({
-      'GET onedrive/status': () => ({ connected, owner: connected ? 'Dono' : null, pending: 0, root: 'Pessoal/Fotos',
+      'GET onedrive/status': () => ({ connected, owner: connected ? 'Dono' : null, root: 'Pessoal/Fotos',
         import: { state: 'idle', message: null, at: null } }),
       'GET onedrive/changes': [],
       'POST onedrive/login': { userCode: 'ABCD-1234', url: 'https://www.microsoft.com/link', expiresIn: 900, interval: 0.3 },
@@ -235,18 +235,18 @@ describe('Menu and its screens', () => {
     expect(calls.some((c) => c.method === 'POST' && c.path === 'onedrive/import')).toBe(true);
   });
 
-  it('lists the pending changes in words', async () => {
-    mockApi({ 'GET onedrive/status': { connected: false, pending: 1, import: { state: 'idle' } }, 'GET onedrive/changes': [{ id: 1, action: 'create_album', summary: 'Criar o álbum "Peri"', createdAt: '2026-12-21T10:00:00+00:00' }] });
+  it('lists the latest OneDrive changes in words', async () => {
+    mockApi({ 'GET onedrive/status': { connected: false, import: { state: 'idle' } }, 'GET onedrive/changes': [{ id: 1, action: 'create_album', summary: 'Pasta "Fotos/Peri" criada', createdAt: '2026-12-21T10:00:00+00:00' }] });
     renderApp(<OneDrive />);
-    expect(await screen.findByText('Criar o álbum "Peri"')).toBeInTheDocument();
+    expect(await screen.findByText('Pasta "Fotos/Peri" criada')).toBeInTheDocument();
   });
 
-  it('trash restores or deletes for good after confirming', async () => {
+  it('emptying the trash asks first and says OneDrive keeps them 30 days', async () => {
     const calls = mockApi({ 'GET photos': [photo({ id: 3 })], 'POST trash/empty': { changed: 1 } });
     renderApp(<Trash />);
     await userEvent.click(await screen.findByRole('button', { name: 'Esvaziar' }));
-    expect(await screen.findByText(/Não dá para desfazer/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Apagar de vez' }));
+    expect(await screen.findByText(/dá para recuperar pelo site/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Tirar da lixeira' }));
     await waitFor(() => expect(calls.find((c) => c.path === 'trash/empty').body).toEqual({ ids: [3] }));
   });
 

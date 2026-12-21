@@ -9,6 +9,8 @@ from sqlalchemy import create_engine, text
 from app import create_app, database_uri
 from app.core import rate_limit
 from app.core.extensions import db
+from app.services.onedrive import graph
+from fake_onedrive import FakeOneDrive
 
 PASSWORD = "s3cret"
 
@@ -76,10 +78,27 @@ def anon(app):
 
 
 @pytest.fixture
-def client(app):
+def onedrive(monkeypatch):
+    """OneDrive de mentira no lugar da Microsoft (nenhum teste fala com a internet)."""
+    fake = FakeOneDrive()
+    monkeypatch.setattr(graph, "send", fake.send)
+    return fake
+
+
+@pytest.fixture
+def anon_client(app, onedrive):
+    """Logado no app, mas sem OneDrive conectado."""
     c = app.test_client()
     assert c.post("/api/login", json={"password": PASSWORD}).status_code == 200
     return c
+
+
+@pytest.fixture
+def client(anon_client):
+    """Logado no app e com o OneDrive conectado."""
+    assert anon_client.post("/api/onedrive/login").status_code == 200
+    assert anon_client.post("/api/onedrive/login/poll").get_json() == {"state": "connected"}
+    return anon_client
 
 
 def jpeg_bytes(size=(1200, 900), color=(200, 30, 30), date="2026:12:06 10:30:00", model="Galaxy S24"):

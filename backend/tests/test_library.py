@@ -55,36 +55,32 @@ def test_create_validates(client):
     assert r.status_code == 422 and "coleção" in r.get_json()["error"]
 
 
-def test_creating_records_what_changes_in_onedrive(client):
+def test_creating_makes_the_folders_in_onedrive(client, onedrive):
     year = make_node(client, "2026", "collection")
     make_node(client, "Peri", "album", year)
     make_node(client, "Comidas", "virtual")
+    folders = sorted(onedrive.path(i["id"]) for i in onedrive.items.values() if i.get("folder"))
+    assert folders == ["Fotos", "Fotos/2026", "Fotos/2026/Peri"]  # álbum só de fotos não vira pasta
     summaries = [c["summary"] for c in client.get("/api/onedrive/changes").get_json()]
-    assert 'Criar a pasta "Fotos/2026"' in summaries
-    assert 'Criar a pasta "Fotos/2026/Peri"' in summaries
-    assert 'Criar o álbum "Peri"' in summaries
-    assert 'Criar o álbum "Comidas"' in summaries
-    assert not any("Fotos/Comidas" in s for s in summaries)  # álbum só de fotos não vira pasta
-    status = client.get("/api/onedrive/status").get_json()
-    assert status["connected"] is False and status["pending"] == 4
+    assert 'Pasta "Fotos/2026/Peri" criada' in summaries
 
 
-def test_move_a_collection_moves_its_folder(client):
+def test_move_a_collection_moves_its_folder(client, onedrive):
     a = make_node(client, "2026", "collection")
     b = make_node(client, "Viagens", "collection")
-    r = client.patch(f"/api/nodes/{b}", json={"parentId": a})
-    assert r.status_code == 200
-    assert any(c["summary"] == 'Mover a pasta "Fotos/Viagens" para "Fotos/2026/Viagens"'
-               for c in client.get("/api/onedrive/changes").get_json())
+    assert client.patch(f"/api/nodes/{b}", json={"parentId": a}).status_code == 200
+    viagens = next(i for i in onedrive.items.values() if i["name"] == "Viagens")
+    assert onedrive.path(viagens["id"]) == "Fotos/2026/Viagens"
     assert client.patch(f"/api/nodes/{a}", json={"parentId": b}).status_code == 422  # dentro dela mesma
 
 
-def test_rename(client):
+def test_rename_renames_the_folder(client, onedrive):
     album = make_node(client, "Peri", "album")
     assert client.patch(f"/api/nodes/{album}", json={"name": "Peri 2026"}).get_json()["name"] == "Peri 2026"
+    assert any(i["name"] == "Peri 2026" and i.get("folder") for i in onedrive.items.values())
 
 
-def test_delete_rules(client):
+def test_delete_rules(client, onedrive):
     year = make_node(client, "2026", "collection")
     album = make_node(client, "Peri", "album", year)
     assert client.delete(f"/api/nodes/{year}").status_code == 409
@@ -92,6 +88,9 @@ def test_delete_rules(client):
     assert client.delete(f"/api/nodes/{album}").status_code == 409
     food = make_node(client, "Comidas", "virtual")
     assert client.delete(f"/api/nodes/{food}").status_code == 204
+    empty = make_node(client, "Vazio", "album", year)
+    assert client.delete(f"/api/nodes/{empty}").status_code == 204
+    assert not any(i["name"] == "Vazio" and not i.get("deleted") for i in onedrive.items.values())
 
 
 def test_login_and_logout(anon):

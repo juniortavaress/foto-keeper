@@ -24,11 +24,10 @@ export default function Settings() {
       <section className="settings-group">
         <p className="label">OneDrive</p>
         <p className="page-note">
-          Ainda não conectado. Tudo que você faz aqui fica anotado e vai para o OneDrive quando a conexão existir.
-          Antes de aplicar, a lista mostra cada mudança.
+          O app espelha o OneDrive: o que você muda aqui muda lá. As fotos moram lá; aqui ficam só as miniaturas.
         </p>
         <ul className="list">
-          <li><Link to="/menu/onedrive"><span className="grow">Ver mudanças esperando</span></Link></li>
+          <li><Link to="/menu/onedrive"><span className="grow">Conexão e importação</span></Link></li>
         </ul>
       </section>
       <section className="settings-group">

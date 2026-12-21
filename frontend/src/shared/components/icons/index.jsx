@@ -1,5 +1,5 @@
 // Ícones do app (Lucide) com os nomes IconX; ponto único para trocar ou adicionar ícones.
-// Usado por: vários arquivos (14 no total)
+// Usado por: vários arquivos (15 no total)
 
 /*
  * Para um ícone novo, importe o do `lucide-react` aqui e exporte como `IconNome`; não desenhe SVG à mão.
@@ -14,6 +14,9 @@ export {
   ChevronDown as IconChevronDown,
   X as IconClose,
   CloudUpload as IconCloud,
+  CloudCheck as IconCloudCheck,
+  CloudOff as IconCloudOff,
+  HardDriveDownload as IconCached,
   Download as IconDownload,
   Folder as IconFolder,
   FolderInput as IconMove,

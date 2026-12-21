@@ -1,90 +1,76 @@
-"""Onde os arquivos das fotos ficam: no disco (local) ou num bucket privado do Supabase Storage (produção)."""
-import json
-import logging
-import os
-import urllib.error
-import urllib.request
+"""Cache das imagens no disco (backend/data/photos): miniaturas e versões de tela vindas do OneDrive.
 
-log = logging.getLogger(__name__)
+O original mora só no OneDrive. O cache se limpa sozinho:
+- versão de tela (-l.webp) sem uso há mais de LARGE_MAX_AGE some;
+- passando do limite total, vai embora o que foi usado há mais tempo.
+"""
+import os
+import time
 
 
 class StorageError(RuntimeError):
     pass
 
 
-class LocalStorage:
-    """Arquivos no disco, em backend/data/photos."""
+class PhotoCache:
+    PRUNE_EVERY = 50  # confere o tamanho a cada tantas imagens novas
 
-    def __init__(self, directory: str):
+    def __init__(self, directory: str, max_bytes: int, large_max_age: int):
         self.directory = directory
+        self.max_bytes = max_bytes
+        self.large_max_age = large_max_age
+        self.saves = 0
         os.makedirs(directory, exist_ok=True)
+        self.prune()
 
-    def save(self, name: str, data: bytes, content_type: str = "application/octet-stream") -> None:
-        with open(os.path.join(self.directory, name), "wb") as fh:
-            fh.write(data)
+    def _path(self, name: str) -> str:
+        return os.path.join(self.directory, name)
 
     def read(self, name: str) -> bytes:
+        path = self._path(name)
         try:
-            with open(os.path.join(self.directory, name), "rb") as fh:
-                return fh.read()
+            with open(path, "rb") as fh:
+                data = fh.read()
+            os.utime(path)  # marca como usado agora (a limpeza tira o mais antigo)
+            return data
         except OSError as e:
-            raise StorageError("arquivo não encontrado") from e
+            raise StorageError("não está no cache") from e
+
+    def has(self, name: str) -> bool:
+        return os.path.exists(self._path(name))
+
+    def save(self, name: str, data: bytes) -> None:
+        with open(self._path(name), "wb") as fh:
+            fh.write(data)
+        self.saves += 1
+        if self.saves % self.PRUNE_EVERY == 0:
+            self.prune()
 
     def delete(self, names) -> None:
         for name in names:
             try:
-                os.remove(os.path.join(self.directory, name))
+                os.remove(self._path(name))
             except OSError:
                 pass
 
-
-class SupabaseStorage:
-    """Supabase Storage pela API REST (sem SDK). Bucket privado: leitura também usa a chave."""
-
-    def __init__(self, base_url: str, key: str, bucket: str):
-        self.base = base_url.rstrip("/")
-        self.key = key
-        self.bucket = bucket
-
-    def _headers(self, extra: dict) -> dict:
-        headers = {"apikey": self.key, **extra}
-        if not self.key.startswith("sb_"):  # chaves antigas (JWT) também vão no Authorization
-            headers["Authorization"] = f"Bearer {self.key}"
-        return headers
-
-    def _call(self, method: str, path: str, body: bytes | None, headers: dict) -> None:
-        req = urllib.request.Request(self.base + path, data=body, method=method, headers=self._headers(headers))
-        try:
-            with urllib.request.urlopen(req, timeout=20):
-                return
-        except urllib.error.HTTPError as e:
-            raise StorageError(f"storage respondeu {e.code}") from e
-        except (urllib.error.URLError, TimeoutError) as e:
-            raise StorageError("storage fora do ar") from e
-
-    def save(self, name: str, data: bytes, content_type: str = "application/octet-stream") -> None:
-        self._call("POST", f"/storage/v1/object/{self.bucket}/{name}", data, {
-            "Content-Type": content_type, "x-upsert": "true", "cache-control": "max-age=31536000",
-        })
-
-    def read(self, name: str) -> bytes:
-        req = urllib.request.Request(f"{self.base}/storage/v1/object/{self.bucket}/{name}", headers=self._headers({}))
-        try:
-            with urllib.request.urlopen(req, timeout=20) as resp:
-                return resp.read()
-        except (urllib.error.URLError, TimeoutError) as e:
-            raise StorageError("storage fora do ar") from e
-
-    def delete(self, names) -> None:
-        names = list(names)
-        if names:
-            self._call("DELETE", f"/storage/v1/object/{self.bucket}", json.dumps({"prefixes": names}).encode(),
-                       {"Content-Type": "application/json"})
+    def prune(self) -> None:
+        now = time.time()
+        files = []
+        for entry in os.scandir(self.directory):
+            if not entry.is_file():
+                continue
+            st = entry.stat()
+            if entry.name.endswith("-l.webp") and now - st.st_mtime > self.large_max_age:
+                self.delete([entry.name])
+            else:
+                files.append((st.st_mtime, st.st_size, entry.name))
+        total = sum(size for _, size, _ in files)
+        for _, size, name in sorted(files):
+            if total <= self.max_bytes:
+                break
+            self.delete([name])
+            total -= size
 
 
-
-def from_config(config) -> "LocalStorage | SupabaseStorage":
-    if config.get("SUPABASE_URL") and config.get("SUPABASE_SERVICE_KEY"):
-        return SupabaseStorage(config["SUPABASE_URL"], config["SUPABASE_SERVICE_KEY"],
-                               config.get("SUPABASE_BUCKET") or "photos")
-    return LocalStorage(config["PHOTO_DIR"])
+def from_config(config) -> PhotoCache:
+    return PhotoCache(config["PHOTO_DIR"], config["PHOTO_CACHE_MB"] * 1024 * 1024, config["PHOTO_CACHE_LARGE_AGE"])

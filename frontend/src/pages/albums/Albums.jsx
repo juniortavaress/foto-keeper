@@ -55,7 +55,7 @@ export default function Albums() {
       title: `Apagar "${node.name}"?`,
       message: node.kind === 'virtual'
         ? 'Só o álbum some. As fotos continuam nas pastas delas.'
-        : 'Só dá para apagar vazio. No OneDrive o álbum precisa ser apagado pelo site; a pasta vazia sai daqui.',
+        : 'Só dá para apagar vazio. A pasta vazia é apagada no OneDrive; o álbum de lá só pelo site (a Microsoft não deixa o app).',
     });
     if (!ok) return;
     try {
