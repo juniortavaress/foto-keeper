@@ -89,13 +89,14 @@ export default function PhotoGrid({ photos, group = 'day', selection, onOpen }) 
   );
 
   if (group === 'none') return <div ref={pinchRef} style={{ '--cols': cols }}>{grid(photos)}</div>;
+  const years = groupBy(photos, yearOf, yearOf); // um ano só: sem o título do ano
   // Sempre por ano; no modo 'day' cada ano ainda se divide por dia (o dia já não repete o ano)
   return (
     <div ref={pinchRef} style={{ '--cols': cols }}>
       <ScrollYearTag rootRef={pinchRef} />
-      {groupBy(photos, yearOf, yearOf).map((y) => (
+      {years.map((y) => (
         <section key={y.key} aria-label={y.label} data-year={y.label}>
-          {yearHead(y)}
+          {years.length > 1 && yearHead(y)}
           {group === 'year' ? grid(y.items) : groupBy(y.items, dayKey, (iso) => dayLabel(iso, new Date(iso))).map((d) => (
             <section key={d.key} aria-label={d.label}>
               <h2 className="day-label">{d.label}</h2>
