@@ -49,3 +49,13 @@
 .new-folder-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 0 0 12px; border-top: 1px solid var(--line); color: var(--accent); }
 .new-folder-row input { flex: 1; min-width: 0; padding: 6px 0; border: 0; border-bottom: 1px solid var(--accent); background: transparent; color: var(--text); font-size: 17px; outline: none; }
 .new-folder-row .icon-btn { width: 36px; height: 36px; min-height: 36px; color: var(--text-2); }
+/* Modal rola, mas sem barra de rolagem à vista */
+.modal, .modal * { scrollbar-width: none; }
+.modal ::-webkit-scrollbar, .modal::-webkit-scrollbar { display: none; }
+/* Escolher a pasta mãe: caminho clicável no topo e as subpastas embaixo */
+.root-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 4px 0 0; font-size: 15px; }
+.root-crumbs button { padding: 4px 6px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); }
+.root-crumbs button:last-child { color: var(--text); font-weight: 700; }
+.root-crumbs .sep { color: var(--muted); }
+.tree-row .folder-icon { color: var(--accent); flex: none; }
+.modal .hint.small { font-size: 13px; color: var(--muted); }

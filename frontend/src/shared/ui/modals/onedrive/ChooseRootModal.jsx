@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '../../../../api/client';
-import { IconChevronLeft, IconChevronRight, IconFolder } from '../../../components/icons';
+import { IconChevronRight, IconFolder } from '../../../components/icons';
 import ModalBase from '../ModalBase';
 
 /** current: pasta mãe de agora ("Pessoal/Fotos"); onChoose(path): troca e fecha. */
@@ -22,7 +22,9 @@ export default function ChooseRootModal({ current, onChoose, onClose }) {
     return () => { alive = false; };
   }, [path]);
 
-  const parent = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+  // "Pessoal/Fotos" vira OneDrive › Pessoal › Fotos, cada parte clicável
+  const parts = path ? path.split('/') : [];
+  const crumbs = [{ name: 'OneDrive', path: '' }, ...parts.map((name, i) => ({ name, path: parts.slice(0, i + 1).join('/') }))];
 
   async function submit(e) {
     e.preventDefault();
@@ -41,17 +43,19 @@ export default function ChooseRootModal({ current, onChoose, onClose }) {
       footer={(
         <>
           <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn primary" disabled={busy || !path || path === current}>Usar esta pasta</button>
+          <button type="submit" className="btn primary" disabled={busy || !path || path === current}>{path ? `Usar "${parts[parts.length - 1]}"` : 'Usar esta pasta'}</button>
         </>
       )}>
-      <p className="hint">Fotos que ficarem dentro da pasta nova mantêm favoritas e álbuns; as de fora saem do app. No OneDrive nada muda.</p>
-      <p className="root-path mono">{path || 'OneDrive'}</p>
+      <p className="hint">Toque numa pasta para entrar nela. A que estiver aberta vira a pasta mãe.</p>
+      <nav className="root-crumbs" aria-label="Caminho">
+        {crumbs.map((c, i) => (
+          <span key={c.path} className="crumb-part">
+            {i > 0 && <span className="sep" aria-hidden="true">›</span>}
+            <button type="button" onClick={() => setPath(c.path)}>{c.name}</button>
+          </span>
+        ))}
+      </nav>
       <div className="tree">
-        {path && (
-          <button type="button" className="tree-row" onClick={() => setPath(parent)}>
-            <IconChevronLeft size={18} aria-hidden="true" /><span className="name">Voltar</span>
-          </button>
-        )}
         {!folders ? <p className="state">Carregando…</p> : folders.length ? folders.map((f) => (
           <button key={f.path} type="button" className="tree-row" onClick={() => setPath(f.path)}>
             <IconFolder size={18} className="folder-icon" aria-hidden="true" />
@@ -60,6 +64,7 @@ export default function ChooseRootModal({ current, onChoose, onClose }) {
           </button>
         )) : <p className="state">Sem subpastas</p>}
       </div>
+      <p className="hint small">Fotos que ficarem dentro mantêm favoritas e álbuns; as de fora saem do app. No OneDrive nada muda.</p>
       {error && <p className="error" role="alert">{error}</p>}
     </ModalBase>
   );
