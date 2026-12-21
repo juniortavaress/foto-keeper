@@ -37,6 +37,8 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
   const [phase, setPhase] = useState('send'); // send: indo para o app | cloud: o app subindo para o OneDrive
   const [cloud, setCloud] = useState(0); // % da subida para o OneDrive (o backend conta)
   const uploadId = useRef(null);
+  const abort = useRef(null); // cancela o envio da foto atual
+  const [cancelled, setCancelled] = useState(false);
   const folderName = files[0]?.webkitRelativePath ? files[0].webkitRelativePath.split('/')[0] : null;
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -74,11 +76,18 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
   }
 
 
+  // Para onde está: a foto que está indo é interrompida e as próximas não vão
+  function cancel() {
+    setCancelled(true);
+    abort.current?.abort();
+  }
+
   async function start(e) {
     e.preventDefault();
     setRunning(true);
     const result = [...status];
     for (let i = 0; i < files.length; i += 1) {
+      if (abort.current?.signal.aborted) break;
       const file = files[i];
       const form = new FormData();
       form.append('file', file, file.name);
@@ -93,12 +102,14 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
       setCloud(0);
       setPhase('send');
       try {
+        abort.current = new AbortController();
         const r = await api.upload('photos/upload', form, (loaded, total) => {
           setSent(loaded);
           if (loaded >= total) setPhase('cloud'); // chegou no app; agora ele manda para o OneDrive
-        });
+        }, abort.current.signal);
         result[i] = r.skipped ? 'skipped' : 'done';
       } catch (err) {
+        if (err.status === 'aborted') break; // cancelado: o que já foi fica, o resto não vai
         result[i] = 'error';
         if (err.status === 401) break;
       }
@@ -121,7 +132,7 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
       footer={finished
         ? <button type="button" className="btn primary block" onClick={onClose}>Pronto</button>
         : running
-          ? <button type="button" className="btn block" disabled>Não feche o app</button>
+          ? <button type="button" className="btn block" disabled={cancelled} onClick={cancel}>{cancelled ? 'Cancelando…' : 'Cancelar'}</button>
           : <button type="submit" className="btn primary block">Enviar</button>}>
       {finished && (
         <>
@@ -144,8 +155,11 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
           <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
             <i style={{ width: `${pct}%` }} />
           </div>
-          <p className="upload-step">{phase === 'send' ? 'Indo para o app' : 'Salvando no OneDrive'} · foto {done + 1} de {files.length}</p>
+          <p className="upload-step">{phase === 'send' ? 'Indo para o app' : 'Salvando no OneDrive'} · foto {done + 1} de {files.length} · não feche o app</p>
         </div>
+      )}
+      {finished && cancelled && status.some((x) => x === 'wait') && (
+        <p className="upload-step center">Envio cancelado: {photosText(status.filter((x) => x === 'wait').length)} não {status.filter((x) => x === 'wait').length === 1 ? 'foi' : 'foram'}</p>
       )}
       {finished && skipped > 0 && <p className="upload-step center">{skipped} já {skipped === 1 ? 'estava' : 'estavam'} na pasta e {skipped === 1 ? 'foi pulada' : 'foram puladas'}</p>}
       {finished && failed > 0 && <p className="error">{photosText(failed)} não {failed === 1 ? 'foi enviada' : 'foram enviadas'}. Confira se são fotos (JPG, PNG, WEBP ou GIF).</p>}

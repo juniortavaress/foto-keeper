@@ -25,10 +25,12 @@ async function request(method, path, body) {
   return data;
 }
 
-/** POST a form with a progress callback (fetch cannot report upload progress): onProgress(bytesSent, bytesTotal). */
-function upload(path, form, onProgress) {
+/** POST a form with a progress callback (fetch cannot report upload progress): onProgress(bytesSent, bytesTotal).
+ *  signal (AbortSignal, optional) cancels it: the promise rejects with an ApiError whose status is 'aborted'. */
+function upload(path, form, onProgress, signal) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
+    signal?.addEventListener('abort', () => { xhr.abort(); reject(new ApiError('cancelado', 'aborted')); });
     xhr.open('POST', '/api/' + path);
     xhr.withCredentials = true;
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded, e.total); };
