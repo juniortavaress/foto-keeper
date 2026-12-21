@@ -1,7 +1,7 @@
 // Sessão do dono: a galeria é privada, então sem login só aparece a tela de senha.
 // Usado por:
 //   - app/Providers.jsx
-//   - pages/settings/Settings.jsx
+//   - pages/menu/Menu.jsx
 //   - shared/ui/modals/auth/LoginModal.jsx
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';

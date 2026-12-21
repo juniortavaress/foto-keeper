@@ -1,41 +1,60 @@
-// Aba Menu: situação do OneDrive e atalhos (OneDrive, lixeira, configurações).
+// Aba Menu: tudo numa tela só. OneDrive (abre a conexão e a importação), Lixeira, tema e sair.
 // Usado por: app/App.jsx
 
 import { Link } from 'react-router-dom';
 import { useData } from '../../api/store';
+import { useAuth } from '../../shared/auth/AuthContext';
 import Layout from '../../shared/components/layout/Layout';
 import { IconChevronRight } from '../../shared/components/icons';
+import { useTheme } from '../../shared/theme/ThemeContext';
+
+const THEMES = [['dark', 'Escuro'], ['light', 'Claro'], ['system', 'Do sistema']];
+
+function Row({ to, label, hint, meta }) {
+  return (
+    <li>
+      <Link to={to}>
+        <span className="grow">{label}{hint && <small>{hint}</small>}</span>
+        {meta ? <span className="mono">{meta}</span> : null}
+        <IconChevronRight size={18} className="muted" aria-hidden="true" />
+      </Link>
+    </li>
+  );
+}
 
 export default function Menu() {
   const { data: status } = useData('onedrive/status');
   const { data: trash } = useData('photos?view=trash');
+  const { choice, setChoice } = useTheme();
+  const { logout } = useAuth();
 
-  const items = [
-    { to: '/menu/onedrive', label: 'OneDrive' },
-    { to: '/menu/lixeira', label: 'Lixeira', meta: trash?.length },
-    { to: '/menu/configuracoes', label: 'Configurações' },
-  ];
+  const onedriveHint = !status ? '' : status.connected
+    ? `Conectado${status.owner ? ` como ${status.owner}` : ''} · importar e ver o histórico`
+    : 'Não conectado · toque para conectar';
 
   return (
-    <Layout title="Menu">
-      <Link to="/menu/onedrive" className="status-card">
-        <span className={`dot ${status?.connected ? 'ok' : ''}`} />
-        <span className="grow">
-          <strong>{status?.connected ? 'OneDrive conectado' : 'OneDrive não conectado'}</strong>
-          <small>{status?.connected ? `O que você muda aqui muda lá${status.owner ? ` · ${status.owner}` : ''}` : 'Conecte para ver e organizar suas fotos'}</small>
-        </span>
-      </Link>
-      <ul className="list">
-        {items.map((i) => (
-          <li key={i.to}>
-            <Link to={i.to}>
-              <span className="grow">{i.label}</span>
-              {i.meta ? <span className="mono">{i.meta}</span> : null}
-              <IconChevronRight size={18} className="muted" aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <Layout title="Menu" narrow>
+      <section className="settings-group">
+        <p className="label">Fotos</p>
+        <ul className="list">
+          <Row to="/menu/onedrive" label="OneDrive" hint={onedriveHint} />
+          <Row to="/menu/lixeira" label="Lixeira" hint="Fotos apagadas (ficam 30 dias no OneDrive)" meta={trash?.length} />
+        </ul>
+      </section>
+      <section className="settings-group">
+        <p className="label">Aparência</p>
+        <div className="segmented" role="group" aria-label="Tema">
+          {THEMES.map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={choice === id} onClick={() => setChoice(id)}>{label}</button>
+          ))}
+        </div>
+        <p className="page-note muted-note">Tamanho da grade: faça o gesto de pinça nas fotos.</p>
+      </section>
+      <section className="settings-group">
+        <ul className="list">
+          <li><button type="button" onClick={logout}><span className="grow">Sair do app</span></button></li>
+        </ul>
+      </section>
     </Layout>
   );
 }

@@ -1,14 +1,8 @@
 /*
- * Telas do Menu: lista de atalhos, situação do OneDrive, configurações e fila de mudanças.
+ * Telas do Menu: lista, tema, OneDrive (conexão, importação, histórico) e lixeira.
  * Usado por: app/main.jsx
  */
 
-.status-card { display: flex; align-items: center; gap: 12px; margin: 12px 20px 0; padding: 14px; border-radius: var(--radius); background: var(--surface); }
-.status-card .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); flex: none; }
-.status-card .dot.ok { background: var(--ok); }
-.status-card strong { display: block; font-size: 17px; }
-.status-card .grow { flex: 1; min-width: 0; }
-.status-card small { display: block; font-size: 13px; color: var(--muted); }
 .list { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .list li { border-bottom: 1px solid var(--line); }
 .list a, .list button, .list .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 20px; border: 0; background: transparent; text-align: left; font-size: 18px; }
@@ -32,3 +26,5 @@
 .section-label { margin: 26px 20px 6px; }
 .folder-list .folder-icon { color: var(--accent); flex: none; }
 .folder-path { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.muted-note { margin-top: 10px; color: var(--muted); font-size: 14px; }
+.settings-group .segmented { max-width: 420px; }

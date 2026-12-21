@@ -1,4 +1,4 @@
-// Testes das telas: login, Fotos, Álbuns, Pastas, Favoritas, Menu, Lixeira, Configurações e a foto em tela cheia.
+// Testes das telas: login, Fotos, Álbuns, Pastas, Favoritas, Menu, Lixeira e a foto em tela cheia.
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -10,7 +10,6 @@ import Folders from '../pages/folders/Folders';
 import Menu from '../pages/menu/Menu';
 import OneDrive from '../pages/onedrive/OneDrive';
 import Photos from '../pages/photos/Photos';
-import Settings from '../pages/settings/Settings';
 import Trash from '../pages/trash/Trash';
 import Viewer from '../pages/viewer/Viewer';
 
@@ -232,7 +231,7 @@ describe('Menu and its screens', () => {
   it('asks to connect OneDrive when it is not connected', async () => {
     mockApi({ 'GET onedrive/status': { connected: false }, 'GET photos': [] });
     renderApp(<Menu />);
-    expect(await screen.findByText('Conecte para ver e organizar suas fotos')).toBeInTheDocument();
+    expect(await screen.findByText('Não conectado · toque para conectar')).toBeInTheDocument();
   });
 
   it('connects OneDrive with a code and imports', async () => {
@@ -276,7 +275,7 @@ describe('Menu and its screens', () => {
 
   it('theme choice is saved and applied', async () => {
     mockApi({});
-    renderApp(<Settings />);
+    renderApp(<Menu />);
     await userEvent.click(await screen.findByRole('button', { name: 'Claro' }));
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(localStorage.getItem('theme')).toBe('light');

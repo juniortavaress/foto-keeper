@@ -144,7 +144,7 @@ export default function OneDrive() {
   const { data: status, error } = useData('onedrive/status');
   const { data: changes } = useData('onedrive/changes');
   return (
-    <Layout title="OneDrive" back="/menu" small tabs={false}>
+    <Layout title="OneDrive" back="/menu" small tabs={false} narrow>
       {!status ? <Loading error={error} /> : status.connected ? <Connected status={status} /> : <Connect />}
       <p className="label section-label">Últimas mudanças feitas no OneDrive</p>
       {!changes ? <Loading /> : changes.length ? (

@@ -10,7 +10,6 @@ import LoosePhotos from '../pages/loose-photos/LoosePhotos';
 import Menu from '../pages/menu/Menu';
 import OneDrive from '../pages/onedrive/OneDrive';
 import Photos from '../pages/photos/Photos';
-import Settings from '../pages/settings/Settings';
 import Trash from '../pages/trash/Trash';
 import Viewer from '../pages/viewer/Viewer';
 
@@ -35,7 +34,6 @@ export default function App() {
         <Route path="/menu" element={<Menu />} />
         <Route path="/menu/onedrive" element={<OneDrive />} />
         <Route path="/menu/lixeira" element={<Trash />} />
-        <Route path="/menu/configuracoes" element={<Settings />} />
         <Route path="/foto/:id" element={<Viewer />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

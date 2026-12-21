@@ -1,7 +1,7 @@
 // Tema escuro, claro ou o do sistema: guarda a escolha no aparelho e aplica em <html data-theme>.
 // Usado por:
 //   - app/Providers.jsx
-//   - pages/settings/Settings.jsx
+//   - pages/menu/Menu.jsx
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
