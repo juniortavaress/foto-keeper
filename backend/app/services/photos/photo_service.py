@@ -309,7 +309,8 @@ def set_date(ids, taken_at) -> dict:
     try:
         for p in _photos(ids):
             if p.mime == "image/jpeg" and p.onedrive_item_id:
-                drive.replace_content(p, images.with_date(drive.download(p), when), p.mime)
+                item = drive.replace_content(p, images.with_date(drive.download(p), when), p.mime)
+                p.size = item.get("size") or p.size  # o arquivo cresce um pouco; álbuns ligam por nome + tamanho
                 p.date_fixed, where = False, "no arquivo"
             else:
                 p.date_fixed, where = True, "só no app"
