@@ -115,7 +115,10 @@ def remove_from_album(node: Node, photos: list[Photo]) -> None:
 
 
 def download_url(photo: Photo) -> str:
-    item = graph.get_json(_token(), f"/me/drive/items/{photo.onedrive_item_id}?$select=id,@microsoft.graph.downloadUrl")
+    # Sem $select: com ele o Graph às vezes não manda o link de download
+    item = graph.get_json(_token(), f"/me/drive/items/{photo.onedrive_item_id}")
+    if "@microsoft.graph.downloadUrl" not in item:
+        raise ApiError("O OneDrive não deu o link deste arquivo. Tente de novo.", 502)
     return item["@microsoft.graph.downloadUrl"]
 
 
