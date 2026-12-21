@@ -13,6 +13,7 @@ import Layout from '../../shared/components/layout/Layout';
 import PhotoBrowser from '../../shared/components/photos/PhotoBrowser';
 import { useConfirm } from '../../shared/confirm/ConfirmContext';
 import useNodeDrop, { dragProps } from '../../shared/hooks/useNodeDrop';
+import usePhotoActions from '../../shared/hooks/usePhotoActions';
 import usePickPhotos from '../../shared/hooks/usePickPhotos';
 import FolderModal from '../../shared/ui/modals/folders/FolderModal';
 import PopoverMenu from '../../shared/ui/popover/PopoverMenu';
@@ -30,8 +31,8 @@ function meta(f) {
 }
 
 // Linha de pasta: arrastável, e soltar outra pasta nela move a outra para dentro
-function FolderRow({ folder, onMove }) {
-  const drop = useNodeDrop((id) => onMove(id, folder.id, folder.name), folder.id);
+function FolderRow({ folder, onMove, onPhotos }) {
+  const drop = useNodeDrop((id) => onMove(id, folder.id, folder.name), folder.id, (ids) => onPhotos(ids, folder.id, folder.name));
   return (
     <li>
       <Link to={`/pastas/${folder.id}`} className={drop.over ? 'drop-over' : ''} {...dragProps(folder.id)} {...drop.props}>
@@ -43,11 +44,11 @@ function FolderRow({ folder, onMove }) {
   );
 }
 
-function FolderList({ folders, onMove }) {
+function FolderList({ folders, onMove, onPhotos }) {
   if (!folders.length) return null;
   return (
     <ul className="list folder-list">
-      {folders.map((f) => <FolderRow key={f.id} folder={f} onMove={onMove} />)}
+      {folders.map((f) => <FolderRow key={f.id} folder={f} onMove={onMove} onPhotos={onPhotos} />)}
     </ul>
   );
 }
@@ -63,6 +64,7 @@ export default function Folders() {
   const [menu, setMenu] = useState(null); // 'add' | 'more'
   const [modal, setModal] = useState(null); // 'create' | 'edit'
   const [fileOver, setFileOver] = useState(false);
+  const photoActions = usePhotoActions();
   const { drop: dropFiles } = upload;
 
   // Fotos ou pastas arrastadas do Explorador e soltas em qualquer lugar da tela vão para a pasta aberta
@@ -123,9 +125,13 @@ export default function Folders() {
       toast(err.message);
     }
   }
+  // Fotos soltas numa pasta (ou na trilha) mudam de pasta no OneDrive
+  const movePhotos = (ids, folderId, name) => photoActions.move(ids, folderId, name).catch(() => {});
   const crumbs = data ? [
-    { to: '/pastas', label: 'Pastas', onDropNode: (m) => moveFolder(m, null, 'Pastas') },
-    ...data.path.slice(0, -1).map((p) => ({ to: `/pastas/${p.id}`, label: p.name, onDropNode: (m) => moveFolder(m, p.id, p.name) })),
+    { to: '/pastas', label: 'Pastas', onDropNode: (m) => moveFolder(m, null, 'Pastas'), onDropPhotos: (ids) => movePhotos(ids, null, 'a pasta principal') },
+    ...data.path.slice(0, -1).map((p) => ({
+      to: `/pastas/${p.id}`, label: p.name, onDropNode: (m) => moveFolder(m, p.id, p.name), onDropPhotos: (ids) => movePhotos(ids, p.id, p.name),
+    })),
   ] : [];
   const layout = { title: folder ? folder.name : 'Pastas', actions, crumbs: folder ? crumbs : undefined };
 
@@ -154,7 +160,7 @@ export default function Folders() {
       <PhotoBrowser layout={layout} photos={data.photos} empty={empty || null}
         top={(
           <>
-            <FolderList folders={data.folders} onMove={moveFolder} />
+            <FolderList folders={data.folders} onMove={moveFolder} onPhotos={movePhotos} />
             {data.folders.length > 0 && data.photos.length > 0 && <p className="label section-label">Fotos</p>}
           </>
         )} />

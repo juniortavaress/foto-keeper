@@ -6,7 +6,7 @@
 //   - pages/loose-photos/LoosePhotos.jsx
 //   - pages/photos/Photos.jsx
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useConfirm } from '../../confirm/ConfirmContext';
 import usePhotoActions from '../../hooks/usePhotoActions';
@@ -34,6 +34,10 @@ export default function PhotoBrowser({ layout, photos, group = 'day', album, top
   const selection = useSelection();
   const [modal, setModal] = useState(null); // 'move' | 'add'
   const ids = [...selection.ids];
+  // Fotos que saíram da tela (movidas arrastando, por exemplo) saem da seleção
+  const { clear } = selection;
+  const gone = ids.some((id) => !photos.some((p) => p.id === id));
+  useEffect(() => { if (gone) clear(); }, [gone, clear]);
 
   const open = (photo) => navigate(`/foto/${photo.id}`, { state: { ids: photos.map((p) => p.id) } });
 

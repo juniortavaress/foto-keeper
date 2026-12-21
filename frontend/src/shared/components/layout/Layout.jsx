@@ -39,13 +39,13 @@ function TabBar() {
 
 // Item da trilha; com onDropNode também recebe um cartão arrastado (tirar da coleção).
 function Crumb({ crumb }) {
-  const drop = useNodeDrop(crumb.onDropNode);
+  const drop = useNodeDrop(crumb.onDropNode, undefined, crumb.onDropPhotos);
   return <li><Link to={crumb.to} className={drop.over ? 'drop-over' : ''} {...drop.props}>{crumb.label}</Link></li>;
 }
 
 /**
  * title, actions (botões à direita),
- * crumbs ([{ to, label, onDropNode }]: a trilha em cima do título; tocar nela volta, no lugar de uma seta), small (título menor), tabs (barra de abas; padrão true),
+ * crumbs ([{ to, label, onDropNode, onDropPhotos }]: a trilha em cima do título; tocar nela volta, no lugar de uma seta), small (título menor), tabs (barra de abas; padrão true),
  * header (troca o cabeçalho inteiro, ex.: barras da seleção), narrow (coluna estreita: telas de lista e ajustes).
  */
 export default function Layout({ title, actions, crumbs, small, tabs = true, header, narrow, children }) {

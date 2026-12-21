@@ -4,6 +4,7 @@
 //   - shared/components/photos/PhotoBrowser.jsx
 
 import { useRef } from 'react';
+import { photoDragProps } from '../../hooks/useNodeDrop';
 import usePinchColumns from '../../hooks/usePinchColumns';
 import { dayKey, dayLabel, groupBy, yearOf } from '../../utils/dates';
 import { photoUrl, photosText } from '../../utils/photos';
@@ -12,7 +13,7 @@ import { IconCheck, IconHeart } from '../icons';
 const HOLD_MS = 450;
 const MOVE_TOLERANCE = 10; // px: mais que isso é rolagem, não "segurar"
 
-function Tile({ photo, selecting, on, onOpen, onToggle, onHold }) {
+function Tile({ photo, selecting, on, onOpen, onToggle, onHold, drag }) {
   const hold = useRef(null);
   const held = useRef(false);
 
@@ -45,7 +46,7 @@ function Tile({ photo, selecting, on, onOpen, onToggle, onHold }) {
       aria-label={`Foto de ${dayLabel(photo.takenAt).toLowerCase()}${photo.favorite ? ', favorita' : ''}`}
       onTouchStart={start} onTouchMove={move} onTouchEnd={cancel} onTouchCancel={cancel}
       onMouseDown={start} onMouseMove={move} onMouseUp={cancel} onMouseLeave={cancel}
-      onContextMenu={(e) => e.preventDefault()} onClick={click}>
+      onContextMenu={(e) => e.preventDefault()} onClick={click} {...drag}>
       <img src={photoUrl(photo.id)} alt="" loading="lazy" decoding="async" />
       {photo.favorite && <IconHeart className="fav" size={16} fill="currentColor" aria-hidden="true" />}
       {selecting && <span className="check">{on && <IconCheck size={13} strokeWidth={3.5} aria-hidden="true" />}</span>}
@@ -60,6 +61,11 @@ function Tile({ photo, selecting, on, onOpen, onToggle, onHold }) {
  * onOpen:    abre a foto (fora do modo seleção)
  */
 export default function PhotoGrid({ photos, group = 'day', selection, onOpen }) {
+  // Arrastar uma foto selecionada leva todas as selecionadas; uma fora da seleção vai sozinha
+  const dragOf = (photo) => {
+    const ids = () => (selection.ids.has(photo.id) ? [...selection.ids] : [photo.id]);
+    return photoDragProps(ids, () => ids().map((id) => photoUrl(id)));
+  };
   const [cols, pinchRef] = usePinchColumns();
   const groups = group === 'none'
     ? [{ key: 'all', label: null, items: photos }]
@@ -78,7 +84,7 @@ export default function PhotoGrid({ photos, group = 'day', selection, onOpen }) 
           <div className="photo-grid">
             {g.items.map((p) => (
               <Tile key={p.id} photo={p} selecting={selection.active} on={selection.ids.has(p.id)}
-                onOpen={onOpen} onToggle={selection.toggle} onHold={selection.start} />
+                onOpen={onOpen} onToggle={selection.toggle} onHold={selection.start} drag={dragOf(p)} />
             ))}
           </div>
         </section>

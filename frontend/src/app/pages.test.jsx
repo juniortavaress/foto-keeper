@@ -252,6 +252,24 @@ describe('Albums', () => {
 });
 
 describe('Folders', () => {
+  it('moves photos by dragging them onto a folder', async () => {
+    const calls = mockApi({
+      'GET folders': { folder: null, path: [], fullPath: 'Fotos', folders: [{ id: 20, name: '2026', photos: 0, folders: 0 }], photos: [photo({ id: 7 })] },
+      'GET folders/tree': folderTree,
+      'POST photos/move': { changed: 1 },
+    });
+    renderApp(<Folders />);
+    const tile = (await screen.findAllByRole('button', { name: /Foto de/ }))[0];
+    const folder = screen.getByRole('link', { name: /2026/ });
+    const data = {};
+    const dataTransfer = { types: ['application/x-photo-ids'], setData: (k, v) => { data[k] = v; }, getData: (k) => data[k] };
+    fireEvent.dragStart(tile, { dataTransfer });
+    fireEvent.dragOver(folder, { dataTransfer });
+    fireEvent.drop(folder, { dataTransfer });
+    await waitFor(() => expect(calls.find((c) => c.path === 'photos/move').body).toEqual({ ids: [7], folderId: 20 }));
+    expect(await screen.findByText(/movida para 2026/)).toBeInTheDocument();
+  });
+
   it('opens the upload modal when photos are dropped from the computer', async () => {
     mockApi({
       'GET folders': { folder: null, path: [], fullPath: 'Fotos', folders: [], photos: [photo()] },

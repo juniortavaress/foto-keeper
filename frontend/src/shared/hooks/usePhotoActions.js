@@ -1,5 +1,6 @@
 // Ações sobre fotos (favoritar, mover, adicionar, tirar do álbum, lixeira): chama a API, avisa e atualiza as telas.
 // Usado por:
+//   - pages/folders/Folders.jsx
 //   - pages/trash/Trash.jsx
 //   - pages/viewer/Viewer.jsx
 //   - shared/components/photos/PhotoBrowser.jsx

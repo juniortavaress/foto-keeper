@@ -41,3 +41,9 @@
 }
 /* Coleção destacada enquanto um álbum é arrastado por cima */
 .card.drop-over .card-cover { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* Pilha de fotos que segue o mouse ao arrastar, com a quantidade */
+.drag-stack { position: fixed; top: -200px; left: -200px; width: 84px; height: 84px; }
+.drag-stack img { position: absolute; inset: 0; width: 72px; height: 72px; object-fit: cover; border: 2px solid #FFF; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+.drag-stack img:nth-child(2) { transform: translate(6px, 6px) rotate(4deg); }
+.drag-stack img:nth-child(3) { transform: translate(12px, 10px) rotate(-3deg); }
+.drag-stack b { position: absolute; right: 0; top: -6px; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 14px; line-height: 26px; text-align: center; }
