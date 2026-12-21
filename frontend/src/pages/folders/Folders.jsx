@@ -104,7 +104,7 @@ export default function Folders() {
     const ok = await confirm({
       title: `Apagar a pasta "${folder.name}"?`,
       message: parts.length
-        ? `Vai junto: ${parts.join(' e ')}. As fotos vão para a lixeira e dá para recuperar pelo Menu › Lixeira por 30 dias.`
+        ? `Os itens dentro da pasta (${parts.join(' e ')}) serão apagados. Cada um fica 30 dias na lixeira.`
         : 'A pasta está vazia. Ela vai para a lixeira do OneDrive.',
       confirmLabel: photos ? 'Apagar com as fotos' : 'Apagar',
     });
