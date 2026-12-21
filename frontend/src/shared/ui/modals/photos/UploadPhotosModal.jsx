@@ -135,11 +135,11 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
         ))}
       </div>
       {running && current && (
-        // Arquivo e % dele; a barra é o envio todo; embaixo a etapa e a contagem
+        // Arquivo atual e o % do envio todo (cada foto vale 100/N), igual à barra; embaixo a etapa e a contagem
         <div className="upload-progress">
           <p className="upload-now">
             <span>{current.name}</span>
-            <span className="mono">{Math.round(filePart * 100)}%</span>
+            <span className="mono">{Math.round(pct)}%</span>
           </p>
           <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
             <i style={{ width: `${pct}%` }} />
