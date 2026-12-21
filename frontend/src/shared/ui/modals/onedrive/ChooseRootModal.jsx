@@ -46,7 +46,6 @@ export default function ChooseRootModal({ current, onChoose, onClose }) {
           <button type="submit" className="btn primary" disabled={busy || !path || path === current}>{path ? `Usar "${parts[parts.length - 1]}"` : 'Usar esta pasta'}</button>
         </>
       )}>
-      <p className="hint">Entre na pasta que quer usar.</p>
       <nav className="root-crumbs" aria-label="Caminho">
         {crumbs.map((c, i) => (
           <span key={c.path} className="crumb-part">
