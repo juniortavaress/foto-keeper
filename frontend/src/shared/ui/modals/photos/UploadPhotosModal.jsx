@@ -110,21 +110,21 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
       </div>
       {(running || finished) ? (
         <>
-          <p className="label">
-            {finished ? 'Envio terminado' : `Foto ${done + 1} de ${files.length}`}
-          </p>
-          {running && current && (
+          {/* Bloco do andamento: arquivo e contagem, barra, e a etapa embaixo */}
+          <div className="upload-status">
             <p className="upload-now">
-              <span>{current.name}</span>
-              <span className="muted">{phase === 'send' ? `indo para o app ${sendPct}%` : `salvando no OneDrive ${cloud}%`}</span>
+              <span>{finished ? 'Envio terminado' : current?.name}</span>
+              <span className="mono muted">{finished ? `${files.length} de ${files.length}` : `${done + 1} de ${files.length}`}</span>
             </p>
-          )}
-          <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-            <i style={{ width: `${pct}%` }} />
+            <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+              <i style={{ width: `${pct}%` }} />
+            </div>
+            {running && current && (
+              <p className="upload-step">{phase === 'send' ? `Indo para o app ${sendPct}%` : `Salvando no OneDrive ${cloud}%`} · não feche o app</p>
+            )}
           </div>
           {skipped > 0 && <p className="hint">{photosText(skipped)} já {skipped === 1 ? 'estava' : 'estavam'} na pasta (mesmo nome e tamanho) e {skipped === 1 ? 'foi pulada' : 'foram puladas'}.</p>}
           {failed > 0 && <p className="error">{photosText(failed)} não {failed === 1 ? 'foi enviada' : 'foram enviadas'}. Confira se são fotos (JPG, PNG, WEBP ou GIF).</p>}
-          {running && <p className="hint">Não feche o app.</p>}
         </>
       ) : (
         <>

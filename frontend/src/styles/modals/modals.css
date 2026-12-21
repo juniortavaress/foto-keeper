@@ -66,3 +66,10 @@
 .tree-item { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
 .tree-item .tree-row { flex: 1; min-width: 0; border-bottom: 0; padding-left: 0; }
 .tree-toggle { flex: none; width: 36px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--muted); }
+/* Envio: miniaturas arredondadas e o andamento num bloco só, com respiro */
+.upload-thumbs { margin-bottom: 8px; }
+.upload-thumbs span { border-radius: 4px; }
+.upload-status { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--bg); }
+.upload-status .upload-now { font-size: 15px; font-weight: 600; }
+.upload-status .upload-now .mono { font-size: 12px; font-weight: 400; }
+.upload-step { margin: 0; color: var(--muted); font-size: 13px; }
