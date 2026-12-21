@@ -33,12 +33,12 @@ export default function InfoSheet({ photo, onClose }) {
               <span className="chips">
                 {photo.albums.map((a) => <Link key={a.id} to={`/albuns/${a.id}`}>{a.name}</Link>)}
               </span>
-            ) : 'Fora de álbum'}
+            ) : 'Sem álbum'}
           </dd>
         </div>
         <div>
           <dt>Pasta no OneDrive</dt>
-          <dd>{photo.home ? photo.home.folder : 'Sem pasta'}</dd>
+          <dd><Link to={photo.folder.id ? `/pastas/${photo.folder.id}` : '/pastas'}>{photo.folder.path}</Link></dd>
         </div>
         <div>
           <dt>Onde está</dt>

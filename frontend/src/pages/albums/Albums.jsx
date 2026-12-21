@@ -1,4 +1,4 @@
-// Aba Álbuns: o início e cada coleção mostram cartões; um álbum mostra as fotos dele.
+// Aba Álbuns: coleções (só no app) e álbuns (copiados para os álbuns do OneDrive). No início, o "Sem álbum".
 // O + cria coleção, álbum ou envia fotos; o ⋮ edita ou apaga a coleção/álbum aberto.
 // Usado por: app/App.jsx
 
@@ -21,17 +21,21 @@ import NodeCard from './components/NodeCard';
 
 const ICON = { size: 24, strokeWidth: 1.8, 'aria-hidden': true };
 
-function Cards({ children: nodes }) {
+function Cards({ children: nodes, loose }) {
   const collections = nodes.filter((n) => n.kind === 'collection');
-  const albums = nodes.filter((n) => n.kind !== 'collection');
+  const albums = nodes.filter((n) => n.kind === 'album');
+  // "Sem álbum" aparece no início, entre os álbuns, só quando tem foto.
+  const looseCard = loose?.photos > 0 && (
+    <NodeCard key="loose" to="/albuns/sem-album" node={{ name: 'Sem álbum', kind: 'album', covers: loose.covers, photos: loose.photos }} />
+  );
   // Com os dois tipos, separa em seções; com um só, a grade fica direta.
-  const both = collections.length > 0 && albums.length > 0;
+  const both = collections.length > 0 && (albums.length > 0 || looseCard);
   return (
     <>
       {both && <p className="label section-label">Coleções</p>}
       {collections.length > 0 && <div className="cards">{collections.map((n) => <NodeCard key={n.id} node={n} />)}</div>}
       {both && <p className="label section-label">Álbuns</p>}
-      {albums.length > 0 && <div className="cards">{albums.map((n) => <NodeCard key={n.id} node={n} />)}</div>}
+      {(albums.length > 0 || looseCard) && <div className="cards">{looseCard}{albums.map((n) => <NodeCard key={n.id} node={n} />)}</div>}
     </>
   );
 }
@@ -43,9 +47,9 @@ export default function Albums() {
   const toast = useToast();
   const { data, error } = useData(id ? `nodes/${id}` : 'nodes');
   const node = data?.node;
-  const isAlbum = node && node.kind !== 'collection';
+  const isAlbum = node?.kind === 'album';
   const { data: photos, error: photosError } = useData(isAlbum ? `nodes/${id}/photos` : null);
-  const upload = usePickPhotos(node?.kind === 'album' ? node.id : null);
+  const upload = usePickPhotos({ album: isAlbum ? { id: node.id, name: node.name } : null });
   const [menu, setMenu] = useState(null); // 'add' | 'more'
   const [creating, setCreating] = useState(null); // tipo a criar
   const [editing, setEditing] = useState(false);
@@ -53,9 +57,9 @@ export default function Albums() {
   async function remove() {
     const ok = await confirm({
       title: `Apagar "${node.name}"?`,
-      message: node.kind === 'virtual'
-        ? 'Só o álbum some. As fotos continuam nas pastas delas.'
-        : 'Só dá para apagar vazio. A pasta vazia é apagada no OneDrive; o álbum de lá só pelo site (a Microsoft não deixa o app).',
+      message: isAlbum
+        ? 'Só o álbum some do app; as fotos continuam nas pastas. No OneDrive, o álbum só sai pelo site (a Microsoft não deixa o app apagar).'
+        : 'Só dá para apagar a coleção vazia.',
     });
     if (!ok) return;
     try {
@@ -70,24 +74,21 @@ export default function Albums() {
 
   const addItems = [
     ...(isAlbum ? [] : [
-      { label: 'Nova coleção', hint: 'Pasta para guardar álbuns', onClick: () => setCreating('collection') },
-      { label: 'Novo álbum', hint: 'Pasta + álbum no OneDrive', onClick: () => setCreating('album') },
-      { label: 'Novo álbum só de fotos', hint: 'Junta fotos de vários anos', onClick: () => setCreating('virtual') },
+      { label: 'Nova coleção', hint: 'Só no app, para agrupar álbuns', onClick: () => setCreating('collection') },
+      { label: 'Novo álbum', hint: 'Vai também para os álbuns do OneDrive', onClick: () => setCreating('album') },
     ]),
-    { label: 'Enviar fotos', hint: node?.kind === 'album' ? `Para ${node.name}` : 'Da galeria do celular', onClick: upload.pick },
+    ...(isAlbum ? [{ label: 'Enviar fotos', hint: `Para ${node.name}`, onClick: upload.pick }] : []),
   ];
   const moreItems = node ? [
     { label: 'Renomear ou mudar de lugar', onClick: () => setEditing(true) },
-    { label: 'Apagar', hint: node.kind === 'virtual' ? 'As fotos ficam' : 'Só se estiver vazio', danger: true, onClick: remove },
+    { label: 'Apagar', hint: isAlbum ? 'As fotos ficam nas pastas' : 'Só se estiver vazia', danger: true, onClick: remove },
   ] : [];
 
   const actions = (
     <>
-      {node?.kind !== 'virtual' && (
-        <button type="button" className="icon-btn" onClick={() => setMenu('add')} aria-label="Criar ou enviar" title="Criar ou enviar">
-          <IconPlus {...ICON} />
-        </button>
-      )}
+      <button type="button" className="icon-btn" onClick={() => setMenu('add')} aria-label="Criar ou enviar" title="Criar ou enviar">
+        <IconPlus {...ICON} />
+      </button>
       {node && (
         <button type="button" className="icon-btn" onClick={() => setMenu('more')} aria-label="Mais opções" title="Mais opções">
           <IconMore {...ICON} />
@@ -115,13 +116,11 @@ export default function Albums() {
     return (
       <>
         <PhotoBrowser layout={layout} photos={photos} album={node}
-          empty={node.kind === 'album' ? (
-            <EmptyState icon={IconImages} title="Álbum vazio" subtitle="Envie fotos da galeria do celular para este álbum.">
+          empty={(
+            <EmptyState icon={IconImages} title="Álbum vazio"
+              subtitle="Em Fotos ou Pastas, segure fotos e use Adicionar a álbum. Ou envie da galeria do celular.">
               <button type="button" className="btn primary" onClick={upload.pick}>Enviar fotos</button>
             </EmptyState>
-          ) : (
-            <EmptyState icon={IconImages} title="Álbum vazio"
-              subtitle="Este álbum não tem pasta. Segure uma foto em outro álbum e use Adicionar para trazer para cá." />
           )} />
         {extras}
       </>
@@ -130,9 +129,9 @@ export default function Albums() {
 
   return (
     <Layout {...layout}>
-      {data.children.length ? <Cards>{data.children}</Cards> : (
+      {data.children.length || data.loose?.photos ? <Cards loose={data.loose}>{data.children}</Cards> : (
         <EmptyState icon={IconAlbums} title={node ? 'Coleção vazia' : 'Nenhum álbum ainda'}
-          subtitle={node ? 'Crie álbuns ou outras coleções aqui dentro.' : 'Comece por uma coleção (ex.: 2026) ou um álbum.'}>
+          subtitle={node ? 'Crie álbuns ou outras coleções aqui dentro.' : 'Crie coleções (ex.: 2026) e álbuns do seu jeito. As pastas do OneDrive ficam na aba Pastas.'}>
           <button type="button" className="btn primary" onClick={() => setCreating(node ? 'album' : 'collection')}>
             {node ? 'Novo álbum' : 'Nova coleção'}
           </button>

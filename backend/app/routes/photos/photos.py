@@ -26,11 +26,13 @@ def list_album(node_id):
     return jsonify(photo_service.list_album(node_id))
 
 
-@photos_bp.post("/nodes/<int:node_id>/photos")
+@photos_bp.post("/photos/upload")
 @login_required
-def upload(node_id):
+def upload():
     """Uma foto por pedido (campo `file`), para a barra de progresso andar foto a foto."""
-    result = photo_service.upload(node_id, request.files.get("file"), request.form.get("lastModified"))
+    form = request.form
+    result = photo_service.upload(form.get("folderId"), form.get("albumId"), request.files.get("file"),
+                                  form.get("lastModified"))
     return jsonify(result), 200 if result["skipped"] else 201
 
 
@@ -68,7 +70,7 @@ def favorite():
 @login_required
 def move():
     body = _body()
-    return jsonify(photo_service.move(body.get("ids"), body.get("nodeId")))
+    return jsonify(photo_service.move(body.get("ids"), body.get("folderId")))
 
 
 @photos_bp.post("/photos/add")

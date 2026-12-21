@@ -2,6 +2,7 @@
 // Usado por:
 //   - pages/albums/Albums.jsx
 //   - pages/favorites/Favorites.jsx
+//   - pages/folders/Folders.jsx
 //   - pages/loose-photos/LoosePhotos.jsx
 //   - pages/menu/Menu.jsx
 //   - pages/onedrive/OneDrive.jsx
@@ -11,13 +12,14 @@
 //   - shared/components/photos/PhotoBrowser.jsx
 
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { IconAlbums, IconBack, IconHeart, IconImages, IconMenu } from '../icons';
+import { IconAlbums, IconBack, IconFolder, IconHeart, IconImages, IconMenu } from '../icons';
 
 const TAB_ICON = { size: 22, strokeWidth: 1.8, 'aria-hidden': true };
 
 const TABS = [
   { to: '/', label: 'FOTOS', icon: IconImages, end: true },
   { to: '/albuns', label: 'ÁLBUNS', icon: IconAlbums },
+  { to: '/pastas', label: 'PASTAS', icon: IconFolder },
   { to: '/favoritas', label: 'FAVORITAS', icon: IconHeart },
   { to: '/menu', label: 'MENU', icon: IconMenu },
 ];

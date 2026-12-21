@@ -1,4 +1,4 @@
-// Fotos fora de álbum: as que não estão em nenhum álbum (segure e use Adicionar ou Mover para organizar).
+// Álbum automático "Sem álbum": fotos das pastas que não estão em nenhum álbum (segure e use Adicionar a álbum).
 // Usado por: app/App.jsx
 
 import { useData } from '../../api/store';
@@ -10,7 +10,7 @@ import PhotoBrowser from '../../shared/components/photos/PhotoBrowser';
 
 export default function LoosePhotos() {
   const { data: photos, error } = useData('photos?view=loose');
-  const layout = { title: 'Fora de álbum', back: '/menu', small: true, tabs: false };
+  const layout = { title: 'Sem álbum', back: '/albuns', crumbs: [{ to: '/albuns', label: 'Álbuns' }] };
   if (!photos) return <Layout {...layout}><Loading error={error} /></Layout>;
   return (
     <PhotoBrowser layout={layout} photos={photos}

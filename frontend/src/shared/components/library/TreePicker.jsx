@@ -1,7 +1,9 @@
-// Escolha de destino na árvore de coleções e álbuns (mover fotos, enviar, criar, mudar de lugar).
+// Escolha de destino numa árvore: coleções e álbuns do app, ou as pastas do OneDrive (source="folders/tree").
 // Usado por:
+//   - shared/ui/modals/folders/FolderModal.jsx
 //   - shared/ui/modals/library/CreateNodeModal.jsx
 //   - shared/ui/modals/library/EditNodeModal.jsx
+//   - shared/ui/modals/photos/AddToAlbumModal.jsx
 //   - shared/ui/modals/photos/MovePhotosModal.jsx
 //   - shared/ui/modals/photos/UploadPhotosModal.jsx
 
@@ -22,9 +24,11 @@ function flatten(nodes, depth = 0, out = []) {
  * allow:   (node) => true, ou um texto curto dizendo por que não dá (aparece no lugar da contagem)
  * root:    texto da opção "Álbuns (início)"; sem ele, o início não é escolhível
  * hide:    (node) => true esconde o item e o que estiver dentro
+ * source:  'nodes/tree' (álbuns) ou 'folders/tree' (pastas)
  */
-export default function TreePicker({ value, onChange, allow = () => true, root, hide }) {
-  const { data: tree, error } = useData('nodes/tree');
+export default function TreePicker({ value, onChange, allow = () => true, root, hide, source = 'nodes/tree' }) {
+  const folders = source === 'folders/tree';
+  const { data: tree, error } = useData(source);
   if (!tree) return <Loading error={error} />;
   const prune = (nodes) => nodes.filter((n) => !hide?.(n)).map((n) => ({ ...n, children: prune(n.children) }));
   const rows = flatten(prune(tree));
@@ -41,7 +45,7 @@ export default function TreePicker({ value, onChange, allow = () => true, root, 
       )}
       {rows.map((n) => {
         const ok = allow(n);
-        const Icon = n.kind === 'collection' ? IconChevronDown : IconImages;
+        const Icon = folders ? IconFolder : n.kind === 'collection' ? IconChevronDown : IconImages;
         return (
           <button key={n.id} type="button" role="option" className="tree-row" disabled={ok !== true}
             style={{ paddingLeft: 8 + (n.depth + (root ? 1 : 0)) * 20 }}
@@ -53,7 +57,7 @@ export default function TreePicker({ value, onChange, allow = () => true, root, 
           </button>
         );
       })}
-      {rows.length === 0 && !root && <p className="state">Nenhum álbum ainda. Crie um em Álbuns, no +.</p>}
+      {rows.length === 0 && !root && <p className="state">{folders ? 'Nenhuma pasta ainda.' : 'Nenhum álbum ainda. Crie um em Álbuns, no +.'}</p>}
     </div>
   );
 }

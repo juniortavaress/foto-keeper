@@ -2,6 +2,7 @@
 // Usado por:
 //   - pages/albums/Albums.jsx
 //   - pages/favorites/Favorites.jsx
+//   - pages/folders/Folders.jsx
 //   - pages/loose-photos/LoosePhotos.jsx
 //   - pages/photos/Photos.jsx
 
@@ -10,6 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { useConfirm } from '../../confirm/ConfirmContext';
 import usePhotoActions from '../../hooks/usePhotoActions';
 import useSelection from '../../hooks/useSelection';
+import AddToAlbumModal from '../../ui/modals/photos/AddToAlbumModal';
 import MovePhotosModal from '../../ui/modals/photos/MovePhotosModal';
 import { photosText } from '../../utils/photos';
 import Layout from '../layout/Layout';
@@ -21,15 +23,16 @@ import SelectionBars from './SelectionBars';
  * layout:  props do Layout (title, actions, crumbs...) quando ninguém está selecionado
  * photos:  lista já carregada
  * group:   'day' | 'year'
- * album:   { id, name, kind } quando a tela é um álbum (permite "Tirar daqui" em álbum só de fotos)
+ * album:   { id, name } quando a tela é um álbum (aparece "Tirar do álbum")
+ * top:     algo antes da grade (ex.: a lista de subpastas)
  * empty:   o que mostrar sem fotos
  */
-export default function PhotoBrowser({ layout, photos, group = 'day', album, empty }) {
+export default function PhotoBrowser({ layout, photos, group = 'day', album, top, empty }) {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const actions = usePhotoActions();
   const selection = useSelection();
-  const [moving, setMoving] = useState(null); // 'move' | 'add'
+  const [modal, setModal] = useState(null); // 'move' | 'add'
   const ids = [...selection.ids];
 
   const open = (photo) => navigate(`/foto/${photo.id}`, { state: { ids: photos.map((p) => p.id) } });
@@ -48,9 +51,9 @@ export default function PhotoBrowser({ layout, photos, group = 'day', album, emp
   const selectionActions = [
     { key: 'fav', label: allFavorite ? 'Desfavoritar' : 'Favoritar', icon: IconHeart,
       onClick: () => actions.favorite(ids, !allFavorite).then(selection.clear, () => {}) },
-    { key: 'add', label: 'Adicionar', icon: IconAddTo, onClick: () => setMoving('add') },
-    { key: 'move', label: 'Mover', icon: IconMove, onClick: () => setMoving('move') },
-    ...(album?.kind === 'virtual' ? [{ key: 'out', label: 'Tirar daqui', icon: IconClose,
+    { key: 'add', label: 'Adicionar a álbum', icon: IconAddTo, onClick: () => setModal('add') },
+    { key: 'move', label: 'Mover de pasta', icon: IconMove, onClick: () => setModal('move') },
+    ...(album ? [{ key: 'out', label: 'Tirar do álbum', icon: IconClose,
       onClick: () => actions.remove(ids, album.id, album.name).then(selection.clear, () => {}) }] : []),
     { key: 'trash', label: 'Apagar', icon: IconTrash, danger: true, onClick: trash },
   ];
@@ -62,11 +65,10 @@ export default function PhotoBrowser({ layout, photos, group = 'day', album, emp
 
   return (
     <Layout {...layout} header={header || undefined}>
+      {top}
       {photos.length ? <PhotoGrid photos={photos} group={group} selection={selection} onOpen={open} /> : empty}
-      {moving && (
-        <MovePhotosModal ids={ids} mode={moving} fromName={album?.kind === 'album' ? album.name : undefined}
-          onDone={selection.clear} onClose={() => setMoving(null)} />
-      )}
+      {modal === 'move' && <MovePhotosModal ids={ids} onDone={selection.clear} onClose={() => setModal(null)} />}
+      {modal === 'add' && <AddToAlbumModal ids={ids} onDone={selection.clear} onClose={() => setModal(null)} />}
     </Layout>
   );
 }

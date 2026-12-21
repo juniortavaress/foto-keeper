@@ -1,8 +1,9 @@
+"""Álbuns e coleções do app, e o básico (login, health)."""
 from conftest import make_node, upload
 
 
 def test_everything_needs_login(anon):
-    for path in ("/api/nodes", "/api/photos", "/api/onedrive/status"):
+    for path in ("/api/nodes", "/api/folders", "/api/photos", "/api/onedrive/status"):
         assert anon.get(path).status_code == 401
 
 
@@ -22,25 +23,34 @@ def test_tree_of_collections_and_albums(client):
     trips = make_node(client, "Viagens", "collection", year)
     make_node(client, "Peri", "album", trips)
     make_node(client, "Galeria", "album", year)
-    make_node(client, "Comidas", "virtual")
+    make_node(client, "Comidas", "album")
 
     root = client.get("/api/nodes").get_json()
     assert [c["name"] for c in root["children"]] == ["2026", "Comidas"]
     assert root["children"][0]["albums"] == 2 and root["children"][0]["collections"] == 1
+    assert root["loose"] == {"photos": 0, "covers": []}
 
     inside = client.get(f"/api/nodes/{trips}").get_json()
     assert [p["name"] for p in inside["path"]] == ["2026", "Viagens"]
-    assert inside["node"]["folder"] == "Fotos/2026/Viagens"
-
     tree = client.get("/api/nodes/tree").get_json()
     assert tree[0]["children"][0]["name"] == "Viagens"
+
+
+def test_collections_and_albums_live_only_in_the_app_until_a_photo_arrives(client, onedrive):
+    year = make_node(client, "2026", "collection")
+    album = make_node(client, "Peri", "album", year)
+    assert not any(i.get("folder") and i["name"] in ("2026", "Peri") for i in onedrive.items.values())
+    assert onedrive.bundles == {}
+    upload(client, album_id=album)
+    assert [b["name"] for b in onedrive.bundles.values()] == ["Peri"]  # nasceu com a primeira foto
+    assert client.get(f"/api/nodes/{album}").get_json()["node"]["inOneDrive"] is True
 
 
 def test_years_come_newest_first_and_can_sit_anywhere(client):
     make_node(client, "2025", "collection")
     make_node(client, "2026", "collection")
     family = make_node(client, "Família", "collection")
-    make_node(client, "2024", "collection", family)  # um ano dentro de outra coleção também vale
+    make_node(client, "2024", "collection", family)
     names = [c["name"] for c in client.get("/api/nodes").get_json()["children"]]
     assert names == ["2026", "2025", "Família"]
 
@@ -49,48 +59,28 @@ def test_create_validates(client):
     album = make_node(client, "Peri", "album")
     assert client.post("/api/nodes", json={"name": "", "kind": "album"}).status_code == 422
     assert client.post("/api/nodes", json={"name": "a/b", "kind": "album"}).status_code == 422
-    assert client.post("/api/nodes", json={"name": "X", "kind": "pasta"}).status_code == 422
+    assert client.post("/api/nodes", json={"name": "X", "kind": "virtual"}).status_code == 422
     assert client.post("/api/nodes", json={"name": "peri", "kind": "album"}).status_code == 409
     r = client.post("/api/nodes", json={"name": "Dentro", "kind": "album", "parentId": album})
     assert r.status_code == 422 and "coleção" in r.get_json()["error"]
 
 
-def test_creating_makes_the_folders_in_onedrive(client, onedrive):
-    year = make_node(client, "2026", "collection")
-    make_node(client, "Peri", "album", year)
-    make_node(client, "Comidas", "virtual")
-    folders = sorted(onedrive.path(i["id"]) for i in onedrive.items.values() if i.get("folder"))
-    assert folders == ["Fotos", "Fotos/2026", "Fotos/2026/Peri"]  # álbum só de fotos não vira pasta
-    summaries = [c["summary"] for c in client.get("/api/onedrive/changes").get_json()]
-    assert 'Pasta "Fotos/2026/Peri" criada' in summaries
-
-
-def test_move_a_collection_moves_its_folder(client, onedrive):
+def test_move_and_rename_stay_in_the_app(client):
     a = make_node(client, "2026", "collection")
     b = make_node(client, "Viagens", "collection")
-    assert client.patch(f"/api/nodes/{b}", json={"parentId": a}).status_code == 200
-    viagens = next(i for i in onedrive.items.values() if i["name"] == "Viagens")
-    assert onedrive.path(viagens["id"]) == "Fotos/2026/Viagens"
+    assert client.patch(f"/api/nodes/{b}", json={"parentId": a, "name": "Passeios"}).status_code == 200
+    assert [p["name"] for p in client.get(f"/api/nodes/{b}").get_json()["path"]] == ["2026", "Passeios"]
     assert client.patch(f"/api/nodes/{a}", json={"parentId": b}).status_code == 422  # dentro dela mesma
 
 
-def test_rename_renames_the_folder(client, onedrive):
-    album = make_node(client, "Peri", "album")
-    assert client.patch(f"/api/nodes/{album}", json={"name": "Peri 2026"}).get_json()["name"] == "Peri 2026"
-    assert any(i["name"] == "Peri 2026" and i.get("folder") for i in onedrive.items.values())
-
-
-def test_delete_rules(client, onedrive):
+def test_deleting_an_album_keeps_the_photos(client):
     year = make_node(client, "2026", "collection")
     album = make_node(client, "Peri", "album", year)
-    assert client.delete(f"/api/nodes/{year}").status_code == 409
-    assert upload(client, album).status_code == 201
-    assert client.delete(f"/api/nodes/{album}").status_code == 409
-    food = make_node(client, "Comidas", "virtual")
-    assert client.delete(f"/api/nodes/{food}").status_code == 204
-    empty = make_node(client, "Vazio", "album", year)
-    assert client.delete(f"/api/nodes/{empty}").status_code == 204
-    assert not any(i["name"] == "Vazio" and not i.get("deleted") for i in onedrive.items.values())
+    pid = upload(client, album_id=album).get_json()["photo"]["id"]
+    assert client.delete(f"/api/nodes/{year}").status_code == 409  # coleção com coisa dentro
+    assert client.delete(f"/api/nodes/{album}").status_code == 204
+    assert client.get(f"/api/photos/{pid}").status_code == 200
+    assert client.get("/api/nodes").get_json()["loose"]["photos"] == 1
 
 
 def test_login_and_logout(anon):

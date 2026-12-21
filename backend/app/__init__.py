@@ -57,12 +57,14 @@ def create_app(config: dict | None = None) -> Flask:
 
     from app.routes.auth.auth import auth_bp
     from app.routes.core.health import health_bp
+    from app.routes.folders.folders import folders_bp
     from app.routes.library.nodes import library_bp
     from app.routes.onedrive.onedrive import onedrive_bp
     from app.routes.photos.photos import photos_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api")
     app.register_blueprint(health_bp, url_prefix="/api")
+    app.register_blueprint(folders_bp, url_prefix="/api/folders")
     app.register_blueprint(library_bp, url_prefix="/api/nodes")
     app.register_blueprint(photos_bp, url_prefix="/api")
     app.register_blueprint(onedrive_bp, url_prefix="/api/onedrive")

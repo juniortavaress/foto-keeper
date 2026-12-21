@@ -30,3 +30,5 @@
 .import-progress { display: flex; align-items: center; gap: 10px; margin: 12px 20px 0; color: var(--text-2); }
 .error-text { color: var(--danger); }
 .section-label { margin: 26px 20px 6px; }
+.folder-list .folder-icon { color: var(--accent); flex: none; }
+.folder-path { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }

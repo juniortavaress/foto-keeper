@@ -1,4 +1,4 @@
-// Renomear uma coleção ou álbum e mudar de lugar (a pasta vai junto no OneDrive).
+// Renomear uma coleção ou álbum e mudar de lugar (só no app).
 // Usado por: pages/albums/Albums.jsx
 
 import { useRef, useState } from 'react';
@@ -48,7 +48,7 @@ export default function EditNodeModal({ node, onClose }) {
         onChange={(e) => setName(e.target.value)} />
       <p className="label">Fica dentro de</p>
       <TreePicker value={parent} onChange={setParent} root="Álbuns (início)" hide={hide} />
-      {node.kind !== 'virtual' && <p className="note"><span className="mono">No OneDrive</span>Se mudar de lugar, a pasta vai junto, com as fotos dentro.</p>}
+      {node.kind === 'album' && node.inOneDrive && <p className="note"><span className="mono">No OneDrive</span>O nome novo vale só aqui: a Microsoft não deixa o app renomear o álbum de lá.</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </ModalBase>
   );

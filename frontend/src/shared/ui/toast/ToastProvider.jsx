@@ -1,14 +1,5 @@
 // Aviso curto no rodape da tela (some sozinho em 4 s): `useToast()('mensagem')`.
-// Usado por:
-//   - app/Providers.jsx
-//   - pages/albums/Albums.jsx
-//   - pages/onedrive/OneDrive.jsx
-//   - pages/viewer/Viewer.jsx
-//   - shared/auth/AuthContext.jsx
-//   - shared/hooks/usePhotoActions.js
-//   - shared/ui/modals/library/CreateNodeModal.jsx
-//   - shared/ui/modals/library/EditNodeModal.jsx
-//   - shared/ui/modals/photos/UploadPhotosModal.jsx
+// Usado por: vários arquivos (11 no total)
 
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 

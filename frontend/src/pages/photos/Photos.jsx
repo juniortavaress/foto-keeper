@@ -24,8 +24,8 @@ export default function Photos() {
     <>
       <PhotoBrowser layout={{ title: 'Fotos', actions }} photos={photos}
         empty={(
-          <EmptyState icon={IconImages} title="Nenhuma foto ainda" subtitle="Crie um álbum e envie fotos da galeria do celular.">
-            <Link to="/albuns" className="btn primary">Ir para Álbuns</Link>
+          <EmptyState icon={IconImages} title="Nenhuma foto ainda" subtitle="Conecte o OneDrive e importe, ou envie fotos da galeria do celular.">
+            <Link to="/menu/onedrive" className="btn primary">Conectar OneDrive</Link>
           </EmptyState>
         )} />
       {upload.element}

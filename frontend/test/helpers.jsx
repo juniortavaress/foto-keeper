@@ -70,5 +70,9 @@ export const tree = [
     { id: 2, name: 'Galeria', kind: 'album', children: [] },
     { id: 3, name: 'Peri', kind: 'album', children: [] },
   ] },
-  { id: 4, name: 'Comidas', kind: 'virtual', children: [] },
+  { id: 4, name: 'Comidas', kind: 'album', children: [] },
+];
+
+export const folderTree = [
+  { id: 20, name: '2026', children: [{ id: 21, name: 'Galeria', children: [] }] },
 ];

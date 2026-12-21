@@ -8,9 +8,10 @@ from app.core.errors import ApiError
 from app.core.storage import StorageError
 from app.core.extensions import db
 from app.models import AlbumPhoto, Node, Photo
-from app.services.library.node_service import breadcrumb, get as get_node
+from app.services.folders import folder_service as folders
+from app.services.library.node_service import get as get_node
 from app.services.onedrive import drive
-from app.services.onedrive.change_log import path_of, record
+from app.services.onedrive.change_log import record
 from app.services.photos import images
 
 VIEWS = ("all", "favorites", "loose", "trash")
@@ -61,9 +62,8 @@ def detail(p: Photo) -> dict:
     return {
         **card(p), "filename": p.filename, "size": p.size, "mime": p.mime, "camera": p.camera,
         "deletedAt": p.deleted_at.isoformat() if p.deleted_at else None,
-        "home": ({"id": p.home.id, "name": p.home.name, "folder": path_of(p.home)} if p.home else None),
-        "albums": [{"id": a.id, "name": a.name, "kind": a.kind} for a in sorted(p.albums, key=lambda a: a.name)],
-        "path": breadcrumb(p.home),
+        "folder": {"id": p.folder_id, "path": folders.path_of(p.folder)},
+        "albums": [{"id": a.id, "name": a.name} for a in sorted(p.albums, key=lambda a: a.name)],
         # Indicativo da tela: está no OneDrive? a versão de tela já está guardada aqui?
         "inOneDrive": bool(p.onedrive_item_id),
         "cached": storage().has(file_name(p, "l")),
@@ -99,27 +99,29 @@ def list_view(view: str) -> list[dict]:
 
 def list_album(node_id: int) -> list[dict]:
     node = get_node(node_id)
-    if node.kind == "collection":
+    if node.kind != "album":
         raise ApiError("Coleção não tem fotos direto: abra um álbum.", 400)
     q = _alive(Photo.query.join(AlbumPhoto, AlbumPhoto.photo_id == Photo.id).filter(AlbumPhoto.node_id == node.id))
     return [card(p) for p in q.order_by(Photo.taken_at.desc(), Photo.id.desc()).all()]
 
 
-def _folder_album(node_id) -> Node:
-    node = get_node(int(node_id))
+def _album(node_id) -> Node:
+    node = get_node(int(node_id or 0))
     if node.kind != "album":
-        raise ApiError("Fotos novas vão para um álbum com pasta (não para coleção nem para álbum só de fotos).")
+        raise ApiError("Escolha um álbum, não uma coleção.")
     return node
 
 
-def upload(node_id: int, file, last_modified=None) -> dict:
-    """Envia uma foto para a pasta de um álbum no OneDrive. Repetida (mesmo nome e tamanho) é pulada."""
-    album = _folder_album(node_id)
+def upload(folder_id, album_id, file, last_modified=None) -> dict:
+    """Envia uma foto para uma pasta do OneDrive e, se pedir, também para um álbum. Repetida é pulada."""
+    folder = folders.get(folder_id)
+    album = _album(album_id) if album_id else None
     if file is None or not file.filename:
         raise ApiError("Escolha uma foto.")
     data = file.read()
     name = file.filename.rsplit("/", 1)[-1][:255]
-    same = Photo.query.filter(Photo.home_id == album.id, Photo.filename == name, Photo.size == len(data)).first()
+    here = Photo.folder_id == folder.id if folder else Photo.folder_id.is_(None)
+    same = Photo.query.filter(here, Photo.filename == name, Photo.size == len(data)).first()
     if same:
         return {"skipped": True, "photo": card(same)}
     fallback = None
@@ -130,16 +132,16 @@ def upload(node_id: int, file, last_modified=None) -> dict:
     info = images.read(data, fallback)
     if "." not in name:
         name = f"{name}.{info['ext']}"
-    item = drive.upload(album, name, data, info["mime"])
+    item = drive.upload(folder, name, data, info["mime"])
     photo = Photo(token=secrets.token_hex(8), filename=item.get("name", name), size=len(data),
                   width=info["width"], height=info["height"], mime=info["mime"], taken_at=info["taken_at"],
-                  camera=info["camera"], home=album, onedrive_item_id=item["id"])
+                  camera=info["camera"], folder=folder, onedrive_item_id=item["id"])
     db.session.add(photo)
     db.session.flush()
-    drive.add_to_album(album, [photo])
-    db.session.add(AlbumPhoto(node_id=album.id, photo_id=photo.id))
-    record("upload_file", f'"{photo.filename}" enviada para "{path_of(album)}"', photo_id=photo.id)
+    record("upload_file", f'"{photo.filename}" enviada para "{folders.path_of(folder)}"', photo_id=photo.id)
     db.session.commit()
+    if album is not None:
+        add_to([photo.id], album.id)
     # Só a miniatura e a versão de tela ficam no cache; o original mora no OneDrive.
     store = storage()
     store.save(file_name(photo, "l"), info["large"])
@@ -177,9 +179,7 @@ def _member(node_id: int, photo_id: int) -> bool:
 
 def add_to(ids, node_id) -> dict:
     """A foto fica onde está e passa a aparecer também neste álbum (lá no OneDrive também)."""
-    node = get_node(int(node_id or 0))
-    if node.kind == "collection":
-        raise ApiError("Escolha um álbum, não uma coleção.")
+    node = _album(node_id)
     photos = [p for p in _photos(ids) if not _member(node.id, p.id)]
     if photos:
         drive.add_to_album(node, photos)
@@ -193,11 +193,9 @@ def add_to(ids, node_id) -> dict:
 
 
 def remove_from(ids, node_id) -> dict:
-    """Tira a foto de um álbum que não é a pasta dela (a foto continua existindo)."""
-    node = get_node(int(node_id or 0))
+    """Tira a foto do álbum (aqui e no OneDrive). O arquivo fica na pasta dele."""
+    node = _album(node_id)
     photos = _photos(ids)
-    if any(p.home_id == node.id for p in photos):
-        raise ApiError("Este é o álbum da pasta da foto: para tirar daqui, mova para outro álbum.")
     removed = [p for p in photos if _member(node.id, p.id)]
     if removed:
         drive.remove_from_album(node, removed)
@@ -210,37 +208,26 @@ def remove_from(ids, node_id) -> dict:
     return {"changed": len(removed)}
 
 
-def move(ids, node_id) -> dict:
-    """O arquivo troca de pasta no OneDrive: sai do álbum antigo e entra no novo."""
-    target = get_node(int(node_id or 0))
-    if target.kind != "album":
-        raise ApiError("Só dá para mover para um álbum com pasta. Para álbum só de fotos, use Adicionar.")
-    photos = [p for p in _photos(ids) if p.home_id != target.id]
-    clash = {(p.filename, p.size) for p in Photo.query.filter(Photo.home_id == target.id)}
+def move(ids, folder_id) -> dict:
+    """O arquivo troca de pasta no OneDrive. Os álbuns da foto não mudam."""
+    target = folders.get(folder_id)
+    here = Photo.folder_id == target.id if target else Photo.folder_id.is_(None)
+    photos = [p for p in _photos(ids) if p.folder_id != (target.id if target else None)]
+    taken = {p.filename.lower() for p in Photo.query.filter(here)}
     for p in photos:
-        if (p.filename, p.size) in clash:
-            raise ApiError(f'"{p.filename}" já existe em "{target.name}".', 409)
-    moved = []
+        if p.filename.lower() in taken:
+            raise ApiError(f'Já existe "{p.filename}" em "{folders.path_of(target)}".', 409)
+    moved = 0
     try:
         for p in photos:
-            old = p.home
+            old = folders.path_of(p.folder)
             drive.move_file(p, target)
-            if old is not None and _member(old.id, p.id):
-                drive.remove_from_album(old, [p])
-                db.session.delete(db.session.get(AlbumPhoto, (old.id, p.id)))
-            record("move_file", f'"{p.filename}" movida de "{path_of(old)}" para "{path_of(target)}"',
-                   photo_id=p.id, old=path_of(old), new=path_of(target))
-            p.home = target
-            moved.append(p)
+            p.folder = target
+            record("move_file", f'"{p.filename}" movida de "{old}" para "{folders.path_of(target)}"', photo_id=p.id)
+            moved += 1
     finally:
-        # Salva o que já mudou no OneDrive, mesmo se uma foto do meio falhar.
-        new = [p for p in moved if not _member(target.id, p.id)]
-        if new:
-            drive.add_to_album(target, new)
-            for p in new:
-                db.session.add(AlbumPhoto(node_id=target.id, photo_id=p.id))
-        db.session.commit()
-    return {"changed": len(moved)}
+        db.session.commit()  # guarda o que já mudou no OneDrive, mesmo se uma do meio falhar
+    return {"changed": moved}
 
 
 def trash(ids) -> dict:

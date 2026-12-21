@@ -1,13 +1,11 @@
-"""Coleções e álbuns: listar, criar, renomear, mudar de lugar e apagar (sempre anotando o que muda no OneDrive)."""
+"""Coleções e álbuns do app. Coleção existe só aqui; álbum é copiado para os álbuns de fotos do OneDrive."""
 from sqlalchemy import func
 
 from app.core.errors import ApiError
 from app.core.extensions import db
 from app.models import KINDS, AlbumPhoto, Node, Photo
-from app.services.onedrive import drive
-from app.services.onedrive.change_log import path_of, record
+from app.services.onedrive.change_log import record
 
-KIND_LABEL = {"collection": "coleção", "album": "álbum", "virtual": "álbum só de fotos"}
 
 
 def get(node_id: int) -> Node:
@@ -23,6 +21,13 @@ def breadcrumb(node: Node | None) -> list[dict]:
         trail.append({"id": node.id, "name": node.name})
         node = node.parent
     return list(reversed(trail))
+
+
+def loose_summary() -> dict:
+    """O álbum automático "Sem álbum": fotos que não estão em nenhum álbum."""
+    q = (Photo.query.filter(_alive(), ~Photo.id.in_(db.session.query(AlbumPhoto.photo_id)))
+         .order_by(Photo.taken_at.desc()))
+    return {"photos": q.count(), "covers": [p.id for p in q.limit(4)]}
 
 
 def _alive():
@@ -93,12 +98,15 @@ def _sorted(nodes):
 def children_of(node_id: int | None) -> dict:
     node = get(node_id) if node_id else None
     kids = Node.query.filter(Node.parent_id == node_id if node_id else Node.parent_id.is_(None)).all()
-    return {
+    out = {
         "node": ({"id": node.id, "name": node.name, "kind": node.kind, "parentId": node.parent_id,
-                  "folder": path_of(node) if node.has_folder else None} if node else None),
+                  "inOneDrive": bool(node.onedrive_album_id)} if node else None),
         "path": breadcrumb(node),
         "children": summarize(_sorted(kids)),
     }
+    if node is None:
+        out["loose"] = loose_summary()
+    return out
 
 
 def tree() -> list[dict]:
@@ -121,7 +129,7 @@ def _clean_name(name) -> str:
     if len(name) > 120:
         raise ApiError("Nome muito longo (até 120 letras).")
     if any(c in name for c in '\\/:*?"<>|'):
-        raise ApiError('O nome não pode ter \\ / : * ? " < > |, porque vira pasta no OneDrive.')
+        raise ApiError('O nome não pode ter \\ / : * ? " < > |.')
     return name
 
 
@@ -149,60 +157,42 @@ def _check_unique(parent: Node | None, name: str, skip: int | None = None) -> No
 
 
 def create(body: dict) -> dict:
+    """Só no app. O álbum aparece no OneDrive quando ganhar a primeira foto."""
     kind = body.get("kind")
     if kind not in KINDS:
-        raise ApiError("Escolha coleção, álbum ou álbum só de fotos.")
+        raise ApiError("Escolha coleção ou álbum.")
     name = _clean_name(body.get("name"))
     parent = _check_parent(body.get("parentId"))
     _check_unique(parent, name)
-    folder = drive.create_folder(name, parent) if kind != "virtual" else None
-    node = Node(name=name, kind=kind, parent=parent, onedrive_folder_id=folder)
+    node = Node(name=name, kind=kind, parent=parent)
     db.session.add(node)
-    db.session.flush()
-    if node.has_folder:
-        record("create_folder", f'Pasta "{path_of(node)}" criada', node_id=node.id, path=path_of(node))
     db.session.commit()
     return summarize([node])[0]
 
 
 def update(node_id: int, body: dict) -> dict:
+    """Renomear e mudar de lugar mexem só no app (o Graph não renomeia álbum: lá fica o nome antigo)."""
     node = get(node_id)
-    old_path = path_of(node)
     if "name" in body:
         name = _clean_name(body["name"])
         if name != node.name:
             _check_unique(node.parent, name, skip=node.id)
-            if node.has_folder:
-                drive.rename_folder(node, name)
-            # O Graph não deixa renomear álbum (403): o do OneDrive fica com o nome antigo.
-            record("rename", f'"{node.name}" renomeado para "{name}"', node_id=node.id, name=name)
             node.name = name
     if "parentId" in body:
         parent = _check_parent(body["parentId"], moving=node)
         _check_unique(parent, node.name, skip=node.id)
-        if node.has_folder and parent is not node.parent:
-            drive.move_folder(node, parent)
         node.parent = parent
-    if node.has_folder and path_of(node) != old_path:
-        record("move_folder", f'Pasta "{old_path}" movida para "{path_of(node)}"',
-               node_id=node.id, old=old_path, new=path_of(node))
     db.session.commit()
     return summarize([node])[0]
 
 
 def delete(node_id: int) -> None:
+    """Apaga do app; as fotos continuam nas pastas. O álbum no OneDrive só sai pelo site (o Graph dá 403)."""
     node = get(node_id)
     if node.children:
         raise ApiError("Esvazie a coleção antes de apagar.", 409)
-    if node.kind == "album" and Photo.query.filter(Photo.home_id == node.id).first():
-        raise ApiError("Este álbum ainda guarda fotos. Mova ou apague as fotos antes.", 409)
-    if node.has_folder:
-        drive.delete_folder(node)
-        record("delete_folder", f'Pasta vazia "{path_of(node)}" apagada', path=path_of(node))
     if node.onedrive_album_id:
-        # O Graph não apaga álbum (403): fica para a pessoa apagar no site, as fotos não somem.
-        record("delete_album", f'Álbum "{node.name}" tirado do app. Apague no site do OneDrive se quiser.',
-               node_id=node.id, name=node.name)
+        record("delete_album", f'Álbum "{node.name}" tirado do app. No OneDrive, apague pelo site se quiser.')
     AlbumPhoto.query.filter(AlbumPhoto.node_id == node.id).delete()
     db.session.delete(node)
     db.session.commit()

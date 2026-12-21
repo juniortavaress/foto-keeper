@@ -16,18 +16,18 @@ class Photo(db.Model):
     taken_at = db.Column(db.DateTime(timezone=True), nullable=False, index=True)
     camera = db.Column(db.String(120))
     favorite = db.Column(db.Boolean, nullable=False, default=False)
-    # Pasta onde o arquivo mora (um álbum com pasta). Vazio = foto fora de álbum.
-    home_id = db.Column(db.Integer, db.ForeignKey("nodes.id", ondelete="SET NULL"), index=True)
+    # Pasta do OneDrive onde o arquivo mora. Vazio = direto na pasta espelhada (raiz).
+    folder_id = db.Column(db.Integer, db.ForeignKey("folders.id", ondelete="RESTRICT"), index=True)
     deleted_at = db.Column(db.DateTime(timezone=True), index=True)  # na lixeira desde
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)
-    onedrive_item_id = db.Column(db.String(64))
+    onedrive_item_id = db.Column(db.String(64), nullable=False, unique=True)
 
-    home = db.relationship("Node")
+    folder = db.relationship("Folder")
     albums = db.relationship("Node", secondary="album_photos", lazy="select", viewonly=True)
 
 
 class AlbumPhoto(db.Model):
-    """Foto dentro de um álbum de fotos (inclui o álbum da própria pasta)."""
+    """Foto dentro de um álbum do app (e do álbum dele no OneDrive)."""
 
     __tablename__ = "album_photos"
 

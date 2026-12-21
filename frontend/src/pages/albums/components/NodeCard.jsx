@@ -12,14 +12,15 @@ function meta(node) {
     parts.push(plural(node.albums, 'álbum', 'álbuns'));
     return parts.join(' · ');
   }
-  return node.kind === 'virtual' ? `${photosText(node.photos)} · só álbum` : photosText(node.photos);
+  return photosText(node.photos);
 }
 
-export default function NodeCard({ node }) {
+/** node: cartão da API; to: link (padrão /albuns/:id); note: texto no lugar da contagem. */
+export default function NodeCard({ node, to, note }) {
   const covers = node.covers || [];
   const mosaic = node.kind === 'collection' && covers.length > 1;
   return (
-    <Link to={`/albuns/${node.id}`} className="card">
+    <Link to={to || `/albuns/${node.id}`} className="card">
       {covers.length === 0 ? (
         <span className="card-cover empty"><IconImages size={28} strokeWidth={1.4} aria-hidden="true" /></span>
       ) : (
@@ -30,7 +31,7 @@ export default function NodeCard({ node }) {
         </span>
       )}
       <strong>{node.name}</strong>
-      <span className="mono">{meta(node)}</span>
+      <span className="mono">{note || meta(node)}</span>
     </Link>
   );
 }

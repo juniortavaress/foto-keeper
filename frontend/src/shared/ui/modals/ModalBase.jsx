@@ -1,8 +1,10 @@
 // Casca única de todos os modais: fundo, folha que sobe de baixo, título, rodapé, ESC, toque fora, trava de rolagem e foco.
 // Usado por:
 //   - shared/ui/modals/auth/LoginModal.jsx
+//   - shared/ui/modals/folders/FolderModal.jsx
 //   - shared/ui/modals/library/CreateNodeModal.jsx
 //   - shared/ui/modals/library/EditNodeModal.jsx
+//   - shared/ui/modals/photos/AddToAlbumModal.jsx
 //   - shared/ui/modals/photos/MovePhotosModal.jsx
 //   - shared/ui/modals/photos/UploadPhotosModal.jsx
 //   - shared/ui/modals/shared/ConfirmModal.jsx

@@ -1,4 +1,4 @@
-// Mover (o arquivo troca de pasta) ou Adicionar a (a foto fica onde está e entra em outro álbum).
+// Mover fotos para outra pasta do OneDrive (o arquivo muda de lugar; os álbuns da foto continuam iguais).
 // Usado por:
 //   - pages/viewer/Viewer.jsx
 //   - shared/components/photos/PhotoBrowser.jsx
@@ -7,40 +7,24 @@ import { useState } from 'react';
 import { useData } from '../../../../api/store';
 import TreePicker from '../../../components/library/TreePicker';
 import usePhotoActions from '../../../hooks/usePhotoActions';
+import { findName } from '../../../utils/tree';
 import { photosText } from '../../../utils/photos';
 import ModalBase from '../ModalBase';
 
-function findName(nodes, id) {
-  for (const n of nodes || []) {
-    if (n.id === id) return n.name;
-    const inside = findName(n.children, id);
-    if (inside) return inside;
-  }
-  return null;
-}
-
-/** ids: fotos escolhidas; mode: 'move' | 'add'; fromName: álbum atual (para explicar o que acontece). */
-export default function MovePhotosModal({ ids, mode: initialMode = 'move', fromName, onDone, onClose }) {
+/** ids: fotos escolhidas. */
+export default function MovePhotosModal({ ids, onDone, onClose }) {
   const actions = usePhotoActions();
-  const { data: tree } = useData('nodes/tree');
-  const [mode, setMode] = useState(initialMode);
-  const [target, setTarget] = useState(undefined);
+  const { data: tree } = useData('folders/tree');
+  const [target, setTarget] = useState(undefined); // undefined = nada escolhido; null = pasta principal
   const [busy, setBusy] = useState(false);
-  const name = target ? findName(tree, target) : null;
-  const count = photosText(ids.length);
-
-  const allow = (n) => {
-    if (n.kind === 'collection') return 'COLEÇÃO';
-    if (mode === 'move' && n.kind === 'virtual') return 'SÓ ÁLBUM · USE ADICIONAR';
-    return true;
-  };
+  const name = target === null ? 'a pasta principal' : target ? findName(tree, target) : null;
 
   async function submit(e) {
     e.preventDefault();
-    if (!target) return;
+    if (target === undefined) return;
     setBusy(true);
     try {
-      await (mode === 'move' ? actions.move(ids, target, name) : actions.add(ids, target, name));
+      await actions.move(ids, target, name);
       onDone?.();
       onClose();
     } catch {
@@ -48,24 +32,16 @@ export default function MovePhotosModal({ ids, mode: initialMode = 'move', fromN
     }
   }
 
-  const explain = mode === 'move'
-    ? `${ids.length === 1 ? 'A foto sai' : `As ${ids.length} saem`}${fromName ? ` de ${fromName}` : ' de onde estão'} e vão para o álbum escolhido. No OneDrive, os arquivos mudam de pasta e de álbum.`
-    : `${ids.length === 1 ? 'A foto continua' : 'Continuam'} onde ${ids.length === 1 ? 'está' : 'estão'} e ${ids.length === 1 ? 'aparece' : 'aparecem'} também no álbum escolhido. Nenhum arquivo muda de lugar.`;
-
   return (
-    <ModalBase title={mode === 'move' ? `Mover ${count}` : `Adicionar ${count}`} onClose={onClose} onSubmit={submit}
+    <ModalBase title={`Mover ${photosText(ids.length)}`} onClose={onClose} onSubmit={submit}
       footer={(
-        <button type="submit" className="btn primary block" disabled={!target || busy}>
-          {name ? `${mode === 'move' ? 'Mover para' : 'Adicionar a'} ${name}` : 'Escolha um álbum'}
+        <button type="submit" className="btn primary block" disabled={target === undefined || busy}>
+          {name ? `Mover para ${name}` : 'Escolha uma pasta'}
         </button>
       )}>
-      <div className="segmented" role="tablist" aria-label="O que fazer">
-        <button type="button" role="tab" aria-selected={mode === 'move'} onClick={() => { setMode('move'); setTarget(undefined); }}>Mover</button>
-        <button type="button" role="tab" aria-selected={mode === 'add'} onClick={() => setMode('add')}>Adicionar a</button>
-      </div>
-      <p className="hint">{explain}</p>
-      <p className="label">Para onde</p>
-      <TreePicker value={target} onChange={setTarget} allow={allow} />
+      <p className="hint">O arquivo muda de pasta no OneDrive. Os álbuns em que a foto está continuam iguais.</p>
+      <p className="label">Para qual pasta</p>
+      <TreePicker source="folders/tree" value={target} onChange={setTarget} root="Pasta principal" />
     </ModalBase>
   );
 }

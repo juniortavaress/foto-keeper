@@ -1,4 +1,4 @@
-// Criar coleção, álbum ou álbum só de fotos, escolhendo onde fica e mostrando o que muda no OneDrive.
+// Criar coleção (só no app) ou álbum (vai para os álbuns do OneDrive), escolhendo onde fica.
 // Usado por: pages/albums/Albums.jsx
 
 import { useRef, useState } from 'react';
@@ -9,16 +9,14 @@ import { useToast } from '../../toast/ToastProvider';
 import ModalBase from '../ModalBase';
 
 const KINDS = [
-  { id: 'collection', label: 'Coleção', hint: 'Uma pasta para guardar álbuns e outras coleções. Ex.: 2026, Viagens.' },
-  { id: 'album', label: 'Álbum', hint: 'Pasta nos arquivos + álbum de fotos. Mover uma foto para cá muda o arquivo de pasta.' },
-  { id: 'virtual', label: 'Álbum só de fotos', hint: 'Só o álbum, sem pasta. Junta fotos de vários anos; os arquivos ficam onde estão. Ex.: Comidas.' },
+  { id: 'collection', label: 'Coleção', hint: 'Agrupa álbuns e outras coleções. Ex.: 2026, Viagens.' },
+  { id: 'album', label: 'Álbum', hint: 'Junta fotos de qualquer pasta. Ex.: Peri, Comidas.' },
 ];
 
 function onedriveNote(kind, name) {
   const n = name.trim() || '…';
-  if (kind === 'collection') return `Cria a pasta "${n}". Coleção não vira álbum: o OneDrive não tem álbum dentro de álbum.`;
-  if (kind === 'album') return `Cria a pasta "${n}" e o álbum "${n}".`;
-  return `Cria só o álbum "${n}". Nenhum arquivo muda de lugar.`;
+  if (kind === 'collection') return 'Nada. Coleção existe só aqui no app.';
+  return `O álbum "${n}" aparece lá quando ganhar a primeira foto. Nenhum arquivo muda de pasta.`;
 }
 
 /** kind e parentId iniciais; onCreated(node) depois de criar. */

@@ -1,19 +1,36 @@
-"""Coleções e álbuns: a árvore que espelha as pastas e os álbuns do OneDrive."""
+"""Pastas (espelho exato dos arquivos do OneDrive) e a organização do app (coleções e álbuns)."""
 from datetime import datetime, timezone
 
 from app.core.extensions import db
 
-# collection = pasta que guarda álbuns e outras coleções
-# album      = pasta + álbum de fotos no OneDrive (mover para cá muda o arquivo de pasta)
-# virtual    = só álbum de fotos, sem pasta (junta fotos de vários lugares, ex.: Comidas)
-KINDS = ("collection", "album", "virtual")
+# collection = só no app, agrupa álbuns e outras coleções (ex.: 2026 > Viagens)
+# album      = álbum do app, copiado para os álbuns de fotos do OneDrive
+KINDS = ("collection", "album")
 
 
 def now():
     return datetime.now(timezone.utc)
 
 
+class Folder(db.Model):
+    """Pasta do OneDrive, dentro da pasta espelhada (ONEDRIVE_ROOT). Sem pai = direto na raiz."""
+
+    __tablename__ = "folders"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(255), nullable=False)
+    parent_id = db.Column(db.Integer, db.ForeignKey("folders.id", ondelete="RESTRICT"), index=True)
+    onedrive_id = db.Column(db.String(64), nullable=False, unique=True)
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)
+
+    parent = db.relationship("Folder", remote_side=[id], backref=db.backref("children", lazy="select"))
+
+    __table_args__ = (db.UniqueConstraint("parent_id", "name", name="folders_parent_name_key"),)
+
+
 class Node(db.Model):
+    """Coleção ou álbum do app."""
+
     __tablename__ = "nodes"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -21,17 +38,12 @@ class Node(db.Model):
     kind = db.Column(db.String(12), nullable=False)
     parent_id = db.Column(db.Integer, db.ForeignKey("nodes.id", ondelete="RESTRICT"), index=True)
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)
-    # Ids no OneDrive, preenchidos quando a sincronização existir.
-    onedrive_folder_id = db.Column(db.String(64))
-    onedrive_album_id = db.Column(db.String(64))
+    # Álbum no OneDrive: nasce junto com a primeira foto (o Graph não cria álbum vazio).
+    onedrive_album_id = db.Column(db.String(64), unique=True)
 
     parent = db.relationship("Node", remote_side=[id], backref=db.backref("children", lazy="select"))
 
     __table_args__ = (
-        db.CheckConstraint("kind IN ('collection', 'album', 'virtual')", name="nodes_kind_check"),
+        db.CheckConstraint("kind IN ('collection', 'album')", name="nodes_kind_check"),
         db.UniqueConstraint("parent_id", "name", name="nodes_parent_name_key"),
     )
-
-    @property
-    def has_folder(self) -> bool:
-        return self.kind in ("collection", "album")

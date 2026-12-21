@@ -11,6 +11,7 @@ import {
 } from '../../shared/components/icons';
 import { useConfirm } from '../../shared/confirm/ConfirmContext';
 import usePhotoActions from '../../shared/hooks/usePhotoActions';
+import AddToAlbumModal from '../../shared/ui/modals/photos/AddToAlbumModal';
 import MovePhotosModal from '../../shared/ui/modals/photos/MovePhotosModal';
 import { useToast } from '../../shared/ui/toast/ToastProvider';
 import { longDate, timeOf } from '../../shared/utils/dates';
@@ -126,7 +127,7 @@ export default function Viewer() {
         <button type="button" className="icon-btn" onClick={close} aria-label="Fechar"><IconBack {...ICON} /></button>
         <div className="when">
           <strong>{longDate(photo.takenAt)}</strong>
-          <span>{timeOf(photo.takenAt)}{photo.home ? ` · ${photo.home.name}` : ''}</span>
+          <span>{timeOf(photo.takenAt)}{photo.folder ? ` · ${photo.folder.path.split('/').pop()}` : ''}</span>
         </div>
         <button type="button" className="icon-btn" onClick={() => setInfo(true)} aria-label="Informações"><IconInfo {...ICON} /></button>
       </header>
@@ -156,7 +157,8 @@ export default function Viewer() {
       </nav>
 
       {info && <InfoSheet photo={photo} onClose={() => setInfo(false)} />}
-      {moving && <MovePhotosModal ids={[photoId]} mode={moving} fromName={photo.home?.name} onClose={() => setMoving(null)} />}
+      {moving === 'move' && <MovePhotosModal ids={[photoId]} onClose={() => setMoving(null)} />}
+      {moving === 'add' && <AddToAlbumModal ids={[photoId]} onClose={() => setMoving(null)} />}
     </div>
   );
 }

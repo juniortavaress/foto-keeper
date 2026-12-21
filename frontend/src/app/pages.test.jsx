@@ -1,11 +1,12 @@
-// Testes das telas: login, Fotos, Álbuns, Favoritas, Menu, Lixeira, Configurações e a foto em tela cheia.
+// Testes das telas: login, Fotos, Álbuns, Pastas, Favoritas, Menu, Lixeira, Configurações e a foto em tela cheia.
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mockApi, node, photo, renderApp, tree } from '../../test/helpers';
+import { folderTree, mockApi, node, photo, renderApp, tree } from '../../test/helpers';
 import Albums from '../pages/albums/Albums';
 import Favorites from '../pages/favorites/Favorites';
+import Folders from '../pages/folders/Folders';
 import Menu from '../pages/menu/Menu';
 import OneDrive from '../pages/onedrive/OneDrive';
 import Photos from '../pages/photos/Photos';
@@ -73,26 +74,26 @@ describe('Photos', () => {
     expect(screen.getByText('tela da foto')).toBeInTheDocument();
   });
 
-  it('moving asks for an album with a folder and says what happens in OneDrive', async () => {
-    const calls = mockApi({ 'GET photos': [photo({ id: 7 })], 'GET nodes/tree': tree, 'POST photos/move': { changed: 1 } });
+  it('moving picks a OneDrive folder and keeps the albums', async () => {
+    const calls = mockApi({ 'GET photos': [photo({ id: 7 })], 'GET folders/tree': folderTree, 'POST photos/move': { changed: 1 } });
     renderApp(<Photos />);
     await hold(await screen.findByRole('button', { name: /Foto de/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Mover' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mover de pasta' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/os arquivos mudam de pasta e de álbum/)).toBeInTheDocument();
-    expect(within(dialog).getByRole('option', { name: /Comidas/ })).toBeDisabled(); // só álbum: use Adicionar
-    await userEvent.click(within(dialog).getByRole('option', { name: /Peri/ }));
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Mover para Peri' }));
-    await waitFor(() => expect(calls.find((c) => c.path === 'photos/move').body).toEqual({ ids: [7], nodeId: 3 }));
+    expect(within(dialog).getByText(/Os álbuns em que a foto está continuam iguais/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('option', { name: /Galeria/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Mover para Galeria' }));
+    await waitFor(() => expect(calls.find((c) => c.path === 'photos/move').body).toEqual({ ids: [7], folderId: 21 }));
   });
 
-  it('adding allows photo-only albums', async () => {
+  it('adding to an album keeps the file where it is', async () => {
     const calls = mockApi({ 'GET photos': [photo({ id: 7 })], 'GET nodes/tree': tree, 'POST photos/add': { changed: 1 } });
     renderApp(<Photos />);
     await hold(await screen.findByRole('button', { name: /Foto de/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Adicionar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar a álbum' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/Nenhum arquivo muda de lugar/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/O arquivo continua na pasta dele/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('option', { name: /2026/ })).toBeDisabled(); // coleção
     await userEvent.click(within(dialog).getByRole('option', { name: /Comidas/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Adicionar a Comidas' }));
     await waitFor(() => expect(calls.find((c) => c.path === 'photos/add').body).toEqual({ ids: [7], nodeId: 4 }));
@@ -110,8 +111,8 @@ describe('Photos', () => {
   it('uploads photos from the phone one by one, skipping repeats', async () => {
     const calls = mockApi({
       'GET photos': [],
-      'GET nodes/tree': tree,
-      'POST nodes/2/photos': (() => { let n = 0; return () => ({ skipped: n++ === 1, photo: photo() }); })(),
+      'GET folders/tree': folderTree,
+      'POST photos/upload': (() => { let n = 0; return () => ({ skipped: n++ === 1, photo: photo() }); })(),
     });
     renderApp(<Photos />);
     await screen.findByText('Nenhuma foto ainda');
@@ -121,17 +122,19 @@ describe('Photos', () => {
     await userEvent.click(within(dialog).getByRole('option', { name: /Galeria/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
     expect(await within(dialog).findByText('Envio terminado')).toBeInTheDocument();
-    expect(within(dialog).getByText(/1 foto já estava no álbum/)).toBeInTheDocument();
-    expect(calls.filter((c) => c.path === 'nodes/2/photos')).toHaveLength(2);
+    expect(within(dialog).getByText(/1 foto já estava na pasta/)).toBeInTheDocument();
+    const sent = calls.filter((c) => c.path === 'photos/upload');
+    expect(sent).toHaveLength(2);
+    expect(sent[0].body.get('folderId')).toBe('21');
   });
 });
 
 describe('Albums', () => {
   const root = {
-    node: null, path: [],
+    node: null, path: [], loose: { photos: 5, covers: [13] },
     children: [
       node({ id: 1, name: '2026', collections: 1, albums: 3, covers: [10, 11] }),
-      node({ id: 4, name: 'Comidas', kind: 'virtual', photos: 233, covers: [12] }),
+      node({ id: 4, name: 'Comidas', kind: 'album', photos: 233, covers: [12] }),
     ],
   };
 
@@ -139,18 +142,19 @@ describe('Albums', () => {
     mockApi({ 'GET nodes': root });
     renderApp(<Albums />);
     expect(await screen.findByText('1 coleção · 3 álbuns')).toBeInTheDocument();
-    expect(screen.getByText('233 fotos · só álbum')).toBeInTheDocument();
+    expect(screen.getByText('233 fotos')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Comidas/ })).toHaveAttribute('href', '/albuns/4');
+    expect(screen.getByRole('link', { name: /Sem álbum/ })).toHaveAttribute('href', '/albuns/sem-album');
   });
 
-  it('creates a collection from the + menu, explaining the OneDrive folder', async () => {
+  it('creates a collection from the + menu, saying it lives only in the app', async () => {
     const calls = mockApi({ 'GET nodes': root, 'GET nodes/tree': tree, 'POST nodes': { id: 9, name: '2027', kind: 'collection' } });
     renderApp(<Albums />);
     await userEvent.click(await screen.findByRole('button', { name: 'Criar ou enviar' }));
     await userEvent.click(screen.getByRole('menuitem', { name: /Nova coleção/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Criar' });
     await userEvent.type(within(dialog).getByLabelText('Nome'), '2027');
-    expect(within(dialog).getByText(/Cria a pasta "2027". Coleção não vira álbum/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Coleção existe só aqui no app/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Criar' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'POST').body).toEqual({ name: '2027', kind: 'collection', parentId: null }));
     expect(await screen.findByText('Coleção "2027" criada')).toBeInTheDocument();
@@ -167,16 +171,15 @@ describe('Albums', () => {
     expect(screen.getByRole('link', { name: '2026' })).toHaveAttribute('href', '/albuns/1');
   });
 
-  it('photo-only album offers "Tirar daqui" and no upload', async () => {
+  it('an album offers "Tirar do álbum"', async () => {
     const calls = mockApi({
-      'GET nodes/4': { node: { id: 4, name: 'Comidas', kind: 'virtual', parentId: null }, path: [{ id: 4, name: 'Comidas' }], children: [] },
+      'GET nodes/4': { node: { id: 4, name: 'Comidas', kind: 'album', parentId: null }, path: [{ id: 4, name: 'Comidas' }], children: [] },
       'GET nodes/4/photos': [photo({ id: 5 })],
       'POST photos/remove': { changed: 1 },
     });
     renderApp(<Albums />, { path: '/albuns/4', route: '/albuns/:id' });
     await hold(await screen.findByRole('button', { name: /Foto de/ }));
-    expect(screen.queryByRole('button', { name: 'Criar ou enviar' })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Tirar daqui' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Tirar do álbum' }));
     await waitFor(() => expect(calls.find((c) => c.path === 'photos/remove').body).toEqual({ ids: [5], nodeId: 4 }));
   });
 
@@ -192,6 +195,27 @@ describe('Albums', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: /Apagar/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Apagar' }));
     expect(await screen.findByText(/ainda guarda fotos/)).toBeInTheDocument();
+  });
+});
+
+describe('Folders', () => {
+  it('lists the OneDrive folders like a file manager and creates one there', async () => {
+    const calls = mockApi({
+      'GET folders': { folder: null, path: [], fullPath: 'Fotos', folders: [{ id: 20, name: '2026', photos: 0, folders: 3 }], photos: [photo()] },
+      'GET folders/tree': folderTree,
+      'POST folders': { id: 22, name: 'Viagens' },
+    });
+    renderApp(<Folders />);
+    expect(await screen.findByRole('link', { name: /2026/ })).toHaveAttribute('href', '/pastas/20');
+    expect(screen.getByText('3 pastas')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Foto de/ })).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Criar ou enviar' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /Nova pasta/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Nova pasta' });
+    await userEvent.type(within(dialog).getByLabelText('Nome'), 'Viagens');
+    await userEvent.click(within(dialog).getByRole('option', { name: /2026/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Criar' }));
+    await waitFor(() => expect(calls.find((c) => c.path === 'folders' && c.method === 'POST').body).toEqual({ name: 'Viagens', parentId: 20 }));
   });
 });
 
@@ -264,8 +288,8 @@ describe('Menu and its screens', () => {
 describe('Viewer', () => {
   const detail = {
     ...photo({ id: 7 }), filename: 'IMG_7.jpg', size: 2400000, mime: 'image/jpeg', camera: 'samsung Galaxy S24',
-    deletedAt: null, home: { id: 2, name: 'Galeria', folder: 'Fotos/2026/Galeria' },
-    albums: [{ id: 2, name: 'Galeria', kind: 'album' }, { id: 4, name: 'Comidas', kind: 'virtual' }], path: [],
+    deletedAt: null, folder: { id: 21, path: 'Fotos/2026/Galeria' }, inOneDrive: true, cached: false,
+    albums: [{ id: 2, name: 'Peri' }, { id: 4, name: 'Comidas' }],
   };
   const renderViewer = () => renderApp(<Viewer />, { path: '/foto/7', route: '/foto/:id', state: { ids: [6, 7, 8] } });
 

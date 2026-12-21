@@ -1,5 +1,7 @@
 // Menu que abre no canto de cima (botão "+" ou "⋮"): itens com título e uma linha de explicação.
-// Usado por: pages/albums/Albums.jsx
+// Usado por:
+//   - pages/albums/Albums.jsx
+//   - pages/folders/Folders.jsx
 
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';

@@ -2,9 +2,11 @@
 // Usado por:
 //   - api/store.js
 //   - pages/albums/Albums.jsx
+//   - pages/folders/Folders.jsx
 //   - pages/onedrive/OneDrive.jsx
 //   - shared/auth/AuthContext.jsx
 //   - shared/hooks/usePhotoActions.js
+//   - shared/ui/modals/folders/FolderModal.jsx
 //   - shared/ui/modals/library/CreateNodeModal.jsx
 //   - shared/ui/modals/library/EditNodeModal.jsx
 //   - shared/ui/modals/photos/UploadPhotosModal.jsx

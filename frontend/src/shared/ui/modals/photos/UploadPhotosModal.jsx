@@ -1,4 +1,4 @@
-// Enviar fotos do celular para um álbum: escolhe o destino, envia uma por vez e pula as que já existem lá.
+// Enviar fotos do celular para uma pasta do OneDrive (e, se veio de um álbum, para ele também). Pula as repetidas.
 // Usado por: shared/hooks/usePickPhotos.jsx
 
 import { useEffect, useMemo, useState } from 'react';
@@ -11,10 +11,10 @@ import ModalBase from '../ModalBase';
 
 const PREVIEW_MAX = 15;
 
-/** files: File[] escolhidos na galeria; albumId: destino sugerido (álbum com pasta). */
-export default function UploadPhotosModal({ files, albumId = null, onClose }) {
+/** files: File[] da galeria; folderId: pasta sugerida (null = principal); album: { id, name } opcional. */
+export default function UploadPhotosModal({ files, folderId = null, album = null, onClose }) {
   const toast = useToast();
-  const [target, setTarget] = useState(albumId);
+  const [target, setTarget] = useState(folderId);
   const [status, setStatus] = useState(() => files.map(() => 'wait')); // wait | done | skipped | error
   const [sent, setSent] = useState(0); // bytes da foto atual já enviados
   const [running, setRunning] = useState(false);
@@ -30,18 +30,19 @@ export default function UploadPhotosModal({ files, albumId = null, onClose }) {
 
   async function start(e) {
     e.preventDefault();
-    if (!target) return;
     setRunning(true);
     const result = [...status];
     for (let i = 0; i < files.length; i += 1) {
       const file = files[i];
       const form = new FormData();
       form.append('file', file, file.name);
+      if (target) form.append('folderId', String(target));
+      if (album) form.append('albumId', String(album.id));
       // Hora local do arquivo (para foto sem data no EXIF), no mesmo "relógio da câmera" do backend.
       form.append('lastModified', String(file.lastModified - new Date(file.lastModified).getTimezoneOffset() * 60000));
       setSent(0);
       try {
-        const r = await api.upload(`nodes/${target}/photos`, form, (loaded) => setSent(loaded));
+        const r = await api.upload('photos/upload', form, (loaded) => setSent(loaded));
         result[i] = r.skipped ? 'skipped' : 'done';
       } catch (err) {
         result[i] = 'error';
@@ -60,7 +61,7 @@ export default function UploadPhotosModal({ files, albumId = null, onClose }) {
     <ModalBase title={`Enviar ${photosText(files.length)}`} onClose={running ? undefined : onClose} onSubmit={start}
       footer={finished
         ? <button type="button" className="btn primary block" onClick={onClose}>Pronto</button>
-        : <button type="submit" className="btn primary block" disabled={!target || running}>{running ? 'Enviando…' : 'Enviar'}</button>}>
+        : <button type="submit" className="btn primary block" disabled={running}>{running ? 'Enviando…' : 'Enviar'}</button>}>
       <div className="upload-thumbs" aria-hidden="true">
         {previews.map((url, i) => (
           <span key={url} className={status[i] === 'wait' ? '' : status[i]} style={{ backgroundImage: `url(${url})` }} />
@@ -74,16 +75,17 @@ export default function UploadPhotosModal({ files, albumId = null, onClose }) {
           <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
             <i style={{ width: `${pct}%` }} />
           </div>
-          {skipped > 0 && <p className="hint">{photosText(skipped)} já {skipped === 1 ? 'estava' : 'estavam'} no álbum (mesmo nome e tamanho) e {skipped === 1 ? 'foi pulada' : 'foram puladas'}.</p>}
+          {skipped > 0 && <p className="hint">{photosText(skipped)} já {skipped === 1 ? 'estava' : 'estavam'} na pasta (mesmo nome e tamanho) e {skipped === 1 ? 'foi pulada' : 'foram puladas'}.</p>}
           {failed > 0 && <p className="error">{photosText(failed)} não {failed === 1 ? 'foi enviada' : 'foram enviadas'}. Confira se são fotos (JPG, PNG, WEBP ou GIF).</p>}
           {running && <p className="hint">Deixe o app aberto até terminar.</p>}
         </>
       ) : (
         <>
-          <p className="label">Para qual álbum</p>
-          <TreePicker value={target} onChange={setTarget}
-            allow={(n) => (n.kind === 'album' ? true : n.kind === 'virtual' ? 'SÓ ÁLBUM' : 'COLEÇÃO')} />
-          <p className="hint">As fotos vão para a pasta desse álbum e para o álbum no OneDrive. Fotos que já estão lá são puladas.</p>
+          <p className="label">Para qual pasta</p>
+          <TreePicker source="folders/tree" value={target} onChange={setTarget} root="Pasta principal" />
+          <p className="hint">
+            Os arquivos vão para essa pasta no OneDrive{album ? ` e entram no álbum "${album.name}"` : ''}. Fotos que já estão lá são puladas.
+          </p>
         </>
       )}
     </ModalBase>

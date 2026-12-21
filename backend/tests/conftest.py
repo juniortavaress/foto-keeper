@@ -18,7 +18,7 @@ PASSWORD = "s3cret"
 TEST_DATABASE_URL = database_uri(os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/fotos_test"))
 MIGRATIONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "migrations")
-TABLES = "onedrive_account, pending_changes, album_photos, photos, nodes"
+TABLES = "onedrive_account, pending_changes, album_photos, photos, nodes, folders"
 
 
 def make_config(tmp_path, **extra) -> dict:
@@ -119,7 +119,17 @@ def make_node(client, name, kind, parent=None):
     return r.get_json()["id"]
 
 
-def upload(client, node_id, name="IMG_001.jpg", data=None):
+def make_folder(client, name, parent=None):
+    r = client.post("/api/folders", json={"name": name, "parentId": parent})
+    assert r.status_code == 201, r.get_json()
+    return r.get_json()["id"]
+
+
+def upload(client, folder_id=None, name="IMG_001.jpg", data=None, album_id=None):
     data = data if data is not None else jpeg_bytes()
-    return client.post(f"/api/nodes/{node_id}/photos", data={"file": (io.BytesIO(data), name)},
-                       content_type="multipart/form-data")
+    form = {"file": (io.BytesIO(data), name)}
+    if folder_id:
+        form["folderId"] = str(folder_id)
+    if album_id:
+        form["albumId"] = str(album_id)
+    return client.post("/api/photos/upload", data=form, content_type="multipart/form-data")

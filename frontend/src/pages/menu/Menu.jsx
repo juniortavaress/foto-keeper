@@ -1,4 +1,4 @@
-// Aba Menu: situação do OneDrive e atalhos (fora de álbum, OneDrive, lixeira, configurações).
+// Aba Menu: situação do OneDrive e atalhos (OneDrive, lixeira, configurações).
 // Usado por: app/App.jsx
 
 import { Link } from 'react-router-dom';
@@ -8,11 +8,9 @@ import { IconChevronRight } from '../../shared/components/icons';
 
 export default function Menu() {
   const { data: status } = useData('onedrive/status');
-  const { data: loose } = useData('photos?view=loose');
   const { data: trash } = useData('photos?view=trash');
 
   const items = [
-    { to: '/menu/fora-de-album', label: 'Fotos fora de álbum', meta: loose?.length },
     { to: '/menu/onedrive', label: 'OneDrive' },
     { to: '/menu/lixeira', label: 'Lixeira', meta: trash?.length },
     { to: '/menu/configuracoes', label: 'Configurações' },

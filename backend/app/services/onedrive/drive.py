@@ -2,7 +2,7 @@
 from flask import current_app
 
 from app.core.errors import ApiError
-from app.models import Node, Photo
+from app.models import Folder, Node, Photo
 from app.services.onedrive import account, graph
 
 SMALL_UPLOAD = 4 * 1024 * 1024  # acima disto o Graph pede envio em partes
@@ -18,38 +18,35 @@ def _root_id() -> str:
     return graph.get_json(_token(), f"/me/drive/root:/{path}?$select=id")["id"]
 
 
-def folder_id(node: Node | None) -> str:
-    """Pasta do OneDrive de um item com pasta (a raiz espelhada quando é None)."""
-    if node is None:
-        return _root_id()
-    if not node.onedrive_folder_id:
-        raise ApiError(f'"{node.name}" ainda não tem pasta no OneDrive. Importe de novo.', 409)
-    return node.onedrive_folder_id
+def folder_id(folder: Folder | None) -> str:
+    """Id no OneDrive de uma pasta (a pasta espelhada quando é None)."""
+    return folder.onedrive_id if folder is not None else _root_id()
 
 
-def create_folder(name: str, parent: Node | None) -> str:
+def create_folder(name: str, parent: Folder | None) -> str:
     """Cria a pasta e devolve o id dela no OneDrive."""
     item = graph.call(_token(), "POST", f"/me/drive/items/{folder_id(parent)}/children",
                       {"name": name, "folder": {}, "@microsoft.graph.conflictBehavior": "fail"})
     return item["id"]
 
 
-def rename_folder(node: Node, name: str) -> None:
-    graph.call(_token(), "PATCH", f"/me/drive/items/{folder_id(node)}", {"name": name})
+def rename_folder(folder: Folder, name: str) -> None:
+    graph.call(_token(), "PATCH", f"/me/drive/items/{folder.onedrive_id}", {"name": name})
 
 
-def move_folder(node: Node, parent: Node | None) -> None:
-    graph.call(_token(), "PATCH", f"/me/drive/items/{folder_id(node)}",
+def move_folder(folder: Folder, parent: Folder | None) -> None:
+    graph.call(_token(), "PATCH", f"/me/drive/items/{folder.onedrive_id}",
                {"parentReference": {"id": folder_id(parent)}})
 
 
-def delete_folder(node: Node) -> None:
-    graph.call(_token(), "DELETE", f"/me/drive/items/{folder_id(node)}")
+def delete_folder(folder: Folder) -> None:
+    """Vai para a lixeira do OneDrive."""
+    graph.call(_token(), "DELETE", f"/me/drive/items/{folder.onedrive_id}")
 
 
-def upload(node: Node, name: str, data: bytes, mime: str) -> dict:
-    """Envia o arquivo para a pasta do álbum. Nome repetido dá erro (não sobrescreve)."""
-    token, parent = _token(), folder_id(node)
+def upload(folder: Folder | None, name: str, data: bytes, mime: str) -> dict:
+    """Envia o arquivo para a pasta. Nome repetido dá erro (não sobrescreve)."""
+    token, parent = _token(), folder_id(folder)
     target = f"/me/drive/items/{parent}:/{graph.quote_path(name)}:"
     if len(data) <= SMALL_UPLOAD:
         return graph.call(token, "PUT", f"{target}/content?@microsoft.graph.conflictBehavior=fail",
@@ -69,7 +66,7 @@ def upload(node: Node, name: str, data: bytes, mime: str) -> dict:
     return item
 
 
-def move_file(photo: Photo, target: Node) -> None:
+def move_file(photo: Photo, target: Folder | None) -> None:
     graph.call(_token(), "PATCH", f"/me/drive/items/{photo.onedrive_item_id}",
                {"parentReference": {"id": folder_id(target)}, "@microsoft.graph.conflictBehavior": "fail"})
 

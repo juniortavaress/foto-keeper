@@ -2,7 +2,7 @@
 from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent / "app"
-DOMAINS = {"auth", "library", "photos", "onedrive"}
+DOMAINS = {"auth", "folders", "library", "photos", "onedrive"}
 ALLOWED = DOMAINS | {"core"}  # core/: infraestrutura (health, e-mail, cache...)
 
 

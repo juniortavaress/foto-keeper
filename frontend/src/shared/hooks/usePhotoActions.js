@@ -3,6 +3,7 @@
 //   - pages/trash/Trash.jsx
 //   - pages/viewer/Viewer.jsx
 //   - shared/components/photos/PhotoBrowser.jsx
+//   - shared/ui/modals/photos/AddToAlbumModal.jsx
 //   - shared/ui/modals/photos/MovePhotosModal.jsx
 
 import { useCallback, useMemo } from 'react';
@@ -32,7 +33,7 @@ export default function usePhotoActions() {
   return useMemo(() => ({
     favorite: (ids, value) => run('photos/favorite', { ids, value },
       (n) => (value ? `${photosText(n)} nas favoritas` : `${photosText(n)} fora das favoritas`)),
-    move: (ids, nodeId, name) => run('photos/move', { ids, nodeId }, (n) => `${said(n, 'movida', 'movidas')} para ${name}`),
+    move: (ids, folderId, name) => run('photos/move', { ids, folderId }, (n) => `${said(n, 'movida', 'movidas')} para ${name}`),
     add: (ids, nodeId, name) => run('photos/add', { ids, nodeId },
       (n) => (n ? `${said(n, 'adicionada', 'adicionadas')} a ${name}` : `Já estavam em ${name}`)),
     remove: (ids, nodeId, name) => run('photos/remove', { ids, nodeId }, (n) => `${photosText(n)} fora de ${name}`),

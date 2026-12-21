@@ -2,6 +2,7 @@
 // Usado por:
 //   - pages/albums/Albums.jsx
 //   - pages/favorites/Favorites.jsx
+//   - pages/folders/Folders.jsx
 //   - pages/loose-photos/LoosePhotos.jsx
 //   - pages/onedrive/OneDrive.jsx
 //   - pages/photos/Photos.jsx
