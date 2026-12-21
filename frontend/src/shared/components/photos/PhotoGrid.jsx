@@ -9,6 +9,7 @@ import usePinchColumns from '../../hooks/usePinchColumns';
 import { dayKey, dayLabel, groupBy, yearOf } from '../../utils/dates';
 import { durationText, photoUrl, photosText } from '../../utils/photos';
 import { IconCheck, IconHeart, IconPlay } from '../icons';
+import ScrollYearTag from './ScrollYearTag';
 
 const HOLD_MS = 450;
 const MOVE_TOLERANCE = 10; // px: mais que isso é rolagem, não "segurar"
@@ -91,8 +92,9 @@ export default function PhotoGrid({ photos, group = 'day', selection, onOpen }) 
   // Sempre por ano; no modo 'day' cada ano ainda se divide por dia (o dia já não repete o ano)
   return (
     <div ref={pinchRef} style={{ '--cols': cols }}>
+      <ScrollYearTag rootRef={pinchRef} />
       {groupBy(photos, yearOf, yearOf).map((y) => (
-        <section key={y.key} aria-label={y.label}>
+        <section key={y.key} aria-label={y.label} data-year={y.label}>
           {yearHead(y)}
           {group === 'year' ? grid(y.items) : groupBy(y.items, dayKey, (iso) => dayLabel(iso, new Date(iso))).map((d) => (
             <section key={d.key} aria-label={d.label}>

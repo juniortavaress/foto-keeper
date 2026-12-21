@@ -64,3 +64,6 @@
 .year-filter button { flex: none; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-2); font-family: var(--mono); font-size: 13px; }
 .year-filter button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #FFF); }
 @media (min-width: 900px) { .year-filter { flex-wrap: wrap; overflow: visible; } } /* no PC não tem como arrastar para o lado */
+/* Ano das fotos à vista, enquanto rola: pílula no topo, no meio */
+.scroll-year { position: fixed; z-index: 30; top: calc(env(safe-area-inset-top, 0px) + 72px); left: 50%; transform: translate(-50%, -8px); padding: 6px 14px; border-radius: 999px; background: var(--text); color: var(--bg); font-family: var(--mono); font-size: 14px; font-weight: 700; letter-spacing: 1px; box-shadow: 0 6px 20px var(--shadow); opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; }
+.scroll-year.on { opacity: 1; transform: translate(-50%, 0); }
