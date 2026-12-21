@@ -2,7 +2,8 @@
 // Usado por: pages/albums/Albums.jsx
 
 import { Link } from 'react-router-dom';
-import { IconImages } from '../../../shared/components/icons';
+import { IconCheck, IconImages } from '../../../shared/components/icons';
+import useHold from '../hooks/useHold';
 import useNodeDrop, { dragProps } from '../../../shared/hooks/useNodeDrop';
 import { photoUrl, photosText, plural } from '../../../shared/utils/photos';
 
@@ -18,14 +19,30 @@ function meta(node) {
 
 /**
  * node: cartão da API; to: link (padrão /albuns/:id); note: texto no lugar da contagem.
- * onDropNode(id): faz do cartão (coleção) um lugar para soltar outro cartão arrastado.
+ * onDropNode(ids): faz do cartão (coleção) um lugar para soltar cartões arrastados; dragIds(node): o que vai junto ao arrastar.
+ * selecting/selected/onHold/onToggle: seleção (segurar começa; no modo seleção, tocar marca).
  */
-export default function NodeCard({ node, to, note, onDropNode }) {
+export default function NodeCard({ node, to, note, onDropNode, selecting, selected, onHold, onToggle, dragIds }) {
   const drop = useNodeDrop(onDropNode, node.id);
+  const hold = useHold(() => onHold?.(node));
+  // No modo seleção, tocar marca/desmarca em vez de abrir
+  const click = (e) => {
+    // O clique que vem ao soltar depois de segurar não conta (senão desmarcaria na hora)
+    if (hold.wasHeld()) { e.preventDefault(); return; }
+    if (selecting) {
+      e.preventDefault();
+      onToggle?.(node);
+    }
+  };
+  const selectable = Boolean(onHold);
   const covers = node.covers || [];
   const mosaic = node.kind === 'collection' && covers.length > 1;
   return (
-    <Link to={to || `/albuns/${node.id}`} className={`card ${drop.over ? 'drop-over' : ''}`} {...dragProps(node.id)} {...drop.props}>
+    <Link to={to || `/albuns/${node.id}`} className={`card ${drop.over ? 'drop-over' : ''} ${selected ? 'on' : ''}`}
+      aria-pressed={selecting && selectable ? Boolean(selected) : undefined} onClick={click}
+      onContextMenu={selectable ? (e) => e.preventDefault() : undefined}
+      {...(node.id ? dragProps(() => (dragIds ? dragIds(node) : [node.id]), () => (node.covers || []).map((c) => photoUrl(c))) : {})} {...drop.props} {...(selectable ? hold.handlers : {})}>
+      {selecting && selectable && <span className="card-check">{selected && <IconCheck size={13} strokeWidth={3.5} aria-hidden="true" />}</span>}
       {covers.length === 0 ? (
         <span className="card-cover empty"><IconImages size={28} strokeWidth={1.4} aria-hidden="true" /></span>
       ) : (

@@ -3,6 +3,7 @@
 //   - shared/ui/modals/folders/FolderModal.jsx
 //   - shared/ui/modals/library/CreateNodeModal.jsx
 //   - shared/ui/modals/library/EditNodeModal.jsx
+//   - shared/ui/modals/library/MoveNodesModal.jsx
 //   - shared/ui/modals/photos/AddToAlbumModal.jsx
 //   - shared/ui/modals/photos/MovePhotosModal.jsx
 //   - shared/ui/modals/photos/UploadPhotosModal.jsx

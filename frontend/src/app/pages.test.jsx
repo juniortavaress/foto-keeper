@@ -143,7 +143,7 @@ describe('Photos', () => {
     fireEvent.change(screen.getByTestId('pick-folder'), { target: { files: [file, notPhoto] } });
     const dialog = await screen.findByRole('dialog', { name: 'Enviar a pasta "Viagem"' });
     await userEvent.click(within(dialog).getByRole('button', { name: /Nova pasta/ }));
-    await userEvent.type(within(dialog).getByLabelText('Nome da pasta nova'), 'Novas{Enter}');
+    await userEvent.type(within(dialog).getByLabelText('Nome da nova pasta'), 'Novas{Enter}');
     await waitFor(() => expect(calls.find((c) => c.path === 'folders' && c.method === 'POST').body).toEqual({ name: 'Novas', parentId: null }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
     expect(await within(dialog).findByText('Envio terminado')).toBeInTheDocument();
@@ -178,7 +178,7 @@ describe('Albums', () => {
     const album = (await screen.findByText('Comidas')).closest('a');
     const collection = screen.getByText('2026').closest('a');
     const data = {};
-    const dataTransfer = { types: ['application/x-node-id'], setData: (k, v) => { data[k] = v; }, getData: (k) => data[k] };
+    const dataTransfer = { types: ['application/x-node-ids'], setData: (k, v) => { data[k] = v; }, getData: (k) => data[k] };
     fireEvent.dragStart(album, { dataTransfer });
     fireEvent.dragOver(collection, { dataTransfer });
     fireEvent.drop(collection, { dataTransfer });
@@ -193,11 +193,63 @@ describe('Albums', () => {
     const album = (await screen.findByText('Praia')).closest('a');
     const trail = screen.getByRole('link', { name: 'Álbuns' });
     const data = {};
-    const dataTransfer = { types: ['application/x-node-id'], setData: (k, v) => { data[k] = v; }, getData: (k) => data[k] };
+    const dataTransfer = { types: ['application/x-node-ids'], setData: (k, v) => { data[k] = v; }, getData: (k) => data[k] };
     fireEvent.dragStart(album, { dataTransfer });
     fireEvent.dragOver(trail, { dataTransfer });
     fireEvent.drop(trail, { dataTransfer });
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH').body).toEqual({ parentId: null }));
+  });
+
+  it('selects albums by holding and moves or deletes them', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const calls = mockApi({ 'GET nodes': root, 'GET nodes/tree': tree, 'DELETE nodes/4': null });
+    renderApp(<Albums />);
+    const album = (await screen.findByText('Comidas')).closest('a');
+    fireEvent.mouseDown(album, { clientX: 5, clientY: 5 });
+    act(() => { vi.advanceTimersByTime(500); });
+    fireEvent.mouseUp(album);
+    fireEvent.click(album); // o clique de soltar não pode desmarcar
+    vi.useRealTimers();
+    expect(await screen.findByText('1 selecionado')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar' }));
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Apagar' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === 'nodes/4')).toBe(true));
+    expect(await screen.findByText('1 item apagado')).toBeInTheDocument();
+  });
+
+  it('moves selected albums into a collection created in the move modal, and Esc leaves the selection', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const calls = mockApi({ 'GET nodes': root, 'GET nodes/tree': tree, 'POST nodes': { id: 30, name: 'Viagens', kind: 'collection' }, 'PATCH nodes/4': { id: 4 } });
+    renderApp(<Albums />);
+    const album = (await screen.findByText('Comidas')).closest('a');
+    fireEvent.mouseDown(album, { clientX: 5, clientY: 5 });
+    act(() => { vi.advanceTimersByTime(500); });
+    fireEvent.mouseUp(album);
+    vi.useRealTimers();
+    await userEvent.click(await screen.findByRole('button', { name: 'Mover' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mover "Comidas"' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /Nova coleção/ }));
+    await userEvent.type(within(dialog).getByLabelText('Nome da nova coleção'), 'Viagens{Enter}');
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST').body).toEqual({ name: 'Viagens', kind: 'collection', parentId: null }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Mover' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH').body).toEqual({ parentId: 30 }));
+    fireEvent.mouseDown(screen.getByText('Comidas').closest('a'), { clientX: 5, clientY: 5 });
+    expect(screen.queryByText('1 selecionado')).not.toBeInTheDocument();
+  });
+
+  it('leaves the selection with Esc', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    mockApi({ 'GET nodes': root });
+    renderApp(<Albums />);
+    const album = (await screen.findByText('Comidas')).closest('a');
+    fireEvent.mouseDown(album, { clientX: 5, clientY: 5 });
+    act(() => { vi.advanceTimersByTime(500); });
+    fireEvent.mouseUp(album);
+    vi.useRealTimers();
+    expect(await screen.findByText('1 selecionado')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByText('1 selecionado')).not.toBeInTheDocument());
   });
 
   it('creates a collection from the + menu, saying it lives only in the app', async () => {

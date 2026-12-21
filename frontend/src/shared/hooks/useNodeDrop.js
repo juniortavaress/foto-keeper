@@ -7,41 +7,46 @@
 
 import { useState } from 'react';
 
-const DRAG_TYPE = 'application/x-node-id';
+const DRAG_TYPE = 'application/x-node-ids';
 const PHOTOS_TYPE = 'application/x-photo-ids';
 
-/** Props para arrastar fotos: ids leva todas; a imagem que segue o mouse é uma pilha com a quantidade. */
-export function photoDragProps(getIds, getUrls) {
+// Imagem que segue o mouse: pilha de até 3 capas com a quantidade
+function setGhost(e, urls, count) {
+  const ghost = document.createElement('div');
+  ghost.className = 'drag-stack';
+  urls.slice(0, 3).forEach((url) => {
+    const img = document.createElement('img');
+    img.src = url;
+    ghost.appendChild(img);
+  });
+  const badge = document.createElement('b');
+  badge.textContent = String(count);
+  ghost.appendChild(badge);
+  document.body.appendChild(ghost);
+  e.dataTransfer.setDragImage?.(ghost, 40, 40);
+  setTimeout(() => ghost.remove(), 0); // o navegador já tirou a "foto" do elemento
+}
+
+function dragOf(type, getIds, getUrls) {
   return {
     draggable: true,
     onDragStart: (e) => {
       const ids = getIds();
-      e.dataTransfer.setData(PHOTOS_TYPE, JSON.stringify(ids));
+      e.dataTransfer.setData(type, JSON.stringify(ids));
       e.dataTransfer.effectAllowed = 'move';
-      const ghost = document.createElement('div');
-      ghost.className = 'drag-stack';
-      getUrls().slice(0, 3).forEach((url) => {
-        const img = document.createElement('img');
-        img.src = url;
-        ghost.appendChild(img);
-      });
-      const badge = document.createElement('b');
-      badge.textContent = String(ids.length);
-      ghost.appendChild(badge);
-      document.body.appendChild(ghost);
-      e.dataTransfer.setDragImage?.(ghost, 40, 40);
-      setTimeout(() => ghost.remove(), 0); // o navegador já tirou a "foto" do elemento
+      const urls = getUrls ? getUrls().filter(Boolean) : [];
+      if (urls.length || ids.length > 1) setGhost(e, urls, ids.length);
     },
   };
 }
 
-/** Props para o elemento arrastado (vazio se não tiver id). */
-export function dragProps(id) {
-  if (!id) return {};
-  return { draggable: true, onDragStart: (e) => e.dataTransfer.setData(DRAG_TYPE, String(id)) };
-}
+/** Arrastar fotos: getIds() devolve todas que vão juntas; getUrls() as miniaturas da pilha. */
+export const photoDragProps = (getIds, getUrls) => dragOf(PHOTOS_TYPE, getIds, getUrls);
 
-/** Faz do elemento um alvo: { over, props }. onPhotos(ids) recebe fotos soltas. Sem nenhum, props vazias. */
+/** Arrastar coleções, álbuns ou pastas: getIds() devolve os ids (as selecionadas vão juntas). */
+export const dragProps = (getIds, getUrls) => dragOf(DRAG_TYPE, getIds, getUrls);
+
+/** Faz do elemento um alvo: { over, props }. onDrop(ids) recebe cartões soltos (sem o próprio alvo); onPhotos(ids) fotos. */
 export default function useNodeDrop(onDrop, selfId, onPhotos) {
   const [over, setOver] = useState(false);
   if (!onDrop && !onPhotos) return { over: false, props: {} };
@@ -61,8 +66,8 @@ export default function useNodeDrop(onDrop, selfId, onPhotos) {
         e.preventDefault();
         const photos = onPhotos && e.dataTransfer.getData(PHOTOS_TYPE);
         if (photos) { onPhotos(JSON.parse(photos)); return; }
-        const id = Number(e.dataTransfer.getData(DRAG_TYPE));
-        if (id && id !== selfId) onDrop(id);
+        const ids = JSON.parse(e.dataTransfer.getData(DRAG_TYPE) || '[]').filter((id) => id !== selfId);
+        if (ids.length) onDrop(ids);
       },
     },
   };

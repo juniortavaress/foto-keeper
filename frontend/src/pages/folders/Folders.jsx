@@ -33,10 +33,10 @@ function meta(f) {
 
 // Linha de pasta: arrastável, e soltar outra pasta nela move a outra para dentro
 function FolderRow({ folder, onMove, onPhotos }) {
-  const drop = useNodeDrop((id) => onMove(id, folder.id, folder.name), folder.id, (ids) => onPhotos(ids, folder.id, folder.name));
+  const drop = useNodeDrop((ids) => onMove(ids, folder.id, folder.name), folder.id, (ids) => onPhotos(ids, folder.id, folder.name));
   return (
     <li>
-      <Link to={`/pastas/${folder.id}`} className={drop.over ? 'drop-over' : ''} {...dragProps(folder.id)} {...drop.props}>
+      <Link to={`/pastas/${folder.id}`} className={drop.over ? 'drop-over' : ''} {...dragProps(() => [folder.id])} {...drop.props}>
         <IconFolder size={22} strokeWidth={1.6} className="folder-icon" aria-hidden="true" />
         <span className="grow">{folder.name}<small>{meta(folder)}</small></span>
         <IconChevronRight size={18} className="muted" aria-hidden="true" />
@@ -127,10 +127,10 @@ export default function Folders() {
     </>
   );
   // Arrastar uma pasta para outra (ou para a trilha) muda ela de lugar no OneDrive
-  async function moveFolder(movingId, parentId, parentName) {
-    const moving = data.folders.find((f) => f.id === movingId);
+  async function moveFolder(ids, parentId, parentName) {
+    const moving = data.folders.find((f) => f.id === ids[0]);
     try {
-      await api.patch(`folders/${movingId}`, { parentId });
+      for (const movingId of ids) await api.patch(`folders/${movingId}`, { parentId });
       await refresh(() => true);
       toast(`Pasta "${moving?.name ?? ''}" agora está em "${parentName}"`);
     } catch (err) {

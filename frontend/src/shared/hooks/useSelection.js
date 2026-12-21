@@ -1,5 +1,6 @@
 // Fotos selecionadas (modo seleção começa ao segurar uma foto e termina quando não sobra nenhuma).
 // Usado por:
+//   - pages/albums/Albums.jsx
 //   - pages/trash/Trash.jsx
 //   - shared/components/photos/PhotoBrowser.jsx
 

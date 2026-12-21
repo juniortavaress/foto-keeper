@@ -47,3 +47,11 @@
 .drag-stack img:nth-child(2) { transform: translate(6px, 6px) rotate(4deg); }
 .drag-stack img:nth-child(3) { transform: translate(12px, 10px) rotate(-3deg); }
 .drag-stack b { position: absolute; right: 0; top: -6px; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 14px; line-height: 26px; text-align: center; }
+/* Cartão selecionado (álbuns e coleções): mesmo visual da foto selecionada */
+.card { position: relative; }
+.card-check { position: absolute; left: 8px; top: 8px; z-index: 1; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #FFF; display: grid; place-items: center; background: rgba(0, 0, 0, 0.25); color: var(--on-accent); }
+.card.on .card-check { background: var(--accent); border-color: var(--accent); }
+.card.on .card-cover { transform: scale(0.94); transition: transform 0.12s ease; }
+/* Sem a moldura quadrada do navegador ao tocar no cartão; no teclado, o foco aparece na capa */
+.card:focus { outline: none; }
+.card:focus-visible .card-cover { box-shadow: 0 0 0 2px var(--accent); }

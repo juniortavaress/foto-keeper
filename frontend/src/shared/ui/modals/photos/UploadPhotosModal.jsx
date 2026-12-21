@@ -4,9 +4,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../../../api/client';
 import { refresh } from '../../../../api/store';
+import PickerHead from '../../../components/library/PickerHead';
 import TreePicker from '../../../components/library/TreePicker';
 import { useToast } from '../../toast/ToastProvider';
-import { IconCheck, IconClose, IconFolderPlus } from '../../../components/icons';
 import { photosText } from '../../../utils/photos';
 import ModalBase from '../ModalBase';
 
@@ -24,8 +24,6 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
   const [phase, setPhase] = useState('send'); // send: indo para o app | cloud: o app subindo para o OneDrive
   const [cloud, setCloud] = useState(0); // % da subida para o OneDrive (o backend conta)
   const uploadId = useRef(null);
-  const [newName, setNewName] = useState(null); // nome da pasta nova (null = campo fechado)
-  const [creating, setCreating] = useState(false);
   const folderName = files[0]?.webkitRelativePath ? files[0].webkitRelativePath.split('/')[0] : null;
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -50,21 +48,18 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
   }, [running, phase, done]);
   const pct = files.length ? ((done + filePart) / files.length) * 100 : 0;
 
-  async function createFolder() {
-    const name = (newName || '').trim();
-    if (!name) return;
-    setCreating(true);
+  // Pasta nova dentro da escolhida; já fica escolhida
+  async function createFolder(name) {
     try {
       const folder = await api.post('folders', { name, parentId: target });
       await refresh((key) => key.startsWith('folders'));
       setTarget(folder.id);
-      setNewName(null);
     } catch (err) {
       toast(err.message);
-    } finally {
-      setCreating(false);
+      throw err;
     }
   }
+
 
   async function start(e) {
     e.preventDefault();
@@ -133,27 +128,7 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
         </>
       ) : (
         <>
-          <div className="picker-head">
-            <p className="label">Para qual pasta</p>
-            {newName === null && (
-              <button type="button" className="link-btn" onClick={() => setNewName('')}>
-                <IconFolderPlus size={16} aria-hidden="true" /> Nova pasta
-              </button>
-            )}
-          </div>
-          {newName !== null && (
-            <div className="new-folder-row">
-              <IconFolderPlus size={20} aria-hidden="true" />
-              <input autoFocus placeholder="Nome da pasta nova" aria-label="Nome da pasta nova" value={newName} maxLength={255}
-                onChange={(e) => setNewName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') { e.preventDefault(); createFolder(); }
-                  if (e.key === 'Escape') { e.stopPropagation(); setNewName(null); }
-                }} />
-              <button type="button" className="icon-btn" onClick={createFolder} disabled={creating || !newName.trim()} aria-label="Criar pasta" title="Criar pasta"><IconCheck size={18} aria-hidden="true" /></button>
-              <button type="button" className="icon-btn" onClick={() => setNewName(null)} aria-label="Cancelar" title="Cancelar"><IconClose size={18} aria-hidden="true" /></button>
-            </div>
-          )}
+          <PickerHead title="Para qual pasta" action="Nova pasta" onCreate={createFolder} />
           <TreePicker source="folders/tree" value={target} onChange={setTarget} root="Pasta principal" />
           <p className="hint">
             {folderName ? `A pasta "${folderName}" e as subpastas dela são criadas dentro dessa` : 'Os arquivos vão para essa pasta'} no OneDrive{album ? ` e entram no álbum "${album.name}"` : ''}. Fotos que já estão lá são puladas.
