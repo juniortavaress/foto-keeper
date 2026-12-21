@@ -46,7 +46,7 @@ export default function PhotoBrowser({ layout, photos, group = 'day', album, top
   async function trash() {
     const ok = await confirm({
       title: `Apagar ${photosText(ids.length)}?`,
-      message: 'Vão para a lixeira (aqui e no OneDrive). Dá para recuperar pelo Menu › Lixeira.',
+      message: 'Vão para a lixeira. Dá para recuperar pelo Menu › Lixeira.',
       confirmLabel: 'Mandar para a lixeira',
     });
     if (ok) await actions.trash(ids).then(selection.clear, () => {});
