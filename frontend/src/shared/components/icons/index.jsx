@@ -19,6 +19,7 @@ export {
   HardDriveDownload as IconCached,
   Download as IconDownload,
   Folder as IconFolder,
+  FolderPlus as IconFolderPlus,
   FolderInput as IconMove,
   Heart as IconHeart,
   Images as IconImages,
@@ -34,4 +35,5 @@ export {
   Settings as IconSettings,
   Share2 as IconShare,
   Trash2 as IconTrash,
+  Upload as IconUpload,
 } from 'lucide-react';

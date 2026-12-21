@@ -1,5 +1,5 @@
 // Aba Pastas: os arquivos do OneDrive exatamente como estão lá (como o app de arquivos do celular).
-// O + cria pasta (na raiz) ou envia fotos (dentro de uma pasta); o ⋮ renomeia, muda de lugar ou apaga a pasta.
+// O + cria pasta ou envia fotos para a pasta aberta; o ⋮ renomeia, muda de lugar ou apaga a pasta.
 // Usado por: app/App.jsx
 
 import { useState } from 'react';
@@ -8,7 +8,7 @@ import { api } from '../../api/client';
 import { refresh, useData } from '../../api/store';
 import EmptyState from '../../shared/components/feedback/EmptyState';
 import Loading from '../../shared/components/feedback/Loading';
-import { IconChevronRight, IconEdit, IconFolder, IconMore, IconPlus, IconTrash } from '../../shared/components/icons';
+import { IconChevronRight, IconEdit, IconFolder, IconFolderPlus, IconMore, IconPlus, IconTrash, IconUpload } from '../../shared/components/icons';
 import Layout from '../../shared/components/layout/Layout';
 import PhotoBrowser from '../../shared/components/photos/PhotoBrowser';
 import { useConfirm } from '../../shared/confirm/ConfirmContext';
@@ -53,7 +53,7 @@ export default function Folders() {
   const { data, error } = useData(id ? `folders/${id}` : 'folders');
   const folder = data?.folder;
   const upload = usePickPhotos({ folderId: folder?.id ?? null });
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState(null); // 'add' | 'more'
   const [modal, setModal] = useState(null); // 'create' | 'edit'
 
   async function remove() {
@@ -69,14 +69,18 @@ export default function Folders() {
     }
   }
 
+  const addItems = [
+    { label: 'Nova pasta', icon: IconFolderPlus, onClick: () => setModal('create') },
+    { label: 'Enviar fotos', icon: IconUpload, onClick: upload.pick },
+  ];
   const moreItems = [
     { label: 'Renomear ou mover', icon: IconEdit, onClick: () => setModal('edit') },
     { label: 'Apagar pasta', icon: IconTrash, danger: true, onClick: remove },
   ];
   const actions = (
     <>
-      <button type="button" className="icon-btn" onClick={folder ? upload.pick : () => setModal('create')} aria-label={folder ? 'Enviar fotos' : 'Nova pasta'} title={folder ? 'Enviar fotos' : 'Nova pasta'}><IconPlus {...ICON} /></button>
-      {folder && <button type="button" className="icon-btn" onClick={() => setMenu(true)} aria-label="Mais opções" title="Mais opções"><IconMore {...ICON} /></button>}
+      <button type="button" className="icon-btn" onClick={() => setMenu('add')} aria-label="Criar ou enviar" title="Criar ou enviar"><IconPlus {...ICON} /></button>
+      {folder && <button type="button" className="icon-btn" onClick={() => setMenu('more')} aria-label="Mais opções" title="Mais opções"><IconMore {...ICON} /></button>}
     </>
   );
   const crumbs = data ? [{ to: '/pastas', label: 'Pastas' }, ...data.path.slice(0, -1).map((p) => ({ to: `/pastas/${p.id}`, label: p.name }))] : [];
@@ -84,7 +88,7 @@ export default function Folders() {
 
   const extras = (
     <>
-      {menu && <PopoverMenu label="Opções da pasta" items={moreItems} onClose={() => setMenu(false)} />}
+      {menu && <PopoverMenu label={menu === 'add' ? 'Criar ou enviar' : 'Opções da pasta'} items={menu === 'add' ? addItems : moreItems} onClose={() => setMenu(null)} />}
       {modal === 'create' && <FolderModal parentId={folder?.id ?? null} onClose={() => setModal(null)} />}
       {modal === 'edit' && <FolderModal folder={folder} onClose={() => setModal(null)} />}
       {upload.element}

@@ -222,7 +222,8 @@ describe('Folders', () => {
     expect(await screen.findByRole('link', { name: /2026/ })).toHaveAttribute('href', '/pastas/20');
     expect(screen.getByText('3 pastas')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /Foto de/ })).toHaveLength(1);
-    await userEvent.click(screen.getByRole('button', { name: 'Nova pasta' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Criar ou enviar' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /Nova pasta/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Nova pasta' });
     await userEvent.type(within(dialog).getByLabelText('Nome'), 'Viagens');
     await userEvent.click(within(dialog).getByRole('option', { name: /2026/ }));
