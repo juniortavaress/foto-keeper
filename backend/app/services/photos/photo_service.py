@@ -237,6 +237,7 @@ def trash(ids) -> dict:
     for p in photos:
         drive.trash_file(p)
         p.deleted_at = stamp
+        p.trash_path = folders.names_of(p.folder)
         db.session.commit()
     if photos:
         record("trash", f"{_plural(len(photos))} na lixeira do OneDrive", photo_ids=[p.id for p in photos])
@@ -247,8 +248,11 @@ def trash(ids) -> dict:
 def restore(ids) -> dict:
     photos = [p for p in _photos(ids) if p.deleted_at is not None]
     for p in photos:
+        if p.trash_path is not None:
+            p.folder = folders.ensure_path(p.trash_path)
         drive.restore_file(p)
         p.deleted_at = None
+        p.trash_path = None
         db.session.commit()
     if photos:
         record("restore", f"{_plural(len(photos))} de volta da lixeira", photo_ids=[p.id for p in photos])

@@ -37,3 +37,15 @@ def test_rename_move_and_delete_change_onedrive(client, onedrive):
 def test_folders_need_onedrive(anon_client):
     r = anon_client.post("/api/folders", json={"name": "2026"})
     assert r.status_code == 409 and "Conecte" in r.get_json()["error"]
+
+
+def test_deleted_folder_is_recreated_when_photo_is_restored(client, onedrive):
+    year = make_folder(client, "2026")
+    trip = make_folder(client, "Viagem", year)
+    photo = upload(client, trip).get_json()["photo"]
+    client.post("/api/photos/trash", json={"ids": [photo["id"]]})
+    assert client.delete(f"/api/folders/{trip}").status_code == 204
+    client.post("/api/photos/restore", json={"ids": [photo["id"]]})
+    assert client.get(f"/api/photos/{photo['id']}").get_json()["folder"]["path"] == "Fotos/2026/Viagem"
+    item = next(i for i in onedrive.items.values() if i.get("size") and not i.get("folder"))
+    assert onedrive.path(item["parent"]) == "Fotos/2026/Viagem"

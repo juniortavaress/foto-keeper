@@ -19,6 +19,7 @@ class Photo(db.Model):
     # Pasta do OneDrive onde o arquivo mora. Vazio = direto na pasta espelhada (raiz).
     folder_id = db.Column(db.Integer, db.ForeignKey("folders.id", ondelete="RESTRICT"), index=True)
     deleted_at = db.Column(db.DateTime(timezone=True), index=True)  # na lixeira desde
+    trash_path = db.Column(db.String(500))  # pasta de onde saiu ("2026/Viagem"), recriada ao restaurar
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)
     onedrive_item_id = db.Column(db.String(64), nullable=False, unique=True)
 

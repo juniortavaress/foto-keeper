@@ -26,7 +26,7 @@
 .info-sheet::before { content: ''; display: block; width: 36px; height: 4px; border-radius: 2px; background: var(--line-strong); margin: 0 auto 14px; }
 .info-sheet h2 { margin: 0 0 4px; font-size: 22px; }
 .info-sheet dl { margin: 24px 0 0; display: grid; gap: 22px; }
-.info-sheet dt { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.info-sheet dt { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
 .info-sheet .where { display: flex; flex-wrap: wrap; gap: 8px; }
 .info-sheet .where span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 14px; }
 .info-sheet .where svg { color: var(--accent); }

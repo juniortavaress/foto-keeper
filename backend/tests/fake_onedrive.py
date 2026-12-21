@@ -136,6 +136,8 @@ class FakeOneDrive:
             return (200, self.thumb) if self.alive(m.group(1)) else (404, b"")
         if m := re.fullmatch(r"/me/drive/items/(\w+)/restore", path):
             self.items[m.group(1)].pop("deleted", None)
+            if parent := (body or {}).get("parentReference", {}).get("id"):
+                self.items[m.group(1)]["parent"] = parent
             return self._ok(self._view(self.items[m.group(1)]))
         if m := re.fullmatch(r"/me/drive/items/(\w+)", path):
             item_id = m.group(1)

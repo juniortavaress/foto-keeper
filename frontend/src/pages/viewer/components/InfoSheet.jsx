@@ -12,7 +12,7 @@ const fileSize = (bytes) => (bytes < 1024 * 1024
 
 export default function InfoSheet({ photo, onClose }) {
   return (
-    <section className="info-sheet" aria-label="Informações da foto" onClick={(e) => e.stopPropagation()}>
+    <section className="info-sheet" data-tooltip-bounds aria-label="Informações da foto" onClick={(e) => e.stopPropagation()}>
       <button type="button" className="icon-btn info-close" onClick={onClose} aria-label="Fechar" title="Fechar"><IconClose size={20} aria-hidden="true" /></button>
       <h2>{longDate(photo.takenAt)}</h2>
       <span className="mono muted">{timeOf(photo.takenAt)}</span>

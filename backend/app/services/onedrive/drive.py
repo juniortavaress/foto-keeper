@@ -77,7 +77,9 @@ def trash_file(photo: Photo) -> None:
 
 
 def restore_file(photo: Photo) -> None:
-    graph.call(_token(), "POST", f"/me/drive/items/{photo.onedrive_item_id}/restore", {})
+    # Volta para a pasta que o app conhece (a original pode ter sido apagada)
+    graph.call(_token(), "POST", f"/me/drive/items/{photo.onedrive_item_id}/restore",
+               {"parentReference": {"id": folder_id(photo.folder)}})
 
 
 def add_to_album(node: Node, photos: list[Photo]) -> None:

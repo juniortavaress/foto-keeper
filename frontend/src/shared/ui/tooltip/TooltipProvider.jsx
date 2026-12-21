@@ -42,7 +42,7 @@ export default function TooltipProvider() {
       if (!text) return;
       hide();
       current.current = el;
-      timer.current = setTimeout(() => setTip({ text, rect: el.getBoundingClientRect() }), SHOW_DELAY_MS);
+      timer.current = setTimeout(() => setTip({ text, rect: el.getBoundingClientRect(), bounds: el.closest('[data-tooltip-bounds]')?.getBoundingClientRect() }), SHOW_DELAY_MS);
     }
     function leave(e) {
       if (current.current && !(e.relatedTarget instanceof Node && current.current.contains(e.relatedTarget))) hide();
@@ -62,10 +62,15 @@ export default function TooltipProvider() {
   }, []);
 
   if (!tip) return null;
-  const { rect, text } = tip;
+  const { rect, text, bounds } = tip;
   const above = rect.top > 48;
+  // Dentro de um painel marcado com data-tooltip-bounds, a bolha não passa da borda dele
+  const minX = (bounds?.left ?? 0) + 12;
+  const maxX = (bounds?.right ?? window.innerWidth) - 12;
+  const half = Math.min(130, (maxX - minX) / 2);
   const style = {
-    left: Math.min(Math.max(rect.left + rect.width / 2, 12), window.innerWidth - 12),
+    left: Math.min(Math.max(rect.left + rect.width / 2, minX + half), maxX - half),
+    maxWidth: half * 2,
     ...(above ? { bottom: window.innerHeight - rect.top + GAP } : { top: rect.bottom + GAP }),
   };
   return createPortal(<div className="tooltip-bubble" role="tooltip" style={style}>{text}</div>, document.body);

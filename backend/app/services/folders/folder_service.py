@@ -127,6 +127,25 @@ def _summary(f: Folder) -> dict:
     return {"id": f.id, "name": f.name, "parentId": f.parent_id, "path": path_of(f)}
 
 
+def names_of(folder: Folder | None) -> str:
+    """Caminho abaixo da pasta espelhada ("2026/Viagem"; vazio = raiz)."""
+    return "/".join(f.name for f in chain(folder))
+
+
+def ensure_path(names: str | None) -> Folder | None:
+    """Acha a pasta pelo caminho, recriando no OneDrive o que tiver sido apagado."""
+    folder = None
+    for name in filter(None, (names or "").split("/")):
+        found = Folder.query.filter(func.lower(Folder.name) == name.lower(),
+                                    Folder.parent_id == folder.id if folder else Folder.parent_id.is_(None)).first()
+        if found is None:
+            found = Folder(name=name, parent=folder, onedrive_id=drive.create_folder(name, folder))
+            db.session.add(found)
+            record("create_folder", f'Pasta "{path_of(found)}" recriada para restaurar foto')
+        folder = found
+    return folder
+
+
 def create(body: dict) -> dict:
     name = clean_name(body.get("name"))
     parent = get(body.get("parentId"))
@@ -170,10 +189,9 @@ def delete(folder_id: int) -> None:
         raise ApiError("A pasta principal não pode ser apagada.", 422)
     if folder.children or Photo.query.filter(Photo.folder_id == folder.id, Photo.deleted_at.is_(None)).first():
         raise ApiError("Esvazie a pasta antes de apagar.", 409)
-    # Foto na lixeira ainda depende da pasta para poder ser restaurada
-    trashed = Photo.query.filter(Photo.folder_id == folder.id, Photo.deleted_at.isnot(None)).count()
-    if trashed:
-        raise ApiError(f"A pasta tem {trashed} foto(s) na lixeira. Restaure ou esvazie a lixeira (Menu > Lixeira) antes de apagar.", 409)
+    # Fotos dela na lixeira sobem de pasta; o trash_path guarda o caminho para recriar ao restaurar
+    Photo.query.filter(Photo.folder_id == folder.id, Photo.trash_path.is_(None)).update({"trash_path": names_of(folder)})
+    Photo.query.filter(Photo.folder_id == folder.id).update({"folder_id": folder.parent_id})
     drive.delete_folder(folder)
     record("delete_folder", f'Pasta vazia "{path_of(folder)}" apagada')
     db.session.delete(folder)
