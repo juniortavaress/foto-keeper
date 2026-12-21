@@ -12,6 +12,7 @@ export {
   ChevronLeft as IconChevronLeft,
   ChevronRight as IconChevronRight,
   ChevronDown as IconChevronDown,
+  CalendarDays as IconCalendar,
   X as IconClose,
   CloudUpload as IconCloud,
   CloudCheck as IconCloudCheck,

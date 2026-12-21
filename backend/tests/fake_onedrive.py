@@ -118,6 +118,9 @@ class FakeOneDrive:
             if int(headers["Content-Range"].rsplit("/", 1)[1]) > len(got):
                 return 202, b"{}"
             return 201, json.dumps(self._view(self._new_file(unquote(name), parent, got))).encode()
+        if url.startswith("https://download.example/"):
+            item = self.items[url.rsplit("/", 1)[1]]
+            return 200, item.get("data") or _thumb()
         path, _, query = url.replace(graph.API, "").partition("?")
         return self.route(method, unquote(path), query, body, data, headers or {})
 
@@ -149,6 +152,10 @@ class FakeOneDrive:
             self.delta_calls += 1
             return self._ok({"value": [self._delta_view(i) for i in self.items.values() if self._inside(i, m.group(1))],
                              "@odata.deltaLink": f"{graph.API}/me/drive/items/{m.group(1)}/delta?token={self.delta_calls}"})
+        if method == "PUT" and (m := re.fullmatch(r"/me/drive/items/(\w+)/content", path)):
+            item = self.items[m.group(1)]
+            item["data"], item["size"] = data, len(data)
+            return self._ok(self._view(item))
         if m := re.fullmatch(r"/me/drive/items/(\w+):/(.+):/content", path):
             parent, name = m.groups()
             if self._conflict(parent, name):

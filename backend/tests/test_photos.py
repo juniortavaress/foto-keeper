@@ -148,3 +148,16 @@ def test_trash_shows_days_left_until_onedrive_deletes(client, onedrive):
     photo = upload(client).get_json()["photo"]
     client.post("/api/photos/trash", json={"ids": [photo["id"]]})
     assert client.get("/api/photos?view=trash").get_json()[0]["daysLeft"] == 30
+
+
+def test_set_date_writes_exif_on_jpeg_and_keeps_it_on_import(client, onedrive):
+    photo = upload(client).get_json()["photo"]
+    assert client.post("/api/photos/date", json={"ids": [photo["id"]], "takenAt": "2008-05-10T14:00"}).get_json() == {"changed": 1}
+    assert client.get(f"/api/photos/{photo['id']}").get_json()["takenAt"].startswith("2008-05-10T14:00")
+    sent = next(i["data"] for i in onedrive.items.values() if i.get("data"))
+    assert b"2008:05:10 14:00:00" in sent  # a data foi gravada dentro do arquivo
+
+
+def test_set_date_rejects_nonsense(client, onedrive):
+    photo = upload(client).get_json()["photo"]
+    assert client.post("/api/photos/date", json={"ids": [photo["id"]], "takenAt": "ontem"}).status_code == 400

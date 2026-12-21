@@ -294,3 +294,28 @@ def empty_trash(ids=None) -> dict:
     db.session.commit()
     storage().delete(names)
     return {"changed": len(photos)}
+
+
+def set_date(ids, taken_at) -> dict:
+    """Troca a data da foto. JPEG: grava no EXIF do arquivo no OneDrive (vale em qualquer lugar).
+    Vídeo e outros formatos: só no app (o Graph não muda a data de dentro desses arquivos)."""
+    try:
+        when = datetime.fromisoformat(str(taken_at)).replace(tzinfo=timezone.utc)
+    except ValueError:
+        raise ApiError("Data inválida.", 400) from None
+    if not 1900 <= when.year <= datetime.now().year:
+        raise ApiError("Ano fora do possível.", 400)
+    changed = 0
+    try:
+        for p in _photos(ids):
+            if p.mime == "image/jpeg" and p.onedrive_item_id:
+                drive.replace_content(p, images.with_date(drive.download(p), when), p.mime)
+                p.date_fixed, where = False, "no arquivo"
+            else:
+                p.date_fixed, where = True, "só no app"
+            p.taken_at = when
+            record("set_date", f'Data de "{p.filename}" trocada para {when:%d/%m/%Y %H:%M} ({where})', photo_id=p.id)
+            changed += 1
+    finally:
+        db.session.commit()  # o que já mudou no OneDrive fica guardado, mesmo se uma do meio falhar
+    return {"changed": changed}

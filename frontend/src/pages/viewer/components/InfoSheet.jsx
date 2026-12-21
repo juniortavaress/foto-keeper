@@ -1,8 +1,10 @@
 // Informações da foto (sobem de baixo): data, câmera, tamanho, álbuns, pasta no OneDrive.
 // Usado por: pages/viewer/Viewer.jsx
 
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconCached, IconClose, IconCloudCheck, IconCloudOff } from '../../../shared/components/icons';
+import { IconCached, IconClose, IconEdit, IconCloudCheck, IconCloudOff } from '../../../shared/components/icons';
+import PhotoDateModal from '../../../shared/ui/modals/photos/PhotoDateModal';
 import { longDate, timeOf } from '../../../shared/utils/dates';
 
 // "2,4 MB" ou, abaixo de 1 MB, "350 KB".
@@ -11,11 +13,15 @@ const fileSize = (bytes) => (bytes < 1024 * 1024
   : `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`);
 
 export default function InfoSheet({ photo, onClose }) {
+  const [editing, setEditing] = useState(false);
   return (
     <section className="info-sheet" data-tooltip-bounds aria-label="Informações da foto" onClick={(e) => e.stopPropagation()}>
       <button type="button" className="icon-btn info-close" onClick={onClose} aria-label="Fechar" title="Fechar"><IconClose size={20} aria-hidden="true" /></button>
-      <h2>{longDate(photo.takenAt)}</h2>
+      <h2 className="info-date">{longDate(photo.takenAt)}
+        <button type="button" className="icon-btn" onClick={() => setEditing(true)} aria-label="Mudar data" title="Mudar data"><IconEdit size={16} aria-hidden="true" /></button>
+      </h2>
       <span className="mono muted">{timeOf(photo.takenAt)}</span>
+      {editing && <PhotoDateModal ids={[photo.id]} takenAt={photo.takenAt} onClose={() => setEditing(false)} />}
       <dl>
         <div>
           <dt>Arquivo</dt>

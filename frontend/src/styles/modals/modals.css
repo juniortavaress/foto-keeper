@@ -58,3 +58,7 @@
 .root-crumbs button:last-child { color: var(--text); font-weight: 700; }
 .root-crumbs .sep { color: var(--muted); }
 .tree-row .folder-icon { color: var(--accent); flex: none; }
+/* Data da foto: dia, mês, ano e hora lado a lado */
+.date-fields { display: grid; grid-template-columns: 1fr 1fr 1.4fr 1.4fr; gap: 10px; }
+.date-fields .label { display: block; margin-bottom: 6px; }
+.date-fields .input { width: 100%; text-align: center; font-family: var(--mono); }

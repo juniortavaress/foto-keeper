@@ -8,6 +8,7 @@ Para cada foto ficam três arquivos:
 import io
 from datetime import datetime, timezone
 
+import piexif
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.core.errors import ApiError
@@ -70,3 +71,18 @@ def preview(data: bytes, size: int) -> bytes:
     except (UnidentifiedImageError, OSError) as e:
         raise ApiError("Não deu para ler a imagem do OneDrive.", 502) from e
     return _webp(ImageOps.exif_transpose(img), size)
+
+
+def with_date(data: bytes, when: datetime) -> bytes:
+    """JPEG com a data da foto trocada no EXIF. Só mexe nos metadados: a imagem não é recomprimida."""
+    try:
+        exif = piexif.load(data)
+    except (ValueError, piexif.InvalidImageDataError):
+        exif = {"0th": {}, "Exif": {}, "GPS": {}, "1st": {}, "thumbnail": None}
+    stamp = when.strftime("%Y:%m:%d %H:%M:%S").encode()
+    exif["0th"][piexif.ImageIFD.DateTime] = stamp
+    exif["Exif"][piexif.ExifIFD.DateTimeOriginal] = stamp
+    exif["Exif"][piexif.ExifIFD.DateTimeDigitized] = stamp
+    out = io.BytesIO()
+    piexif.insert(piexif.dump(exif), data, out)
+    return out.getvalue()

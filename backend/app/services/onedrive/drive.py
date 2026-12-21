@@ -71,6 +71,31 @@ def upload(folder: Folder | None, name: str, data: bytes, mime: str, on_progress
     return item
 
 
+def download(photo: Photo) -> bytes:
+    status, body = graph.send("GET", download_url(photo))
+    if status >= 400:
+        raise ApiError("Não deu para baixar o arquivo do OneDrive. Tente de novo.", 502)
+    return body
+
+
+def replace_content(photo: Photo, data: bytes, mime: str) -> dict:
+    """Troca o conteúdo do arquivo (mesmo item, mesmo nome e pasta); o OneDrive relê a data da foto."""
+    token, target = _token(), f"/me/drive/items/{photo.onedrive_item_id}"
+    if len(data) <= SMALL_UPLOAD:
+        return graph.call(token, "PUT", f"{target}/content", raw=data, content_type=mime)
+    url, item = graph.call(token, "POST", f"{target}/createUploadSession", {})["uploadUrl"], {}
+    for start in range(0, len(data), CHUNK):
+        part = data[start:start + CHUNK]
+        status, body = graph.send("PUT", url, part, {
+            "Content-Range": f"bytes {start}-{start + len(part) - 1}/{len(data)}",
+            "Content-Length": str(len(part))})
+        if status >= 400:
+            raise ApiError("O envio para o OneDrive falhou no meio. Tente de novo.", 502)
+        if status in (200, 201):
+            item = graph.json_loads(body)
+    return item
+
+
 def move_file(photo: Photo, target: Folder | None) -> None:
     graph.call(_token(), "PATCH", f"/me/drive/items/{photo.onedrive_item_id}",
                {"parentReference": {"id": folder_id(target)}, "@microsoft.graph.conflictBehavior": "fail"})

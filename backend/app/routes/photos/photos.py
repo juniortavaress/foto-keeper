@@ -110,3 +110,10 @@ def restore():
 @login_required
 def empty_trash():
     return jsonify(photo_service.empty_trash(_body().get("ids")))
+
+
+@photos_bp.post("/photos/date")
+@login_required
+def set_date():
+    body = _body()
+    return jsonify(photo_service.set_date(body.get("ids"), body.get("takenAt")))

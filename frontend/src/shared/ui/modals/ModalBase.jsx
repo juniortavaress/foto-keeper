@@ -1,5 +1,5 @@
 // Casca única de todos os modais: fundo, folha que sobe de baixo, título, rodapé, ESC, toque fora, trava de rolagem e foco.
-// Usado por: vários arquivos (12 no total)
+// Usado por: vários arquivos (13 no total)
 
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
