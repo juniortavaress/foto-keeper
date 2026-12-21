@@ -168,8 +168,12 @@ def delete(folder_id: int) -> None:
     folder = get(folder_id)
     if folder is None:
         raise ApiError("A pasta principal não pode ser apagada.", 422)
-    if folder.children or Photo.query.filter(Photo.folder_id == folder.id).first():
+    if folder.children or Photo.query.filter(Photo.folder_id == folder.id, Photo.deleted_at.is_(None)).first():
         raise ApiError("Esvazie a pasta antes de apagar.", 409)
+    # Foto na lixeira ainda depende da pasta para poder ser restaurada
+    trashed = Photo.query.filter(Photo.folder_id == folder.id, Photo.deleted_at.isnot(None)).count()
+    if trashed:
+        raise ApiError(f"A pasta tem {trashed} foto(s) na lixeira. Restaure ou esvazie a lixeira (Menu > Lixeira) antes de apagar.", 409)
     drive.delete_folder(folder)
     record("delete_folder", f'Pasta vazia "{path_of(folder)}" apagada')
     db.session.delete(folder)
