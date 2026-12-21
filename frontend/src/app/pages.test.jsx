@@ -122,8 +122,8 @@ describe('Photos', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: /^Abrir/ }));
     await userEvent.click(within(dialog).getByRole('option', { name: /Galeria/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
-    expect(await within(dialog).findByText('Envio terminado')).toBeInTheDocument();
-    expect(within(dialog).getByText(/1 foto já estava na pasta/)).toBeInTheDocument();
+    expect(await within(dialog).findByRole('button', { name: 'Pronto' })).toBeInTheDocument();
+    expect(within(dialog).getByText(/1 já estava na pasta e foi pulada/)).toBeInTheDocument();
     const sent = calls.filter((c) => c.path === 'photos/upload');
     expect(sent).toHaveLength(2);
     expect(sent[0].body.get('folderId')).toBe('21');
@@ -148,7 +148,7 @@ describe('Photos', () => {
     await userEvent.type(within(dialog).getByLabelText('Nome da nova pasta'), 'Novas{Enter}');
     await waitFor(() => expect(calls.find((c) => c.path === 'folders' && c.method === 'POST').body).toEqual({ name: 'Novas', parentId: null }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
-    expect(await within(dialog).findByText('Envio terminado')).toBeInTheDocument();
+    expect(await within(dialog).findByRole('button', { name: 'Pronto' })).toBeInTheDocument();
     const sent = calls.filter((c) => c.path === 'photos/upload');
     expect(sent).toHaveLength(1);
     expect(sent[0].body.get('folderId')).toBe('30');

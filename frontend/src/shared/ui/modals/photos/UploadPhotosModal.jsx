@@ -3,7 +3,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../../../api/client';
-import { refresh } from '../../../../api/store';
+import { refresh, useData } from '../../../../api/store';
+import { IconCheck } from '../../../components/icons';
 import PickerHead from '../../../components/library/PickerHead';
 import TreePicker from '../../../components/library/TreePicker';
 import { useToast } from '../../toast/ToastProvider';
@@ -15,9 +16,21 @@ const PREVIEW_MAX = 15;
 // Subpastas do arquivo quando veio de "Enviar pasta" ("Viagem/Dia 1/foto.jpg" -> "Viagem/Dia 1")
 const subPathOf = (file) => (file.webkitRelativePath || '').split('/').slice(0, -1).join('/');
 
+// "2026 › Galeria" da pasta escolhida na árvore (null = pasta principal)
+function pathOf(tree, id, trail = []) {
+  if (id == null) return 'Pasta principal';
+  for (const n of tree || []) {
+    if (n.id === id) return [...trail, n.name].join(' › ');
+    const found = pathOf(n.children, id, [...trail, n.name]);
+    if (found !== 'Pasta principal') return found;
+  }
+  return 'Pasta principal';
+}
+
 /** files: File[] da galeria; folderId: pasta sugerida (null = principal); album: { id, name } opcional. */
 export default function UploadPhotosModal({ files, folderId = null, album = null, onClose }) {
   const toast = useToast();
+  const { data: tree } = useData('folders/tree');
   const [target, setTarget] = useState(folderId);
   const [status, setStatus] = useState(() => files.map(() => 'wait')); // wait | done | skipped | error
   const [sent, setSent] = useState(0); // bytes da foto atual já enviados
@@ -94,39 +107,49 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
     setRunning(false);
     setFinished(true);
     await refresh(() => true);
-    const ok = result.filter((s) => s === 'done').length;
-    toast(ok ? `${photosText(ok)} ${ok === 1 ? 'enviada' : 'enviadas'}` : 'Nenhuma foto nova enviada');
+
   }
 
+  const ok = status.filter((s) => s === 'done').length;
+  const where = pathOf(tree, target);
+  const doneTitle = ok ? `${photosText(ok)} ${ok === 1 ? 'enviada' : 'enviadas'}` : 'Nenhuma foto nova enviada';
+  const thumbClass = (i) => (running && i === done ? 'now' : running && status[i] === 'wait' ? 'wait' : status[i]);
+
   return (
-    <ModalBase title={folderName ? `Enviar a pasta "${folderName}"` : `Enviar ${photosText(files.length)}`} onClose={running ? undefined : onClose} onSubmit={start}
+    <ModalBase className={finished ? 'upload-done' : ''} onClose={running ? undefined : onClose} onSubmit={start}
+      title={finished ? doneTitle : folderName ? `Enviar a pasta "${folderName}"` : `Enviar ${photosText(files.length)}`}
       footer={finished
         ? <button type="button" className="btn primary block" onClick={onClose}>Pronto</button>
-        : <button type="submit" className="btn primary block" disabled={running}>{running ? 'Enviando…' : 'Enviar'}</button>}>
+        : running
+          ? <button type="button" className="btn block" disabled>Não feche o app</button>
+          : <button type="submit" className="btn primary block">Enviar</button>}>
+      {finished && (
+        <>
+          <span className="upload-done-icon" aria-hidden="true"><IconCheck size={28} strokeWidth={2.5} /></span>
+          <p className="upload-done-where">em {where}</p>
+        </>
+      )}
       <div className="upload-thumbs" aria-hidden="true">
         {previews.map((url, i) => (
-          <span key={url} className={status[i] === 'wait' ? '' : status[i]} style={{ backgroundImage: `url(${url})` }} />
+          <span key={url} className={thumbClass(i) || ''} style={{ backgroundImage: `url(${url})` }} />
         ))}
       </div>
-      {(running || finished) ? (
-        <>
-          {/* Bloco do andamento: arquivo e contagem, barra, e a etapa embaixo */}
-          <div className="upload-status">
-            <p className="upload-now">
-              <span>{finished ? 'Envio terminado' : current?.name}</span>
-              <span className="mono muted">{finished ? `${files.length} de ${files.length}` : `${done + 1} de ${files.length}`}</span>
-            </p>
-            <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-              <i style={{ width: `${pct}%` }} />
-            </div>
-            {running && current && (
-              <p className="upload-step">{phase === 'send' ? `Indo para o app ${sendPct}%` : `Salvando no OneDrive ${cloud}%`} · não feche o app</p>
-            )}
+      {running && current && (
+        // Arquivo e % dele; a barra é o envio todo; embaixo a etapa e a contagem
+        <div className="upload-progress">
+          <p className="upload-now">
+            <span>{current.name}</span>
+            <span className="mono">{Math.round(filePart * 100)}%</span>
+          </p>
+          <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+            <i style={{ width: `${pct}%` }} />
           </div>
-          {skipped > 0 && <p className="hint">{photosText(skipped)} já {skipped === 1 ? 'estava' : 'estavam'} na pasta (mesmo nome e tamanho) e {skipped === 1 ? 'foi pulada' : 'foram puladas'}.</p>}
-          {failed > 0 && <p className="error">{photosText(failed)} não {failed === 1 ? 'foi enviada' : 'foram enviadas'}. Confira se são fotos (JPG, PNG, WEBP ou GIF).</p>}
-        </>
-      ) : (
+          <p className="upload-step">{phase === 'send' ? 'Indo para o app' : 'Salvando no OneDrive'} · foto {done + 1} de {files.length}</p>
+        </div>
+      )}
+      {finished && skipped > 0 && <p className="upload-step center">{skipped} já {skipped === 1 ? 'estava' : 'estavam'} na pasta e {skipped === 1 ? 'foi pulada' : 'foram puladas'}</p>}
+      {finished && failed > 0 && <p className="error">{photosText(failed)} não {failed === 1 ? 'foi enviada' : 'foram enviadas'}. Confira se são fotos (JPG, PNG, WEBP ou GIF).</p>}
+      {!running && !finished && (
         <>
           <PickerHead title="Para qual pasta" action="Nova pasta" onCreate={createFolder} />
           <TreePicker source="folders/tree" value={target} onChange={setTarget} root="Pasta principal" />

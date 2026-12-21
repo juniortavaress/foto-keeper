@@ -29,10 +29,6 @@
 
 .progress { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .progress i { display: block; height: 100%; background: var(--accent); transition: width 0.2s ease; }
-.upload-thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
-.upload-thumbs span { aspect-ratio: 1; background: var(--placeholder) center / cover; position: relative; }
-.upload-thumbs span.done::after { content: '✓'; position: absolute; right: 3px; bottom: 2px; font-size: 12px; font-weight: 700; color: #FFF; text-shadow: 0 1px 2px #000; }
-.upload-thumbs span.skipped { opacity: 0.4; }
 
 @media (min-width: 700px) {
   .modal-backdrop { align-items: center; padding: 24px; }
@@ -66,10 +62,23 @@
 .tree-item { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
 .tree-item .tree-row { flex: 1; min-width: 0; border-bottom: 0; padding-left: 0; }
 .tree-toggle { flex: none; width: 36px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--muted); }
-/* Envio: miniaturas arredondadas e o andamento num bloco só, com respiro */
-.upload-thumbs { margin-bottom: 8px; }
-.upload-thumbs span { border-radius: 4px; }
-.upload-status { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--bg); }
-.upload-status .upload-now { font-size: 15px; font-weight: 600; }
-.upload-status .upload-now .mono { font-size: 12px; font-weight: 400; }
+/* Envio: miniaturas arredondadas; a que está indo tem anel e carregando, as que faltam ficam apagadas */
+.upload-thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
+.upload-thumbs span { position: relative; width: 64px; height: 64px; border-radius: 10px; background: var(--placeholder) center / cover; transition: opacity 0.2s ease; }
+.upload-thumbs span.wait, .upload-thumbs span.skipped { opacity: 0.4; }
+.upload-thumbs span.now { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.upload-thumbs span.now::after { content: ''; position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -10px 0 0 -10px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #FFF; animation: spin 0.8s linear infinite; }
+.upload-thumbs span.done::after { content: '✓'; position: absolute; right: 4px; bottom: 4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; }
+.upload-progress { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.upload-progress .upload-now { font-size: 16px; font-weight: 600; align-items: baseline; }
+.upload-progress .upload-now .mono { font-size: 14px; letter-spacing: 0; color: var(--text); }
+.upload-progress .progress { height: 4px; }
 .upload-step { margin: 0; color: var(--muted); font-size: 13px; }
+.upload-step.center { text-align: center; }
+/* Terminado: ícone, título e onde foram parar, centralizados (a ordem muda só nesse estado) */
+.modal.upload-done > * { order: 2; }
+.modal.upload-done::before { order: -1; }
+.modal.upload-done > .upload-done-icon { order: 0; align-self: center; width: 56px; height: 56px; margin-top: 8px; border-radius: 50%; display: grid; place-items: center; background: var(--selected); color: var(--accent); }
+.modal.upload-done > h2 { order: 1; text-align: center; }
+.modal.upload-done > .upload-done-where { order: 1; margin: -6px 0 4px; text-align: center; color: var(--muted); font-size: 15px; }
+.modal.upload-done .upload-thumbs { justify-content: center; }

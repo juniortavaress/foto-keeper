@@ -44,7 +44,6 @@ export default function FolderModal({ folder, parentId = null, onClose }) {
         onChange={(e) => setName(e.target.value)} />
       <p className="label">Dentro de</p>
       <TreePicker source="folders/tree" value={parent} onChange={setParent} root="Pasta principal" hide={hide} />
-      <p className="note"><span className="mono">No OneDrive</span>{folder ? 'A pasta muda lá também, com tudo que tem dentro.' : 'A pasta é criada lá na hora.'}</p>
       {error && <p className="error" role="alert">{error}</p>}
     </ModalBase>
   );
