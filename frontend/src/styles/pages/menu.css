@@ -26,18 +26,19 @@
 .od-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--muted) 18%, transparent); }
 .od-title .dot.ok { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 18%, transparent); }
 .od-note { margin: 8px 0 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
-.od-facts { margin: 18px 0 0; border-top: 1px solid var(--line); }
-.od-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.od-facts dt { flex: none; font-family: var(--mono); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
-.od-facts dd { margin: 0; color: var(--text-2); font-size: 14px; text-align: right; overflow-wrap: anywhere; }
 .od-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .device-code { margin: 14px 0 0; padding: 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); font-size: 30px; letter-spacing: 0.12em; text-align: center; user-select: all; }
 .import-progress { display: inline-flex; align-items: center; gap: 10px; }
 .od-history { margin: 36px var(--gutter) 0; }
 .od-history .label { margin: 0 0 6px; }
 .od-history .changes-list { margin: 0; border-top: 1px solid var(--line); }
+.od-history .changes-list { padding: 0; list-style: none; }
+.list .row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 18%, transparent); }
+.list small.mono { font-size: 12px; }
+.list button:disabled { opacity: 1; cursor: default; }
+.od-history .more { margin-top: 10px; }
 .od-history .change-item { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; }
-.od-history .change-item p { margin: 0; font-size: 15px; }
+.od-history .change-item p { margin: 0; font-size: 14px; color: var(--text-2); }
 .od-history .change-item .mono { flex: none; font-size: 11px; color: var(--muted); }
 .od-history .empty-state { padding: 28px 0; }
 .section-label { margin: 26px var(--gutter) 6px var(--gutter); }

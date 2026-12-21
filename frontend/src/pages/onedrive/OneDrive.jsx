@@ -120,48 +120,60 @@ function Connected({ status }) {
   }
 
   const { state, message, at } = status.import;
+  const importHint = running ? message : state === 'done' ? `Última: ${whenText(at)} · ${message}` : message || 'Ainda não importou';
+  // Mesmo formato do Menu: uma linha para cada coisa.
   return (
-    <section className="od-card">
-      <p className="od-title"><span className="dot ok" />Conectado{status.owner ? ` como ${status.owner}` : ''}</p>
-      <dl className="od-facts">
-        <div><dt>Pasta espelhada</dt><dd className="mono">{status.root}</dd></div>
-        <div>
-          <dt>Importação</dt>
-          <dd className={state === 'error' ? 'error-text' : ''}>
-            {running ? (
-              <span className="import-progress"><span className="loading inline" aria-hidden="true"><span /></span>{message}</span>
-            ) : state === 'done' ? `${message}${at ? ` · ${whenText(at)}` : ''}` : message || 'Ainda não importou'}
-          </dd>
+    <ul className="list menu-list">
+      <li>
+        <div className="row">
+          <span className="dot ok" aria-hidden="true" />
+          <span className="grow">{status.owner || 'Conectado'}<small className="mono">{status.root}</small></span>
         </div>
-      </dl>
-      <div className="od-actions">
-        <button type="button" className="btn primary" disabled={running} onClick={importNow}>
-          {at ? 'Importar de novo' : 'Importar fotos'}
+      </li>
+      <li>
+        <button type="button" disabled={running} onClick={importNow}>
+          <span className="grow">{running ? 'Importando…' : 'Importar de novo'}
+            <small className={state === 'error' ? 'error-text' : ''}>{importHint}</small>
+          </span>
+          {running && <span className="loading inline" aria-hidden="true"><span /></span>}
         </button>
-        <button type="button" className="btn" disabled={running} onClick={disconnect}>Desconectar</button>
-      </div>
-    </section>
+      </li>
+      <li><button type="button" className="danger" disabled={running} onClick={disconnect}><span className="grow">Desconectar</span></button></li>
+    </ul>
+  );
+}
+
+function History() {
+  const { data: changes } = useData('onedrive/changes');
+  const [all, setAll] = useState(false);
+  if (!changes) return <Loading />;
+  if (!changes.length) return <EmptyState icon={IconCloud} title="Nenhuma mudança ainda" subtitle="O que você criar, mover ou apagar por aqui aparece nesta lista." />;
+  const shown = all ? changes : changes.slice(0, 5);
+  return (
+    <>
+      <ul className="changes-list">
+        {shown.map((c) => (
+          <li key={c.id} className="change-item">
+            <p>{c.summary}</p>
+            <span className="mono">{whenText(c.createdAt)}</span>
+          </li>
+        ))}
+      </ul>
+      {changes.length > 5 && (
+        <button type="button" className="link-btn more" onClick={() => setAll(!all)}>{all ? 'Ver menos' : `Ver tudo (${changes.length})`}</button>
+      )}
+    </>
   );
 }
 
 export default function OneDrive() {
   const { data: status, error } = useData('onedrive/status');
-  const { data: changes } = useData('onedrive/changes');
   return (
     <Layout title="OneDrive" crumbs={[{ to: '/menu', label: 'Menu' }]} small>
       {!status ? <Loading error={error} /> : status.connected ? <Connected status={status} /> : <Connect />}
       <section className="od-history">
-        <p className="label">Últimas mudanças feitas no OneDrive</p>
-        {!changes ? <Loading /> : changes.length ? (
-          <div className="changes-list">
-            {changes.map((c) => (
-              <div key={c.id} className="change-item">
-                <p>{c.summary}</p>
-                <span className="mono">{whenText(c.createdAt)}</span>
-              </div>
-            ))}
-          </div>
-        ) : <EmptyState icon={IconCloud} title="Nenhuma mudança ainda" subtitle="O que você criar, mover ou apagar por aqui aparece nesta lista." />}
+        <p className="label">Histórico</p>
+        <History />
       </section>
     </Layout>
   );

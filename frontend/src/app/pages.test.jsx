@@ -409,7 +409,7 @@ describe('Menu and its screens', () => {
     renderApp(<OneDrive />);
     await userEvent.click(await screen.findByRole('button', { name: 'Conectar OneDrive' }));
     expect(await screen.findByText('ABCD-1234')).toBeInTheDocument();
-    expect(await screen.findByText(/Conectado como Dono/)).toBeInTheDocument();
+    expect(await screen.findByText('Dono')).toBeInTheDocument();
     // Ao conectar, a importação começa sozinha.
     expect(calls.some((c) => c.method === 'POST' && c.path === 'onedrive/import')).toBe(true);
   });
