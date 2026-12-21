@@ -18,6 +18,5 @@ node_modules/
 .claude/
 
 # So deste projeto
-dados/
 CLAUDE.local.md
 CLAUDE.md
