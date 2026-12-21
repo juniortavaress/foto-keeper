@@ -58,4 +58,3 @@
 .root-crumbs button:last-child { color: var(--text); font-weight: 700; }
 .root-crumbs .sep { color: var(--muted); }
 .tree-row .folder-icon { color: var(--accent); flex: none; }
-.modal .hint.small { font-size: 13px; color: var(--muted); }

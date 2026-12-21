@@ -46,7 +46,7 @@ export default function ChooseRootModal({ current, onChoose, onClose }) {
           <button type="submit" className="btn primary" disabled={busy || !path || path === current}>{path ? `Usar "${parts[parts.length - 1]}"` : 'Usar esta pasta'}</button>
         </>
       )}>
-      <p className="hint">Toque numa pasta para entrar nela. A que estiver aberta vira a pasta mãe.</p>
+      <p className="hint">Entre na pasta que quer usar.</p>
       <nav className="root-crumbs" aria-label="Caminho">
         {crumbs.map((c, i) => (
           <span key={c.path} className="crumb-part">
@@ -64,7 +64,6 @@ export default function ChooseRootModal({ current, onChoose, onClose }) {
           </button>
         )) : <p className="state">Sem subpastas</p>}
       </div>
-      <p className="hint small">Fotos que ficarem dentro mantêm favoritas e álbuns; as de fora saem do app. No OneDrive nada muda.</p>
       {error && <p className="error" role="alert">{error}</p>}
     </ModalBase>
   );
