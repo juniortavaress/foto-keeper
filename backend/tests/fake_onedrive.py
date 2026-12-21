@@ -27,6 +27,7 @@ class FakeOneDrive:
         self.parts = {}
         self.login_pending = 0  # quantas vezes o poll responde "ainda não digitou"
         self.thumb = _thumb()
+        self.delta_calls = 0
 
     # Montar o cenário
     def folder(self, name, parent="root"):
@@ -57,6 +58,20 @@ class FakeOneDrive:
             parts.append(self.items[item_id]["name"])
             item_id = self.items[item_id]["parent"]
         return "/".join(reversed(parts))
+
+    def _inside(self, item, root):
+        """O item está dentro de root (em qualquer nível)?"""
+        parent = item["parent"]
+        while parent:
+            if parent == root:
+                return True
+            parent = self.items[parent]["parent"]
+        return item["id"] == root
+
+    def _delta_view(self, item):
+        if item.get("deleted"):
+            return {"id": item["id"], "deleted": {"state": "deleted"}}
+        return {**self._view(item), "parentReference": {"id": item["parent"]}}
 
     # Respostas
     def _view(self, item):
@@ -108,6 +123,11 @@ class FakeOneDrive:
             return self._ok({"owner": {"user": {"displayName": "Dono"}}})
         if path == f"/me/drive/root:/{ROOT_PATH}":
             return self._ok({"id": "root"})
+        if m := re.fullmatch(r"/me/drive/items/(\w+)/delta", path):
+            # Simples: devolve tudo o que está (ou esteve) dentro da pasta, cada vez; o app aplica sem repetir
+            self.delta_calls += 1
+            return self._ok({"value": [self._delta_view(i) for i in self.items.values() if self._inside(i, m.group(1))],
+                             "@odata.deltaLink": f"{graph.API}/me/drive/items/{m.group(1)}/delta?token={self.delta_calls}"})
         if m := re.fullmatch(r"/me/drive/items/(\w+):/(.+):/content", path):
             parent, name = m.groups()
             if self._conflict(parent, name):

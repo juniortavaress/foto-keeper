@@ -1,4 +1,5 @@
-// Rotas do app (os nomes espelham as abas: Fotos, Álbuns, Pastas, Favoritas e Menu) e volta ao topo ao trocar de tela.
+// Rotas do app (os nomes espelham as abas: Fotos, Álbuns, Pastas, Favoritas e Menu), volta ao topo ao trocar de tela
+// e sincroniza com o OneDrive enquanto está aberto.
 // Usado por: app/main.jsx
 
 import { useEffect } from 'react';
@@ -12,6 +13,7 @@ import OneDrive from '../pages/onedrive/OneDrive';
 import Photos from '../pages/photos/Photos';
 import Trash from '../pages/trash/Trash';
 import Viewer from '../pages/viewer/Viewer';
+import useOneDriveSync from '../shared/hooks/useOneDriveSync';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -20,6 +22,7 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  useOneDriveSync();
   return (
     <>
       <ScrollToTop />

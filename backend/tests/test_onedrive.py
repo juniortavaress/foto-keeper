@@ -62,3 +62,34 @@ def test_imported_photo_thumbnail_comes_from_onedrive_and_is_kept(client, onedri
 def test_disconnect_forgets_the_access(client):
     assert client.post("/api/onedrive/logout").status_code == 204
     assert client.get("/api/onedrive/status").get_json()["connected"] is False
+
+
+def test_sync_brings_changes_made_directly_in_onedrive(client, onedrive):
+    year = onedrive.folder("2026")
+    trip = onedrive.folder("Viagem", year)
+    a = onedrive.image("a.jpg", trip)
+    b = onedrive.image("b.jpg", year)
+    assert client.post("/api/onedrive/sync").get_json()["changed"] >= 4  # primeira vez: lê tudo
+    tree = client.get("/api/folders/tree").get_json()
+    assert tree[0]["name"] == "2026" and tree[0]["children"][0]["name"] == "Viagem"
+    assert client.post("/api/onedrive/sync").get_json() == {"changed": 0}  # nada mudou
+
+    # Lá: Viagem sai de 2026 e muda de nome, b.jpg é apagada, chega c.jpg
+    onedrive.items[trip].update(parent="root", name="Viagem 2026")
+    onedrive.items[b]["deleted"] = True
+    onedrive.image("c.jpg", trip)
+    assert client.post("/api/onedrive/sync").get_json()["changed"] == 3
+    root = client.get("/api/folders").get_json()
+    assert sorted(f["name"] for f in root["folders"]) == ["2026", "Viagem 2026"]
+    inside = client.get(f"/api/folders/{next(f['id'] for f in root['folders'] if f['name'] == 'Viagem 2026')}").get_json()
+    assert len(inside["photos"]) == 2  # a.jpg e c.jpg
+    assert len(client.get("/api/photos?view=trash").get_json()) == 1  # b.jpg
+
+    # Lá: a pasta 2026 é apagada; a foto restaurada volta da lixeira
+    onedrive.items[year]["deleted"] = True
+    onedrive.items[b]["deleted"] = False
+    onedrive.items[b]["parent"] = trip
+    client.post("/api/onedrive/sync")
+    assert [f["name"] for f in client.get("/api/folders").get_json()["folders"]] == ["Viagem 2026"]
+    assert client.get("/api/photos?view=trash").get_json() == []
+    assert onedrive.alive(a)

@@ -83,7 +83,7 @@ def poll_login() -> dict:
 def disconnect() -> None:
     acc = current()
     acc.access_token = acc.refresh_token = acc.device_code = acc.owner = None
-    acc.expires_at = None
+    acc.expires_at = acc.delta_link = None
     db.session.commit()
 
 

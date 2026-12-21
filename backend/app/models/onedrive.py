@@ -28,3 +28,4 @@ class OneDriveAccount(db.Model):
     import_state = db.Column(db.String(12), nullable=False, default="idle")  # idle, running, done, error
     import_message = db.Column(db.String(300))
     imported_at = db.Column(db.DateTime(timezone=True))
+    delta_link = db.Column(db.Text)  # onde o OneDrive conta o que mudou desde a última sincronização

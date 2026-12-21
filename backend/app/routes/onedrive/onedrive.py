@@ -1,7 +1,7 @@
 from flask import Blueprint, current_app, jsonify
 
 from app.core.auth_decorator import login_required
-from app.services.onedrive import account, change_log, importer
+from app.services.onedrive import account, change_log, importer, sync
 
 onedrive_bp = Blueprint("onedrive", __name__)
 
@@ -41,3 +41,10 @@ def logout():
 @login_required
 def start_import():
     return jsonify(importer.start(background=not current_app.testing)), 202
+
+
+@onedrive_bp.post("/sync")
+@login_required
+def sync_now():
+    """Traz o que mudou direto no OneDrive. A tela chama ao abrir e de tempos em tempos."""
+    return jsonify(sync.run())
