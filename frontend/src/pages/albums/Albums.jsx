@@ -21,20 +21,7 @@ import NodeCard from './components/NodeCard';
 
 const ICON = { size: 24, strokeWidth: 1.8, 'aria-hidden': true };
 
-function Cards({ children: nodes, loose }) {
-  const toast = useToast();
-  // Soltar um cartão em cima de uma coleção move ele para dentro dela
-  async function moveInto(id, target) {
-    const moving = nodes.find((n) => n.id === id);
-    try {
-      await api.patch(`nodes/${id}`, { parentId: target.id });
-      await refresh(() => true);
-      toast(`"${moving?.name ?? 'Item'}" agora está em "${target.name}"`);
-    } catch (err) {
-      toast(err.message);
-    }
-  }
-
+function Cards({ children: nodes, loose, moveInto }) {
   const collections = nodes.filter((n) => n.kind === 'collection');
   const albums = nodes.filter((n) => n.kind === 'album');
   // "Sem álbum" aparece no início, entre os álbuns, só quando tem foto.
@@ -46,7 +33,7 @@ function Cards({ children: nodes, loose }) {
   return (
     <>
       {both && <p className="label section-label">Coleções</p>}
-      {collections.length > 0 && <div className="cards">{collections.map((n) => <NodeCard key={n.id} node={n} onDropNode={(id) => moveInto(id, n)} />)}</div>}
+      {collections.length > 0 && <div className="cards">{collections.map((n) => <NodeCard key={n.id} node={n} onDropNode={(id) => moveInto(id, n.id, n.name)} />)}</div>}
       {both && <p className="label section-label">Álbuns</p>}
       {(albums.length > 0 || looseCard) && <div className="cards">{looseCard}{albums.map((n) => <NodeCard key={n.id} node={n} />)}</div>}
     </>
@@ -109,7 +96,21 @@ export default function Albums() {
       )}
     </>
   );
-  const crumbs = data ? [{ to: '/albuns', label: 'Álbuns' }, ...data.path.slice(0, -1).map((p) => ({ to: `/albuns/${p.id}`, label: p.name }))] : [];
+  // Soltar um cartão numa coleção (ou na trilha, para tirar da coleção) muda ele de lugar
+  async function moveInto(movingId, parentId, parentName) {
+    const moving = data.children.find((n) => n.id === movingId);
+    try {
+      await api.patch(`nodes/${movingId}`, { parentId });
+      await refresh(() => true);
+      toast(`"${moving?.name ?? 'Item'}" agora está em "${parentName}"`);
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+  const crumbs = data ? [
+    { to: '/albuns', label: 'Álbuns', onDropNode: (m) => moveInto(m, null, 'Álbuns') },
+    ...data.path.slice(0, -1).map((p) => ({ to: `/albuns/${p.id}`, label: p.name, onDropNode: (m) => moveInto(m, p.id, p.name) })),
+  ] : [];
   const layout = { title: node ? node.name : 'Álbuns', actions, crumbs: node ? crumbs : undefined };
 
   const extras = (
@@ -142,7 +143,7 @@ export default function Albums() {
 
   return (
     <Layout {...layout}>
-      {data.children.length || data.loose?.photos ? <Cards loose={data.loose}>{data.children}</Cards> : (
+      {data.children.length || data.loose?.photos ? <Cards loose={data.loose} moveInto={moveInto}>{data.children}</Cards> : (
         <EmptyState icon={IconAlbums} title={node ? 'Coleção vazia' : 'Nenhum álbum ainda'}
           subtitle={node ? 'Crie álbuns ou outras coleções aqui dentro.' : 'Crie coleções (ex.: 2026) e álbuns do seu jeito. As pastas do OneDrive ficam na aba Pastas.'}>
           <button type="button" className="btn primary" onClick={() => setCreating(node ? 'album' : 'collection')}>

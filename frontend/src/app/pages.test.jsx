@@ -160,6 +160,20 @@ describe('Albums', () => {
     expect(await screen.findByText('"Comidas" agora está em "2026"')).toBeInTheDocument();
   });
 
+  it('moves an album out of a collection by dropping it on the trail', async () => {
+    const inside = { node: node({ id: 1, name: '2026' }), path: [{ id: 1, name: '2026' }], children: [node({ id: 5, name: 'Praia', kind: 'album', photos: 3 })] };
+    const calls = mockApi({ 'GET nodes/1': inside, 'PATCH nodes/5': { id: 5 } });
+    renderApp(<Albums />, { path: '/albuns/1', route: '/albuns/:id' });
+    const album = (await screen.findByText('Praia')).closest('a');
+    const trail = screen.getByRole('link', { name: 'Álbuns' });
+    const data = {};
+    const dataTransfer = { types: ['application/x-node-id'], setData: (k, v) => { data[k] = v; }, getData: (k) => data[k] };
+    fireEvent.dragStart(album, { dataTransfer });
+    fireEvent.dragOver(trail, { dataTransfer });
+    fireEvent.drop(trail, { dataTransfer });
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH').body).toEqual({ parentId: null }));
+  });
+
   it('creates a collection from the + menu, saying it lives only in the app', async () => {
     const calls = mockApi({ 'GET nodes': root, 'GET nodes/tree': tree, 'POST nodes': { id: 9, name: '2027', kind: 'collection' } });
     renderApp(<Albums />);

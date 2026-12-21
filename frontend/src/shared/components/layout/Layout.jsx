@@ -11,6 +11,7 @@
 //   - shared/components/photos/PhotoBrowser.jsx
 
 import { Link, NavLink } from 'react-router-dom';
+import useNodeDrop from '../../hooks/useNodeDrop';
 import { IconAlbums, IconFolder, IconHeart, IconImages, IconMenu } from '../icons';
 
 const TAB_ICON = { size: 22, strokeWidth: 1.8, 'aria-hidden': true };
@@ -36,9 +37,15 @@ function TabBar() {
   );
 }
 
+// Item da trilha; com onDropNode também recebe um cartão arrastado (tirar da coleção).
+function Crumb({ crumb }) {
+  const drop = useNodeDrop(crumb.onDropNode);
+  return <li><Link to={crumb.to} className={drop.over ? 'drop-over' : ''} {...drop.props}>{crumb.label}</Link></li>;
+}
+
 /**
  * title, actions (botões à direita),
- * crumbs ([{ to, label }]: a trilha em cima do título; tocar nela volta, no lugar de uma seta), small (título menor), tabs (barra de abas; padrão true),
+ * crumbs ([{ to, label, onDropNode }]: a trilha em cima do título; tocar nela volta, no lugar de uma seta), small (título menor), tabs (barra de abas; padrão true),
  * header (troca o cabeçalho inteiro, ex.: barras da seleção), narrow (coluna estreita: telas de lista e ajustes).
  */
 export default function Layout({ title, actions, crumbs, small, tabs = true, header, narrow, children }) {
@@ -52,7 +59,7 @@ export default function Layout({ title, actions, crumbs, small, tabs = true, hea
               <div className="top-title">
                 {crumbs?.length > 0 && (
                   <ol className="crumbs" aria-label="Onde você está">
-                    {crumbs.map((c) => <li key={c.to}><Link to={c.to}>{c.label}</Link></li>)}
+                    {crumbs.map((c) => <Crumb key={c.to} crumb={c} />)}
                   </ol>
                 )}
                 <h1>{title}</h1>

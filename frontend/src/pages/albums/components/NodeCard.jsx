@@ -1,9 +1,9 @@
 // Cartão de coleção (mosaico de 4 fotos) ou de álbum (uma capa), com nome e contagem.
 // Usado por: pages/albums/Albums.jsx
 
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { IconImages } from '../../../shared/components/icons';
+import useNodeDrop, { dragProps } from '../../../shared/hooks/useNodeDrop';
 import { photoUrl, photosText, plural } from '../../../shared/utils/photos';
 
 function meta(node) {
@@ -16,33 +16,16 @@ function meta(node) {
   return photosText(node.photos);
 }
 
-const DRAG_TYPE = 'application/x-node-id';
-
 /**
  * node: cartão da API; to: link (padrão /albuns/:id); note: texto no lugar da contagem.
  * onDropNode(id): faz do cartão (coleção) um lugar para soltar outro cartão arrastado.
  */
 export default function NodeCard({ node, to, note, onDropNode }) {
-  const [over, setOver] = useState(false);
-  const draggable = Boolean(node.id);
-  const drop = onDropNode && {
-    onDragOver: (e) => {
-      if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
-      e.preventDefault();
-      setOver(true);
-    },
-    onDragLeave: () => setOver(false),
-    onDrop: (e) => {
-      setOver(false);
-      const id = Number(e.dataTransfer.getData(DRAG_TYPE));
-      if (id && id !== node.id) onDropNode(id);
-    },
-  };
+  const drop = useNodeDrop(onDropNode, node.id);
   const covers = node.covers || [];
   const mosaic = node.kind === 'collection' && covers.length > 1;
   return (
-    <Link to={to || `/albuns/${node.id}`} className={`card ${over ? 'drop-over' : ''}`} draggable={draggable}
-      onDragStart={draggable ? (e) => e.dataTransfer.setData(DRAG_TYPE, String(node.id)) : undefined} {...drop}>
+    <Link to={to || `/albuns/${node.id}`} className={`card ${drop.over ? 'drop-over' : ''}`} {...dragProps(node.id)} {...drop.props}>
       {covers.length === 0 ? (
         <span className="card-cover empty"><IconImages size={28} strokeWidth={1.4} aria-hidden="true" /></span>
       ) : (
