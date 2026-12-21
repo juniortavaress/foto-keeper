@@ -1,6 +1,7 @@
-// Arrastar e soltar de coleções e álbuns: o que é arrastado leva o id; o alvo recebe o id ao soltar.
+// Arrastar e soltar de coleções, álbuns e pastas: o que é arrastado leva o id; o alvo recebe o id ao soltar.
 // Usado por:
 //   - pages/albums/components/NodeCard.jsx
+//   - pages/folders/Folders.jsx
 //   - shared/components/layout/Layout.jsx
 
 import { useState } from 'react';

@@ -112,9 +112,12 @@ def _album(node_id) -> Node:
     return node
 
 
-def upload(folder_id, album_id, file, last_modified=None) -> dict:
-    """Envia uma foto para uma pasta do OneDrive e, se pedir, também para um álbum. Repetida é pulada."""
+def upload(folder_id, album_id, file, last_modified=None, sub_path=None) -> dict:
+    """Envia uma foto para uma pasta do OneDrive e, se pedir, também para um álbum. Repetida é pulada.
+    sub_path ("Viagem/Dia 1"): subpastas a partir da escolhida, criadas se faltarem (envio de pasta inteira)."""
     folder = folders.get(folder_id)
+    if sub_path:
+        folder = folders.ensure_path(sub_path, folder, "criada no envio de pasta")
     album = _album(album_id) if album_id else None
     if file is None or not file.filename:
         raise ApiError("Escolha uma foto.")

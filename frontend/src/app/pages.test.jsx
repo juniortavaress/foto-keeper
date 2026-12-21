@@ -126,6 +126,32 @@ describe('Photos', () => {
     expect(sent).toHaveLength(2);
     expect(sent[0].body.get('folderId')).toBe('21');
   });
+
+  it('uploads a whole folder keeping its subfolders, into a folder created in the modal', async () => {
+    const calls = mockApi({
+      'GET photos': { photos: [] },
+      'GET folders/tree': folderTree,
+      'POST folders': { id: 30, name: 'Novas' },
+      'POST photos/upload': () => ({ skipped: false, photo: photo() }),
+    });
+    renderApp(<Photos />);
+    await screen.findByText('Nenhuma foto ainda');
+    const file = new File(['a'], 'a.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(file, 'webkitRelativePath', { value: 'Viagem/Dia 1/a.jpg' });
+    const notPhoto = new File(['x'], 'notas.txt');
+    Object.defineProperty(notPhoto, 'webkitRelativePath', { value: 'Viagem/notas.txt' });
+    fireEvent.change(screen.getByTestId('pick-folder'), { target: { files: [file, notPhoto] } });
+    const dialog = await screen.findByRole('dialog', { name: 'Enviar a pasta "Viagem"' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /Nova pasta/ }));
+    await userEvent.type(within(dialog).getByLabelText('Nome da pasta nova'), 'Novas{Enter}');
+    await waitFor(() => expect(calls.find((c) => c.path === 'folders' && c.method === 'POST').body).toEqual({ name: 'Novas', parentId: null }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
+    expect(await within(dialog).findByText('Envio terminado')).toBeInTheDocument();
+    const sent = calls.filter((c) => c.path === 'photos/upload');
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body.get('folderId')).toBe('30');
+    expect(sent[0].body.get('subPath')).toBe('Viagem/Dia 1');
+  });
 });
 
 describe('Albums', () => {

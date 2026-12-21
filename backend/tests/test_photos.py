@@ -124,3 +124,13 @@ def test_cache_drops_old_screen_versions_and_keeps_under_the_limit(tmp_path):
     cache.save("c-t.webp", b"x" * 100)
     cache.prune()
     assert sorted(os.listdir(tmp_path)) == ["b-t.webp", "c-t.webp"]
+
+
+def test_folder_upload_creates_the_subfolders(client, onedrive):
+    gallery = make_folder(client, "Galeria")
+    for name in ("a.jpg", "b.jpg"):
+        form = {"file": (io.BytesIO(jpeg_bytes()), name), "folderId": str(gallery), "subPath": "Viagem/Dia 1"}
+        assert client.post("/api/photos/upload", data=form, content_type="multipart/form-data").status_code == 201
+    assert onedrive.path(item_of(onedrive, "b.jpg")["parent"]) == "Fotos/Galeria/Viagem/Dia 1"
+    tree = client.get("/api/folders/tree").get_json()
+    assert tree[0]["children"][0]["children"][0]["name"] == "Dia 1"

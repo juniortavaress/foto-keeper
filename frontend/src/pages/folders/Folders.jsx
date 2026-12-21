@@ -8,10 +8,11 @@ import { api } from '../../api/client';
 import { refresh, useData } from '../../api/store';
 import EmptyState from '../../shared/components/feedback/EmptyState';
 import Loading from '../../shared/components/feedback/Loading';
-import { IconChevronRight, IconEdit, IconFolder, IconFolderPlus, IconMore, IconPlus, IconTrash, IconUpload } from '../../shared/components/icons';
+import { IconChevronRight, IconEdit, IconFolder, IconFolderPlus, IconFolderUp, IconMore, IconPlus, IconTrash, IconUpload } from '../../shared/components/icons';
 import Layout from '../../shared/components/layout/Layout';
 import PhotoBrowser from '../../shared/components/photos/PhotoBrowser';
 import { useConfirm } from '../../shared/confirm/ConfirmContext';
+import useNodeDrop, { dragProps } from '../../shared/hooks/useNodeDrop';
 import usePickPhotos from '../../shared/hooks/usePickPhotos';
 import FolderModal from '../../shared/ui/modals/folders/FolderModal';
 import PopoverMenu from '../../shared/ui/popover/PopoverMenu';
@@ -28,19 +29,25 @@ function meta(f) {
   return parts.join(' · ');
 }
 
-function FolderList({ folders }) {
+// Linha de pasta: arrastável, e soltar outra pasta nela move a outra para dentro
+function FolderRow({ folder, onMove }) {
+  const drop = useNodeDrop((id) => onMove(id, folder.id, folder.name), folder.id);
+  return (
+    <li>
+      <Link to={`/pastas/${folder.id}`} className={drop.over ? 'drop-over' : ''} {...dragProps(folder.id)} {...drop.props}>
+        <IconFolder size={22} strokeWidth={1.6} className="folder-icon" aria-hidden="true" />
+        <span className="grow">{folder.name}<small>{meta(folder)}</small></span>
+        <IconChevronRight size={18} className="muted" aria-hidden="true" />
+      </Link>
+    </li>
+  );
+}
+
+function FolderList({ folders, onMove }) {
   if (!folders.length) return null;
   return (
     <ul className="list folder-list">
-      {folders.map((f) => (
-        <li key={f.id}>
-          <Link to={`/pastas/${f.id}`}>
-            <IconFolder size={22} strokeWidth={1.6} className="folder-icon" aria-hidden="true" />
-            <span className="grow">{f.name}<small>{meta(f)}</small></span>
-            <IconChevronRight size={18} className="muted" aria-hidden="true" />
-          </Link>
-        </li>
-      ))}
+      {folders.map((f) => <FolderRow key={f.id} folder={f} onMove={onMove} />)}
     </ul>
   );
 }
@@ -72,6 +79,7 @@ export default function Folders() {
   const addItems = [
     { label: 'Nova pasta', icon: IconFolderPlus, onClick: () => setModal('create') },
     { label: 'Enviar fotos', icon: IconUpload, onClick: upload.pick },
+    { label: 'Enviar pasta', icon: IconFolderUp, onClick: upload.pickFolder },
   ];
   const moreItems = [
     { label: 'Renomear ou mover', icon: IconEdit, onClick: () => setModal('edit') },
@@ -83,7 +91,21 @@ export default function Folders() {
       {folder && <button type="button" className="icon-btn" onClick={() => setMenu('more')} aria-label="Mais opções" title="Mais opções"><IconMore {...ICON} /></button>}
     </>
   );
-  const crumbs = data ? [{ to: '/pastas', label: 'Pastas' }, ...data.path.slice(0, -1).map((p) => ({ to: `/pastas/${p.id}`, label: p.name }))] : [];
+  // Arrastar uma pasta para outra (ou para a trilha) muda ela de lugar no OneDrive
+  async function moveFolder(movingId, parentId, parentName) {
+    const moving = data.folders.find((f) => f.id === movingId);
+    try {
+      await api.patch(`folders/${movingId}`, { parentId });
+      await refresh(() => true);
+      toast(`Pasta "${moving?.name ?? ''}" agora está em "${parentName}"`);
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+  const crumbs = data ? [
+    { to: '/pastas', label: 'Pastas', onDropNode: (m) => moveFolder(m, null, 'Pastas') },
+    ...data.path.slice(0, -1).map((p) => ({ to: `/pastas/${p.id}`, label: p.name, onDropNode: (m) => moveFolder(m, p.id, p.name) })),
+  ] : [];
   const layout = { title: folder ? folder.name : 'Pastas', actions, crumbs: folder ? crumbs : undefined };
 
   const extras = (
@@ -106,7 +128,7 @@ export default function Folders() {
       <PhotoBrowser layout={layout} photos={data.photos} empty={empty || null}
         top={(
           <>
-            <FolderList folders={data.folders} />
+            <FolderList folders={data.folders} onMove={moveFolder} />
             {data.folders.length > 0 && data.photos.length > 0 && <p className="label section-label">Fotos</p>}
           </>
         )} />

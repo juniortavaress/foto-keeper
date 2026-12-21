@@ -32,7 +32,7 @@ def upload():
     """Uma foto por pedido (campo `file`), para a barra de progresso andar foto a foto."""
     form = request.form
     result = photo_service.upload(form.get("folderId"), form.get("albumId"), request.files.get("file"),
-                                  form.get("lastModified"))
+                                  form.get("lastModified"), form.get("subPath"))
     return jsonify(result), 200 if result["skipped"] else 201
 
 

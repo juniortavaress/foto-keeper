@@ -132,16 +132,17 @@ def names_of(folder: Folder | None) -> str:
     return "/".join(f.name for f in chain(folder))
 
 
-def ensure_path(names: str | None) -> Folder | None:
-    """Acha a pasta pelo caminho, recriando no OneDrive o que tiver sido apagado."""
-    folder = None
+def ensure_path(names: str | None, base: Folder | None = None, note: str = "recriada para restaurar foto") -> Folder | None:
+    """Acha a pasta pelo caminho (a partir de base), criando no OneDrive o que faltar."""
+    folder = base
     for name in filter(None, (names or "").split("/")):
+        name = clean_name(name)
         found = Folder.query.filter(func.lower(Folder.name) == name.lower(),
                                     Folder.parent_id == folder.id if folder else Folder.parent_id.is_(None)).first()
         if found is None:
             found = Folder(name=name, parent=folder, onedrive_id=drive.create_folder(name, folder))
             db.session.add(found)
-            record("create_folder", f'Pasta "{path_of(found)}" recriada para restaurar foto')
+            record("create_folder", f'Pasta "{path_of(found)}" {note}')
         folder = found
     return folder
 

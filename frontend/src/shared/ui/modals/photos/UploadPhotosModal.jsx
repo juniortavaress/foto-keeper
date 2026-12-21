@@ -1,4 +1,4 @@
-// Enviar fotos do celular para uma pasta do OneDrive (e, se veio de um álbum, para ele também). Pula as repetidas.
+// Enviar fotos (ou uma pasta inteira) para uma pasta do OneDrive (e, se veio de um álbum, para ele também). Pula as repetidas.
 // Usado por: shared/hooks/usePickPhotos.jsx
 
 import { useEffect, useMemo, useState } from 'react';
@@ -6,10 +6,14 @@ import { api } from '../../../../api/client';
 import { refresh } from '../../../../api/store';
 import TreePicker from '../../../components/library/TreePicker';
 import { useToast } from '../../toast/ToastProvider';
+import { IconFolderPlus } from '../../../components/icons';
 import { photosText } from '../../../utils/photos';
 import ModalBase from '../ModalBase';
 
 const PREVIEW_MAX = 15;
+
+// Subpastas do arquivo quando veio de "Enviar pasta" ("Viagem/Dia 1/foto.jpg" -> "Viagem/Dia 1")
+const subPathOf = (file) => (file.webkitRelativePath || '').split('/').slice(0, -1).join('/');
 
 /** files: File[] da galeria; folderId: pasta sugerida (null = principal); album: { id, name } opcional. */
 export default function UploadPhotosModal({ files, folderId = null, album = null, onClose }) {
@@ -17,6 +21,10 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
   const [target, setTarget] = useState(folderId);
   const [status, setStatus] = useState(() => files.map(() => 'wait')); // wait | done | skipped | error
   const [sent, setSent] = useState(0); // bytes da foto atual já enviados
+  const [phase, setPhase] = useState('send'); // send: indo para o app | cloud: o app subindo para o OneDrive
+  const [newName, setNewName] = useState(null); // nome da pasta nova (null = campo fechado)
+  const [creating, setCreating] = useState(false);
+  const folderName = files[0]?.webkitRelativePath ? files[0].webkitRelativePath.split('/')[0] : null;
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
   const previews = useMemo(() => files.slice(0, PREVIEW_MAX).map((f) => URL.createObjectURL(f)), [files]);
@@ -26,7 +34,25 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
   const skipped = status.filter((s) => s === 'skipped').length;
   const failed = status.filter((s) => s === 'error').length;
   const current = files[done];
-  const pct = files.length ? ((done + (current ? sent / current.size : 0)) / files.length) * 100 : 0;
+  // Cada foto conta metade na ida até o app (bytes reais) e metade na subida para o OneDrive
+  const filePart = current ? (phase === 'send' ? 0.5 * (sent / (current.size || 1)) : 0.5) : 0;
+  const pct = files.length ? ((done + filePart) / files.length) * 100 : 0;
+
+  async function createFolder() {
+    const name = (newName || '').trim();
+    if (!name) return;
+    setCreating(true);
+    try {
+      const folder = await api.post('folders', { name, parentId: target });
+      await refresh((key) => key.startsWith('folders'));
+      setTarget(folder.id);
+      setNewName(null);
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      setCreating(false);
+    }
+  }
 
   async function start(e) {
     e.preventDefault();
@@ -38,11 +64,16 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
       form.append('file', file, file.name);
       if (target) form.append('folderId', String(target));
       if (album) form.append('albumId', String(album.id));
+      if (subPathOf(file)) form.append('subPath', subPathOf(file));
       // Hora local do arquivo (para foto sem data no EXIF), no mesmo "relógio da câmera" do backend.
       form.append('lastModified', String(file.lastModified - new Date(file.lastModified).getTimezoneOffset() * 60000));
       setSent(0);
+      setPhase('send');
       try {
-        const r = await api.upload('photos/upload', form, (loaded) => setSent(loaded));
+        const r = await api.upload('photos/upload', form, (loaded, total) => {
+          setSent(loaded);
+          if (loaded >= total) setPhase('cloud'); // chegou no app; agora ele manda para o OneDrive
+        });
         result[i] = r.skipped ? 'skipped' : 'done';
       } catch (err) {
         result[i] = 'error';
@@ -58,7 +89,7 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
   }
 
   return (
-    <ModalBase title={`Enviar ${photosText(files.length)}`} onClose={running ? undefined : onClose} onSubmit={start}
+    <ModalBase title={folderName ? `Enviar a pasta "${folderName}"` : `Enviar ${photosText(files.length)}`} onClose={running ? undefined : onClose} onSubmit={start}
       footer={finished
         ? <button type="button" className="btn primary block" onClick={onClose}>Pronto</button>
         : <button type="submit" className="btn primary block" disabled={running}>{running ? 'Enviando…' : 'Enviar'}</button>}>
@@ -70,9 +101,15 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
       {(running || finished) ? (
         <>
           <p className="label">
-            {finished ? 'Envio terminado' : `Enviando ${done + 1} de ${files.length}`}
+            {finished ? 'Envio terminado' : `Foto ${done + 1} de ${files.length}`}
           </p>
-          <div className="progress" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+          {running && current && (
+            <p className="upload-now">
+              <span>{current.name}</span>
+              <span className="muted">{phase === 'send' ? `subindo ${Math.round((sent / (current.size || 1)) * 100)}%` : 'salvando no OneDrive…'}</span>
+            </p>
+          )}
+          <div className={`progress ${running && phase === 'cloud' ? 'busy' : ''}`} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
             <i style={{ width: `${pct}%` }} />
           </div>
           {skipped > 0 && <p className="hint">{photosText(skipped)} já {skipped === 1 ? 'estava' : 'estavam'} na pasta (mesmo nome e tamanho) e {skipped === 1 ? 'foi pulada' : 'foram puladas'}.</p>}
@@ -83,8 +120,23 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
         <>
           <p className="label">Para qual pasta</p>
           <TreePicker source="folders/tree" value={target} onChange={setTarget} root="Pasta principal" />
+          {newName === null ? (
+            <button type="button" className="btn new-folder" onClick={() => setNewName('')}>
+              <IconFolderPlus size={18} aria-hidden="true" /> Nova pasta dentro da escolhida
+            </button>
+          ) : (
+            <div className="new-folder-row">
+              <input className="input" autoFocus placeholder="Nome da pasta" aria-label="Nome da pasta nova" value={newName} maxLength={255}
+                onChange={(e) => setNewName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') { e.preventDefault(); createFolder(); }
+                  if (e.key === 'Escape') { e.stopPropagation(); setNewName(null); }
+                }} />
+              <button type="button" className="btn" onClick={createFolder} disabled={creating || !newName.trim()}>Criar</button>
+            </div>
+          )}
           <p className="hint">
-            Os arquivos vão para essa pasta no OneDrive{album ? ` e entram no álbum "${album.name}"` : ''}. Fotos que já estão lá são puladas.
+            {folderName ? `A pasta "${folderName}" e as subpastas dela são criadas dentro dessa` : 'Os arquivos vão para essa pasta'} no OneDrive{album ? ` e entram no álbum "${album.name}"` : ''}. Fotos que já estão lá são puladas.
           </p>
         </>
       )}
