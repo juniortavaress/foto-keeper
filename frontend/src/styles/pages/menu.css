@@ -26,5 +26,4 @@
 .section-label { margin: 26px 20px 6px; }
 .folder-list .folder-icon { color: var(--accent); flex: none; }
 .folder-path { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-.muted-note { margin-top: 10px; color: var(--muted); font-size: 14px; }
 .settings-group .segmented { max-width: 420px; }

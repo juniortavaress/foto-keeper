@@ -48,7 +48,6 @@ export default function Menu() {
             <button key={id} type="button" aria-pressed={choice === id} onClick={() => setChoice(id)}>{label}</button>
           ))}
         </div>
-        <p className="page-note muted-note">Tamanho da grade: faça o gesto de pinça nas fotos.</p>
       </section>
       <section className="settings-group">
         <ul className="list">
