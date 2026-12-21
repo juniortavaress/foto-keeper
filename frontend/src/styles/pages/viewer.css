@@ -51,3 +51,4 @@
   .info-sheet::before { display: none; }
 }
 @keyframes panel-in { from { transform: translateX(24px); opacity: 0; } }
+.viewer > .loading { position: absolute; inset: 0; min-height: 0; } /* carregando no meio da tela */
