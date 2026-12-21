@@ -4,8 +4,9 @@
  */
 
 .viewer { position: fixed; inset: 0; z-index: 50; background: var(--viewer); color: #EDE6DA; overflow: hidden; touch-action: none; }
-.viewer-stage { position: absolute; inset: 0; width: 100%; display: grid; place-items: center; padding: 0; border: 0; background: transparent; transition: transform 0.22s ease; }
-.viewer-stage img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.viewer-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; transition: transform 0.22s ease; }
+.viewer-stage img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+.viewer:not(.bare) .viewer-stage { top: calc(env(safe-area-inset-top, 0px) + 64px); bottom: calc(72px + var(--safe-bottom)); height: auto; } /* foto inteira entre as barras */
 .viewer-bar { position: absolute; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 4px; background: rgba(11, 10, 9, 0.72); backdrop-filter: blur(8px); transition: opacity 0.18s ease, transform 0.18s ease; }
 .viewer-bar.top-bar { top: 0; padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px 6px 4px; }
 .viewer-bar.bottom-bar { bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: var(--safe-bottom); height: calc(72px + var(--safe-bottom)); }
@@ -36,3 +37,15 @@
 .viewer-nav.prev { left: 12px; }
 .viewer-nav.next { right: 12px; }
 @media (hover: none) { .viewer-nav { display: none !important; } }
+
+/* Computador: informações numa coluna à direita e a foto diminui ao lado */
+@media (min-width: 900px) {
+  .viewer-bar.bottom-bar { padding-inline: max(0px, calc((100% - 640px) / 2)); background: transparent; backdrop-filter: none; }
+  .viewer.with-info .viewer-stage, .viewer.with-info .viewer-bar { right: 360px; }
+  .viewer.with-info .viewer-nav.next { right: 372px; }
+  .viewer.with-info .viewer-bar.bottom-bar { padding-inline: max(0px, calc((100% - 640px) / 2)); }
+  .viewer.with-info .handle { display: none; }
+  .info-sheet { left: auto; top: 0; width: 360px; max-height: none; padding: 24px 24px 32px; border-radius: 0; border-left: 1px solid var(--line); animation: panel-in 0.2s ease both; }
+  .info-sheet::before { display: none; }
+}
+@keyframes panel-in { from { transform: translateX(24px); opacity: 0; } }

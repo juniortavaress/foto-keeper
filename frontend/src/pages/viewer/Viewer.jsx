@@ -117,7 +117,7 @@ export default function Viewer() {
   const deleted = !!photo.deletedAt;
 
   return (
-    <div className={`viewer ${chrome ? '' : 'bare'}`} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+    <div className={`viewer ${chrome ? '' : 'bare'} ${info ? 'with-info' : ''}`} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
       <button type="button" className="viewer-stage" style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}
         onClick={() => (info ? setInfo(false) : setChrome((c) => !c))} aria-label="Mostrar ou esconder os menus">
         <img src={photoUrl(photoId, 'large')} alt={`Foto de ${longDate(photo.takenAt)}`} />
