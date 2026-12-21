@@ -2,7 +2,7 @@
 // O + cria pasta ou envia fotos para a pasta aberta; o ⋮ renomeia, muda de lugar ou apaga a pasta.
 // Usado por: app/App.jsx
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import { refresh, useData } from '../../api/store';
@@ -15,6 +15,7 @@ import { useConfirm } from '../../shared/confirm/ConfirmContext';
 import useNodeDrop, { dragProps } from '../../shared/hooks/useNodeDrop';
 import usePhotoActions from '../../shared/hooks/usePhotoActions';
 import usePickPhotos from '../../shared/hooks/usePickPhotos';
+import DeleteFolderModal from '../../shared/ui/modals/folders/DeleteFolderModal';
 import FolderModal from '../../shared/ui/modals/folders/FolderModal';
 import PopoverMenu from '../../shared/ui/popover/PopoverMenu';
 import { useToast } from '../../shared/ui/toast/ToastProvider';
@@ -62,7 +63,7 @@ export default function Folders() {
   const folder = data?.folder;
   const upload = usePickPhotos({ folderId: folder?.id ?? null });
   const [menu, setMenu] = useState(null); // 'add' | 'more'
-  const [modal, setModal] = useState(null); // 'create' | 'edit'
+  const [modal, setModal] = useState(null); // 'create' | 'edit' | 'deleting'
   const [fileOver, setFileOver] = useState(false);
   const photoActions = usePhotoActions();
   const { drop: dropFiles } = upload;
@@ -86,6 +87,16 @@ export default function Folders() {
     return () => events.forEach(([t, fn]) => window.removeEventListener(t, fn));
   }, [dropFiles]);
 
+  // Fim do modal de apagar: com sucesso, volta para a pasta de cima
+  const afterDelete = useCallback(async (ok) => {
+    setModal(null);
+    if (ok) {
+      toast(`Pasta "${folder.name}" apagada`);
+      navigate(folder.parentId ? `/pastas/${folder.parentId}` : '/pastas', { replace: true });
+    }
+    await refresh((key) => key !== `folders/${folder.id}`);
+  }, [folder, navigate, toast]);
+
   async function remove() {
     // Diz exatamente o que vai junto antes de apagar
     const { photos = 0, folders = 0 } = folder.contents || {};
@@ -97,15 +108,7 @@ export default function Folders() {
         : 'A pasta está vazia. Ela vai para a lixeira do OneDrive.',
       confirmLabel: photos ? 'Apagar com as fotos' : 'Apagar',
     });
-    if (!ok) return;
-    try {
-      await api.del(`folders/${folder.id}${parts.length ? '?withPhotos=1' : ''}`);
-      await refresh(() => true);
-      toast(`Pasta "${folder.name}" apagada`);
-      navigate(folder.parentId ? `/pastas/${folder.parentId}` : '/pastas', { replace: true });
-    } catch (err) {
-      toast(err.message);
-    }
+    if (ok) setModal('deleting');
   }
 
   const addItems = [
@@ -149,6 +152,7 @@ export default function Folders() {
       {menu && <PopoverMenu label={menu === 'add' ? 'Criar ou enviar' : 'Opções da pasta'} items={menu === 'add' ? addItems : moreItems} onClose={() => setMenu(null)} />}
       {modal === 'create' && <FolderModal parentId={folder?.id ?? null} onClose={() => setModal(null)} />}
       {modal === 'edit' && <FolderModal folder={folder} onClose={() => setModal(null)} />}
+      {modal === 'deleting' && <DeleteFolderModal folder={folder} onDone={afterDelete} />}
       {upload.element}
       {fileOver && (
         <div className="file-drop" aria-hidden="true">

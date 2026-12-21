@@ -57,7 +57,8 @@ def test_folder_with_photos_and_subfolders_goes_to_the_trash(client, onedrive):
     upload(client, trip, name="a.jpg")
     photo = upload(client, day, name="b.jpg").get_json()["photo"]
     assert client.get(f"/api/folders/{trip}").get_json()["folder"]["contents"] == {"photos": 2, "folders": 1}
-    assert client.delete(f"/api/folders/{trip}?withPhotos=1").status_code == 204
+    assert client.delete(f"/api/folders/{trip}?withPhotos=1&opId=del1").status_code == 204
+    assert client.get("/api/folders/progress/del1").get_json() == {"pct": 100, "step": "pronto"}
     assert client.get("/api/folders").get_json()["folders"] == []
     assert all(i.get("deleted") for i in onedrive.items.values() if i["name"] in ("a.jpg", "b.jpg"))
     client.post("/api/photos/restore", json={"ids": [photo["id"]]})

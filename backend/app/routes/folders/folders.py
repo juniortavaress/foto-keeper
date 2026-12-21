@@ -43,5 +43,12 @@ def update(folder_id):
 @folders_bp.delete("/<int:folder_id>")
 @login_required
 def delete(folder_id):
-    folder_service.delete(folder_id, request.args.get("withPhotos") == "1")
+    folder_service.delete(folder_id, request.args.get("withPhotos") == "1", request.args.get("opId"))
     return "", 204
+
+
+@folders_bp.get("/progress/<op_id>")
+@login_required
+def progress(op_id):
+    """Andamento de apagar pasta: {"pct", "step"} ("3/10" = foto 3 de 10 indo para a lixeira)."""
+    return jsonify(folder_service.delete_progress(op_id))

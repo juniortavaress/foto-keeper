@@ -256,14 +256,17 @@ describe('Folders', () => {
     const calls = mockApi({
       'GET folders/3': { folder: { id: 3, name: 'Viagem', parentId: null, contents: { photos: 5, folders: 1 } }, path: [{ id: 3, name: 'Viagem' }], fullPath: 'Fotos/Viagem', folders: [], photos: [photo()] },
       'GET folders/tree': folderTree,
-      'DELETE folders/3?withPhotos=1': null,
+      'DELETE folders/3': null,
+      'GET folders/progress/x': { pct: 50, step: '3/5' },
     });
     renderApp(<Folders />, { path: '/pastas/3', route: '/pastas/:id' });
     await userEvent.click(await screen.findByRole('button', { name: 'Mais opções' }));
     await userEvent.click(screen.getByRole('menuitem', { name: /Apagar pasta/ }));
     expect(await screen.findByText(/Vai junto: 5 fotos e 1 subpasta/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Apagar com as fotos' }));
-    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === 'folders/3?withPhotos=1')).toBe(true));
+    const call = await waitFor(() => calls.find((c) => c.method === 'DELETE'));
+    expect(call.path).toMatch(/^folders\/3\?opId=\w+&withPhotos=1$/);
+    expect(await screen.findByText('Pasta "Viagem" apagada')).toBeInTheDocument();
   });
 
   it('moves photos by dragging them onto a folder', async () => {

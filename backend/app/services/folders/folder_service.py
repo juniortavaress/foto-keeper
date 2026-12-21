@@ -9,6 +9,7 @@ from app.core.extensions import db
 from app.models import Folder, Photo
 from app.services.onedrive import drive
 from app.services.onedrive.change_log import record
+from app.services.photos import upload_progress as progress
 
 BAD_CHARS = '\\/:*?"<>|'
 
@@ -201,7 +202,7 @@ def contents(folder: Folder) -> dict:
     return {"photos": photos, "folders": len(ids) - 1}
 
 
-def delete(folder_id: int, with_photos: bool = False) -> None:
+def delete(folder_id: int, with_photos: bool = False, op_id: str | None = None) -> None:
     """Apaga a pasta. Com fotos ou subpastas, só com with_photos: as fotos vão uma a uma para a lixeira
     (assim cada uma volta para o lugar dela ao restaurar, recriando a pasta)."""
     folder = get(folder_id)
@@ -213,7 +214,8 @@ def delete(folder_id: int, with_photos: bool = False) -> None:
     if (active or len(tree) > 1) and not with_photos:
         raise ApiError("A pasta não está vazia. Confirme para mandar as fotos para a lixeira junto.", 409)
     stamp = datetime.now(timezone.utc)
-    for photo in active:
+    for n, photo in enumerate(active):
+        progress.set(op_id, 95 * n / len(active), f"{n + 1}/{len(active)}")
         drive.trash_file(photo)
         photo.deleted_at = stamp
         photo.trash_path = names_of(photo.folder)
@@ -222,6 +224,7 @@ def delete(folder_id: int, with_photos: bool = False) -> None:
     for f in tree:
         Photo.query.filter(Photo.folder_id == f.id, Photo.trash_path.is_(None)).update({"trash_path": names_of(f)})
     Photo.query.filter(Photo.folder_id.in_(ids)).update({"folder_id": folder.parent_id})
+    progress.set(op_id, 95, "pasta")
     drive.delete_folder(folder)  # leva as subpastas junto
     what = f" com {len(active)} foto(s) para a lixeira" if active else ""
     record("delete_folder", f'Pasta "{path_of(folder)}" apagada{what}')
@@ -229,3 +232,8 @@ def delete(folder_id: int, with_photos: bool = False) -> None:
         db.session.delete(f)
         db.session.flush()
     db.session.commit()
+    progress.set(op_id, 100, "pronto")
+
+
+def delete_progress(op_id: str) -> dict:
+    return progress.get_step(op_id)

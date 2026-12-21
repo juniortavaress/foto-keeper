@@ -1,15 +1,5 @@
 // Chamadas a API do backend (/api/...), com envio de foto que informa o progresso.
-// Usado por:
-//   - api/store.js
-//   - pages/albums/Albums.jsx
-//   - pages/folders/Folders.jsx
-//   - pages/onedrive/OneDrive.jsx
-//   - shared/auth/AuthContext.jsx
-//   - shared/hooks/usePhotoActions.js
-//   - shared/ui/modals/folders/FolderModal.jsx
-//   - shared/ui/modals/library/CreateNodeModal.jsx
-//   - shared/ui/modals/library/EditNodeModal.jsx
-//   - shared/ui/modals/photos/UploadPhotosModal.jsx
+// Usado por: vários arquivos (11 no total)
 
 export class ApiError extends Error {
   constructor(message, status) {
