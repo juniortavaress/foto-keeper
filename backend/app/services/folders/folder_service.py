@@ -1,4 +1,6 @@
 """Pastas: o espelho exato dos arquivos do OneDrive. Tudo que muda aqui muda lá na hora."""
+from datetime import datetime, timezone
+
 from flask import current_app
 from sqlalchemy import func
 
@@ -82,7 +84,7 @@ def children_of(folder_id) -> dict:
              .order_by(Photo.taken_at.desc(), Photo.id.desc()).all())
     covers = _covers([f.id for f in kids])
     return {
-        "folder": {"id": folder.id, "name": folder.name, "parentId": folder.parent_id} if folder else None,
+        "folder": {"id": folder.id, "name": folder.name, "parentId": folder.parent_id, "contents": contents(folder)} if folder else None,
         "path": breadcrumb(folder),
         "fullPath": path_of(folder),
         "folders": [{"id": f.id, "name": f.name, "photos": photos.get(f.id, 0), "folders": subs.get(f.id, 0),
@@ -183,17 +185,47 @@ def update(folder_id: int, body: dict) -> dict:
     return _summary(folder)
 
 
-def delete(folder_id: int) -> None:
-    """Só pasta vazia (sem subpastas e sem fotos, nem na lixeira do app)."""
+def _subtree(folder: Folder) -> list[Folder]:
+    """A pasta e todas as de dentro, as mais fundas primeiro (ordem para apagar)."""
+    out = []
+    for child in folder.children:
+        out.extend(_subtree(child))
+    out.append(folder)
+    return out
+
+
+def contents(folder: Folder) -> dict:
+    """Quanto vai junto se a pasta for apagada: fotos (fora da lixeira) e subpastas, em qualquer nível."""
+    ids = [f.id for f in _subtree(folder)]
+    photos = Photo.query.filter(Photo.folder_id.in_(ids), Photo.deleted_at.is_(None)).count()
+    return {"photos": photos, "folders": len(ids) - 1}
+
+
+def delete(folder_id: int, with_photos: bool = False) -> None:
+    """Apaga a pasta. Com fotos ou subpastas, só com with_photos: as fotos vão uma a uma para a lixeira
+    (assim cada uma volta para o lugar dela ao restaurar, recriando a pasta)."""
     folder = get(folder_id)
     if folder is None:
         raise ApiError("A pasta principal não pode ser apagada.", 422)
-    if folder.children or Photo.query.filter(Photo.folder_id == folder.id, Photo.deleted_at.is_(None)).first():
-        raise ApiError("Esvazie a pasta antes de apagar.", 409)
-    # Fotos dela na lixeira sobem de pasta; o trash_path guarda o caminho para recriar ao restaurar
-    Photo.query.filter(Photo.folder_id == folder.id, Photo.trash_path.is_(None)).update({"trash_path": names_of(folder)})
-    Photo.query.filter(Photo.folder_id == folder.id).update({"folder_id": folder.parent_id})
-    drive.delete_folder(folder)
-    record("delete_folder", f'Pasta vazia "{path_of(folder)}" apagada')
-    db.session.delete(folder)
+    tree = _subtree(folder)
+    ids = [f.id for f in tree]
+    active = Photo.query.filter(Photo.folder_id.in_(ids), Photo.deleted_at.is_(None)).all()
+    if (active or len(tree) > 1) and not with_photos:
+        raise ApiError("A pasta não está vazia. Confirme para mandar as fotos para a lixeira junto.", 409)
+    stamp = datetime.now(timezone.utc)
+    for photo in active:
+        drive.trash_file(photo)
+        photo.deleted_at = stamp
+        photo.trash_path = names_of(photo.folder)
+        db.session.commit()
+    # As da lixeira (de antes ou de agora) sobem para fora da pasta; o trash_path guarda o caminho
+    for f in tree:
+        Photo.query.filter(Photo.folder_id == f.id, Photo.trash_path.is_(None)).update({"trash_path": names_of(f)})
+    Photo.query.filter(Photo.folder_id.in_(ids)).update({"folder_id": folder.parent_id})
+    drive.delete_folder(folder)  # leva as subpastas junto
+    what = f" com {len(active)} foto(s) para a lixeira" if active else ""
+    record("delete_folder", f'Pasta "{path_of(folder)}" apagada{what}')
+    for f in tree:
+        db.session.delete(f)
+        db.session.flush()
     db.session.commit()

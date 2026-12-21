@@ -43,5 +43,5 @@ def update(folder_id):
 @folders_bp.delete("/<int:folder_id>")
 @login_required
 def delete(folder_id):
-    folder_service.delete(folder_id)
+    folder_service.delete(folder_id, request.args.get("withPhotos") == "1")
     return "", 204

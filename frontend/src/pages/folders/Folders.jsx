@@ -87,10 +87,19 @@ export default function Folders() {
   }, [dropFiles]);
 
   async function remove() {
-    const ok = await confirm({ title: `Apagar a pasta "${folder.name}"?`, message: 'Só dá para apagar vazia. Ela vai para a lixeira do OneDrive.' });
+    // Diz exatamente o que vai junto antes de apagar
+    const { photos = 0, folders = 0 } = folder.contents || {};
+    const parts = [photos && photosText(photos), folders && plural(folders, 'subpasta', 'subpastas')].filter(Boolean);
+    const ok = await confirm({
+      title: `Apagar a pasta "${folder.name}"?`,
+      message: parts.length
+        ? `Vai junto: ${parts.join(' e ')}. As fotos vão para a lixeira (aqui e no OneDrive) e dá para recuperar pelo Menu › Lixeira por 30 dias.`
+        : 'A pasta está vazia. Ela vai para a lixeira do OneDrive.',
+      confirmLabel: photos ? 'Apagar com as fotos' : 'Apagar',
+    });
     if (!ok) return;
     try {
-      await api.del(`folders/${folder.id}`);
+      await api.del(`folders/${folder.id}${parts.length ? '?withPhotos=1' : ''}`);
       await refresh(() => true);
       toast(`Pasta "${folder.name}" apagada`);
       navigate(folder.parentId ? `/pastas/${folder.parentId}` : '/pastas', { replace: true });

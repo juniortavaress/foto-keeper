@@ -252,6 +252,20 @@ describe('Albums', () => {
 });
 
 describe('Folders', () => {
+  it('deletes a folder with photos after saying what goes to the trash', async () => {
+    const calls = mockApi({
+      'GET folders/3': { folder: { id: 3, name: 'Viagem', parentId: null, contents: { photos: 5, folders: 1 } }, path: [{ id: 3, name: 'Viagem' }], fullPath: 'Fotos/Viagem', folders: [], photos: [photo()] },
+      'GET folders/tree': folderTree,
+      'DELETE folders/3?withPhotos=1': null,
+    });
+    renderApp(<Folders />, { path: '/pastas/3', route: '/pastas/:id' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais opções' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /Apagar pasta/ }));
+    expect(await screen.findByText(/Vai junto: 5 fotos e 1 subpasta/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar com as fotos' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === 'folders/3?withPhotos=1')).toBe(true));
+  });
+
   it('moves photos by dragging them onto a folder', async () => {
     const calls = mockApi({
       'GET folders': { folder: null, path: [], fullPath: 'Fotos', folders: [{ id: 20, name: '2026', photos: 0, folders: 0 }], photos: [photo({ id: 7 })] },

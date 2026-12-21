@@ -27,7 +27,7 @@ def test_rename_move_and_delete_change_onedrive(client, onedrive):
     assert client.post("/api/folders", json={"name": "passeios", "parentId": a}).status_code == 409
 
     upload(client, b)
-    assert client.delete(f"/api/folders/{b}").status_code == 409  # tem foto
+    assert client.delete(f"/api/folders/{b}").status_code == 409  # tem foto, sem confirmar
     assert client.delete(f"/api/folders/{a}").status_code == 409  # tem subpasta
     empty = make_folder(client, "Vazia")
     assert client.delete(f"/api/folders/{empty}").status_code == 204
@@ -49,3 +49,17 @@ def test_deleted_folder_is_recreated_when_photo_is_restored(client, onedrive):
     assert client.get(f"/api/photos/{photo['id']}").get_json()["folder"]["path"] == "Fotos/2026/Viagem"
     item = next(i for i in onedrive.items.values() if i.get("size") and not i.get("folder"))
     assert onedrive.path(item["parent"]) == "Fotos/2026/Viagem"
+
+
+def test_folder_with_photos_and_subfolders_goes_to_the_trash(client, onedrive):
+    trip = make_folder(client, "Viagem")
+    day = make_folder(client, "Dia 1", trip)
+    upload(client, trip, name="a.jpg")
+    photo = upload(client, day, name="b.jpg").get_json()["photo"]
+    assert client.get(f"/api/folders/{trip}").get_json()["folder"]["contents"] == {"photos": 2, "folders": 1}
+    assert client.delete(f"/api/folders/{trip}?withPhotos=1").status_code == 204
+    assert client.get("/api/folders").get_json()["folders"] == []
+    assert all(i.get("deleted") for i in onedrive.items.values() if i["name"] in ("a.jpg", "b.jpg"))
+    client.post("/api/photos/restore", json={"ids": [photo["id"]]})
+    item = next(i for i in onedrive.items.values() if i["name"] == "b.jpg")
+    assert onedrive.path(item["parent"]) == "Fotos/Viagem/Dia 1"
