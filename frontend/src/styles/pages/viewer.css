@@ -57,3 +57,7 @@
 .viewer-stage { isolation: isolate; }
 .viewer-stage img.blurry { position: absolute; inset: 0; }
 .viewer-stage img.loading-sharp { position: absolute; inset: 0; opacity: 0; }
+/* Aviso discreto de que a versão boa ainda está chegando: anel pequeno no canto de baixo */
+.sharp-loading { position: absolute; z-index: 2; right: 16px; bottom: calc(88px + var(--safe-bottom)); width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: rgba(255, 255, 255, 0.85); animation: spin 0.8s linear infinite; pointer-events: none; }
+.viewer.bare .sharp-loading { bottom: calc(16px + var(--safe-bottom)); }
+@media (min-width: 900px) { .viewer.with-info .sharp-loading { right: 376px; } }

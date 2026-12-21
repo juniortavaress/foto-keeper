@@ -120,6 +120,7 @@ export default function Viewer() {
     return (
       <div className="viewer">
         {error ? <Loading error={error} /> : <div className="viewer-stage"><img className="blurry" src={photoUrl(photoId)} alt="" /></div>}
+        {!error && <span className="sharp-loading" role="status" aria-label="Carregando a foto" />}
       </div>
     );
   }
@@ -141,6 +142,7 @@ export default function Viewer() {
         </button>
       )}
 
+      {!photo.video && sharp !== photoId && <span className="sharp-loading" role="status" aria-label="Carregando a foto" />}
       <header className="viewer-bar top-bar">
         <button type="button" className="icon-btn" onClick={close} aria-label="Fechar"><IconBack {...ICON} /></button>
         <div className="when">
