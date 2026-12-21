@@ -45,3 +45,10 @@ def update(node_id):
 def delete(node_id):
     node_service.delete(node_id)
     return "", 204
+
+
+@library_bp.post("/reorder")
+@login_required
+def reorder():
+    body = _body()
+    return jsonify(node_service.reorder(body.get("parentId"), body.get("ids")))

@@ -48,22 +48,25 @@ export const dragProps = (getIds, getUrls) => dragOf(DRAG_TYPE, getIds, getUrls)
 
 // Perto da borda de cima ou de baixo = reordenar; no meio = soltar dentro
 const EDGE = 0.28;
-const edgeOf = (e) => {
+// axis 'y' (lista) olha em cima/embaixo; 'x' (grade) esquerda/direita. Sem "soltar dentro", a metade decide.
+const edgeOf = (e, axis, into) => {
   const r = e.currentTarget.getBoundingClientRect();
-  const y = (e.clientY - r.top) / (r.height || 1);
-  return y < EDGE ? 'before' : y > 1 - EDGE ? 'after' : null;
+  const t = axis === 'x' ? (e.clientX - r.left) / (r.width || 1) : (e.clientY - r.top) / (r.height || 1);
+  if (!into) return t < 0.5 ? 'before' : 'after';
+  return t < EDGE ? 'before' : t > 1 - EDGE ? 'after' : null;
 };
 
 /**
  * Faz do elemento um alvo: { over, edge, props }. onDrop(ids) recebe cartões soltos (sem o próprio alvo);
- * onPhotos(ids) fotos; onReorder(ids, 'before' | 'after') quando o cartão cai na borda do alvo.
+ * onPhotos(ids) fotos; onReorder(ids, 'before' | 'after') quando o cartão cai na borda do alvo; axis: 'y' lista, 'x' grade.
  */
-export default function useNodeDrop(onDrop, selfId, onPhotos, onReorder) {
+export default function useNodeDrop(onDrop, selfId, onPhotos, onReorder, axis = 'y') {
   const [over, setOver] = useState(false);
   const [edge, setEdge] = useState(null);
-  if (!onDrop && !onPhotos) return { over: false, edge: null, props: {} };
-  const accepts = (e) => (onDrop && e.dataTransfer.types.includes(DRAG_TYPE)) || (onPhotos && e.dataTransfer.types.includes(PHOTOS_TYPE));
-  const cardEdge = (e) => (onReorder && e.dataTransfer.types.includes(DRAG_TYPE) ? edgeOf(e) : null);
+  if (!onDrop && !onPhotos && !onReorder) return { over: false, edge: null, props: {} };
+  const cards = (e) => e.dataTransfer.types.includes(DRAG_TYPE);
+  const accepts = (e) => ((onDrop || onReorder) && cards(e)) || (onPhotos && e.dataTransfer.types.includes(PHOTOS_TYPE));
+  const cardEdge = (e) => (onReorder && cards(e) ? edgeOf(e, axis, Boolean(onDrop)) : null);
   const leave = () => { setOver(false); setEdge(null); };
   return {
     over,

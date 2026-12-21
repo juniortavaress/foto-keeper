@@ -22,8 +22,8 @@ function meta(node) {
  * onDropNode(ids): faz do cartão (coleção) um lugar para soltar cartões arrastados; dragIds(node): o que vai junto ao arrastar.
  * selecting/selected/onHold/onToggle: seleção (segurar começa; no modo seleção, tocar marca).
  */
-export default function NodeCard({ node, to, note, onDropNode, selecting, selected, onHold, onToggle, dragIds }) {
-  const drop = useNodeDrop(onDropNode, node.id);
+export default function NodeCard({ node, to, note, onDropNode, onReorder, selecting, selected, onHold, onToggle, dragIds }) {
+  const drop = useNodeDrop(onDropNode, node.id, undefined, onReorder && ((ids, place) => onReorder(ids, node, place)), 'x');
   const hold = useHold(() => onHold?.(node));
   // No modo seleção, tocar marca/desmarca em vez de abrir
   const click = (e) => {
@@ -38,7 +38,7 @@ export default function NodeCard({ node, to, note, onDropNode, selecting, select
   const covers = node.covers || [];
   const mosaic = node.kind === 'collection' && covers.length > 1;
   return (
-    <Link to={to || `/albuns/${node.id}`} className={`card ${drop.over ? 'drop-over' : ''} ${selected ? 'on' : ''}`}
+    <Link to={to || `/albuns/${node.id}`} className={`card ${drop.over ? 'drop-over' : ''} ${drop.edge ? `drop-${drop.edge}` : ''} ${selected ? 'on' : ''}`}
       aria-pressed={selecting && selectable ? Boolean(selected) : undefined} onClick={click}
       onContextMenu={selectable ? (e) => e.preventDefault() : undefined}
       {...(node.id ? dragProps(() => (dragIds ? dragIds(node) : [node.id]), () => (node.covers || []).map((c) => photoUrl(c))) : {})} {...drop.props} {...(selectable ? hold.handlers : {})}>

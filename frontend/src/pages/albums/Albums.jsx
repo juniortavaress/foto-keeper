@@ -24,10 +24,10 @@ import NodeCard from './components/NodeCard';
 
 const ICON = { size: 24, strokeWidth: 1.8, 'aria-hidden': true };
 
-function Cards({ children: nodes, loose, moveInto, selection }) {
+function Cards({ children: nodes, loose, moveInto, reorder, selection }) {
   // Arrastar um cartão selecionado leva todos os selecionados
   const dragIds = (n) => (selection.ids.has(n.id) ? [...selection.ids] : [n.id]);
-  const pick = { selecting: selection.active, onHold: selection.start, onToggle: selection.toggle, dragIds };
+  const pick = { selecting: selection.active, onHold: selection.start, onToggle: selection.toggle, dragIds, onReorder: reorder };
   const collections = nodes.filter((n) => n.kind === 'collection');
   const albums = nodes.filter((n) => n.kind === 'album');
   // "Sem álbum" aparece no início, entre os álbuns, só quando tem foto.
@@ -137,6 +137,22 @@ export default function Albums() {
     </>
   );
   // Soltar um cartão numa coleção (ou na trilha, para tirar da coleção) muda ele de lugar
+  // Cartão solto na borda de outro do mesmo tipo: muda a ordem deste nível (coleções e álbuns ficam cada um no seu grupo)
+  async function reorder(ids, target, place) {
+    const kids = data.children;
+    const moving = kids.filter((n) => ids.includes(n.id));
+    if (moving.length !== ids.length || moving.some((n) => n.kind !== target.kind)) return;
+    const rest = kids.filter((n) => !ids.includes(n.id)).map((n) => n.id);
+    const at = rest.indexOf(target.id) + (place === 'after' ? 1 : 0);
+    const next = [...rest.slice(0, at), ...moving.map((n) => n.id), ...rest.slice(at)];
+    try {
+      await api.post('nodes/reorder', { parentId: data.node?.id ?? null, ids: next });
+      await refresh((k) => k.startsWith('nodes'));
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+
   async function moveInto(ids, parentId, parentName) {
     const moving = data.children.find((n) => n.id === ids[0]);
     try {
@@ -194,7 +210,7 @@ export default function Albums() {
 
   return (
     <Layout {...layout} header={selectionHeader || undefined}>
-      {data.children.length || data.loose?.photos ? <Cards loose={data.loose} moveInto={moveInto} selection={selection}>{data.children}</Cards> : (
+      {data.children.length || data.loose?.photos ? <Cards loose={data.loose} moveInto={moveInto} reorder={reorder} selection={selection}>{data.children}</Cards> : (
         <EmptyState icon={IconAlbums} title={node ? 'Coleção vazia' : 'Nenhum álbum ainda'}
           subtitle={node ? 'Crie álbuns ou outras coleções aqui dentro.' : 'Crie coleções (ex.: 2026) e álbuns do seu jeito. As pastas do OneDrive ficam na aba Pastas.'}>
           <button type="button" className="btn primary" onClick={() => setCreating(node ? 'album' : 'collection')}>

@@ -72,3 +72,7 @@
 /* "Fotos" logo acima do ano, os dois juntos (o ano encosta no rótulo) */
 .section-label.photos-label { margin-top: 24px; margin-bottom: 0; }
 .photos-label + div > section:first-child > .year-label { margin-top: 6px; }
+/* Reordenar álbuns e coleções: linha verde do lado onde o cartão vai entrar (no meio do vão da grade) */
+.card.drop-before::before, .card.drop-after::after { content: ''; position: absolute; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+.card.drop-before::before { left: -8px; }
+.card.drop-after::after { right: -8px; }

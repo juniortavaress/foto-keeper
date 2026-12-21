@@ -41,6 +41,7 @@ class Node(db.Model):
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)
     # Álbum no OneDrive: nasce junto com a primeira foto (o Graph não cria álbum vazio).
     onedrive_album_id = db.Column(db.String(64), unique=True)
+    position = db.Column(db.Integer)  # ordem escolhida arrastando; vazio = depois das ordenadas
 
     parent = db.relationship("Node", remote_side=[id], backref=db.backref("children", lazy="select"))
 

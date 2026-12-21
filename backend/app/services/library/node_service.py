@@ -88,10 +88,11 @@ def summarize(nodes: list[Node]) -> list[dict]:
 
 
 def _sorted(nodes):
-    # Coleções primeiro; anos (nomes numéricos) do mais novo ao mais antigo; o resto em ordem alfabética.
+    # Coleções primeiro; depois a ordem arrastada; sem ordem: anos do mais novo ao mais antigo, o resto por nome.
     def key(n):
         numeric = n.name.isdigit()
-        return (n.kind != "collection", not numeric, -int(n.name) if numeric else 0, n.name.lower())
+        return (n.kind != "collection", n.position is None, n.position or 0,
+                not numeric, -int(n.name) if numeric else 0, n.name.lower())
     return sorted(nodes, key=key)
 
 
@@ -196,3 +197,14 @@ def delete(node_id: int) -> None:
     AlbumPhoto.query.filter(AlbumPhoto.node_id == node.id).delete()
     db.session.delete(node)
     db.session.commit()
+
+
+def reorder(parent_id, ids) -> dict:
+    """Guarda a ordem de coleções e álbuns de um nível (só no app)."""
+    kids = {n.id: n for n in Node.query.filter(Node.parent_id == parent_id if parent_id else Node.parent_id.is_(None))}
+    if not isinstance(ids, list) or set(ids) != set(kids):
+        raise ApiError("A lista não bate com o que está neste lugar. Recarregue e tente de novo.", 400)
+    for i, node_id in enumerate(ids):
+        kids[node_id].position = i
+    db.session.commit()
+    return {"changed": len(ids)}

@@ -96,3 +96,13 @@ def test_login_is_throttled(anon):
     for _ in range(5):
         anon.post("/api/login", json={"password": "errada"})
     assert anon.post("/api/login", json={"password": "s3cret"}).status_code == 429
+
+
+def test_reorder_albums_and_collections(client):
+    ids = [client.post("/api/nodes", json={"name": n, "kind": "album"}).get_json()["id"] for n in ("A", "B")]
+    col = client.post("/api/nodes", json={"name": "Col", "kind": "collection"}).get_json()["id"]
+    names = lambda: [n["name"] for n in client.get("/api/nodes").get_json()["children"]]  # noqa: E731
+    assert names() == ["Col", "A", "B"]
+    assert client.post("/api/nodes/reorder", json={"parentId": None, "ids": [col, ids[1], ids[0]]}).status_code == 200
+    assert names() == ["Col", "B", "A"]
+    assert client.post("/api/nodes/reorder", json={"parentId": None, "ids": ids}).status_code == 400
