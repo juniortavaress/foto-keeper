@@ -146,6 +146,20 @@ describe('Albums', () => {
     expect(screen.getByRole('link', { name: /Sem álbum/ })).toHaveAttribute('href', '/albuns/sem-album');
   });
 
+  it('moves an album into a collection by drag and drop', async () => {
+    const calls = mockApi({ 'GET nodes': root, 'PATCH nodes/4': { id: 4 } });
+    renderApp(<Albums />);
+    const album = (await screen.findByText('Comidas')).closest('a');
+    const collection = screen.getByText('2026').closest('a');
+    const data = {};
+    const dataTransfer = { types: ['application/x-node-id'], setData: (k, v) => { data[k] = v; }, getData: (k) => data[k] };
+    fireEvent.dragStart(album, { dataTransfer });
+    fireEvent.dragOver(collection, { dataTransfer });
+    fireEvent.drop(collection, { dataTransfer });
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH').body).toEqual({ parentId: 1 }));
+    expect(await screen.findByText('"Comidas" agora está em "2026"')).toBeInTheDocument();
+  });
+
   it('creates a collection from the + menu, saying it lives only in the app', async () => {
     const calls = mockApi({ 'GET nodes': root, 'GET nodes/tree': tree, 'POST nodes': { id: 9, name: '2027', kind: 'collection' } });
     renderApp(<Albums />);

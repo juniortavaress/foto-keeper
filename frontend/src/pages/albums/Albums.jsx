@@ -22,6 +22,19 @@ import NodeCard from './components/NodeCard';
 const ICON = { size: 24, strokeWidth: 1.8, 'aria-hidden': true };
 
 function Cards({ children: nodes, loose }) {
+  const toast = useToast();
+  // Soltar um cartão em cima de uma coleção move ele para dentro dela
+  async function moveInto(id, target) {
+    const moving = nodes.find((n) => n.id === id);
+    try {
+      await api.patch(`nodes/${id}`, { parentId: target.id });
+      await refresh(() => true);
+      toast(`"${moving?.name ?? 'Item'}" agora está em "${target.name}"`);
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+
   const collections = nodes.filter((n) => n.kind === 'collection');
   const albums = nodes.filter((n) => n.kind === 'album');
   // "Sem álbum" aparece no início, entre os álbuns, só quando tem foto.
@@ -33,7 +46,7 @@ function Cards({ children: nodes, loose }) {
   return (
     <>
       {both && <p className="label section-label">Coleções</p>}
-      {collections.length > 0 && <div className="cards">{collections.map((n) => <NodeCard key={n.id} node={n} />)}</div>}
+      {collections.length > 0 && <div className="cards">{collections.map((n) => <NodeCard key={n.id} node={n} onDropNode={(id) => moveInto(id, n)} />)}</div>}
       {both && <p className="label section-label">Álbuns</p>}
       {(albums.length > 0 || looseCard) && <div className="cards">{looseCard}{albums.map((n) => <NodeCard key={n.id} node={n} />)}</div>}
     </>

@@ -39,3 +39,5 @@
   .photo-grid, .cards { padding-left: 32px; padding-right: 32px; }
   .day-label, .year-label, .section-label { margin-left: 32px; }
 }
+/* Coleção destacada enquanto um álbum é arrastado por cima */
+.card.drop-over .card-cover { outline: 2px solid var(--accent); outline-offset: 3px; }
