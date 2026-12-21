@@ -4,9 +4,9 @@
 //   - pages/favorites/Favorites.jsx
 //   - pages/folders/Folders.jsx
 //   - pages/loose-photos/LoosePhotos.jsx
-//   - pages/onedrive/OneDrive.jsx
 //   - pages/photos/Photos.jsx
 //   - pages/trash/Trash.jsx
+//   - shared/ui/modals/onedrive/HistoryModal.jsx
 
 export default function EmptyState({ icon: Icon, title, subtitle, children }) {
   return (

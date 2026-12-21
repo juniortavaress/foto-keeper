@@ -93,3 +93,24 @@ def test_sync_brings_changes_made_directly_in_onedrive(client, onedrive):
     assert [f["name"] for f in client.get("/api/folders").get_json()["folders"]] == ["Viagem 2026"]
     assert client.get("/api/photos?view=trash").get_json() == []
     assert onedrive.alive(a)
+
+
+def test_change_root_keeps_photos_inside_and_drops_the_rest(client, onedrive):
+    scenario(onedrive)
+    client.post("/api/onedrive/import")
+    names = [f["name"] for f in client.get("/api/onedrive/folders?path=Pessoal/Fotos").get_json()]
+    assert names == ["2026"]
+    names_by_id = lambda: {p["id"]: client.get(f"/api/photos/{p['id']}").get_json()["filename"]  # noqa: E731
+                           for p in client.get("/api/photos").get_json()}
+    kept = next(i for i, n in names_by_id().items() if n == "a.jpg")
+    client.post("/api/photos/favorite", json={"ids": [kept]})
+
+    status = client.post("/api/onedrive/root", json={"path": "Pessoal/Fotos/2026"}).get_json()
+    assert status["root"] == "Pessoal/Fotos/2026" and status["import"]["state"] == "done"
+    assert sorted(names_by_id().values()) == ["a.jpg", "b.jpg", "c.jpg"]  # solta.jpg ficou fora
+    assert client.get(f"/api/photos/{kept}").get_json()["favorite"] is True
+    assert sorted(f["name"] for f in client.get("/api/folders").get_json()["folders"]) == ["12.06 - Peri", "Galeria"]
+
+
+def test_change_root_needs_an_existing_folder(client, onedrive):
+    assert client.post("/api/onedrive/root", json={"path": "Pessoal/Nada"}).status_code >= 400

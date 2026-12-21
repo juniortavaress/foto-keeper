@@ -21,26 +21,28 @@
 .error-text { color: var(--danger); }
 
 /* Tela do OneDrive: status, fatos em linhas e o histórico, tudo na mesma coluna e sem cartão. */
-.od-card { margin: 8px var(--gutter) 0; }
-.od-title { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 17px; font-weight: 600; }
-.od-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--muted) 18%, transparent); }
-.od-title .dot.ok { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 18%, transparent); }
-.od-note { margin: 8px 0 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
+.od-card { margin: 8px var(--gutter) 0; padding: 4px 20px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.od-head, .od-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.od-row .label { margin: 0 0 2px; }
+.od-row p:not(.label) { margin: 0; color: var(--text-2); font-size: 15px; overflow-wrap: anywhere; }
+.od-head .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 18%, transparent); }
+.od-title { margin: 0; font-size: 17px; font-weight: 700; }
+.od-note { margin: 2px 0 0; color: var(--text-2); font-size: 15px; line-height: 1.45; }
+.od-card .grow { flex: 1; min-width: 0; }
+.link-btn.danger { color: var(--danger); }
+.od-card .od-row:last-child { border-bottom: 0; padding-bottom: 6px; }
+.od-link { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; text-align: left; }
+.od-link .label { display: block; margin: 0 0 2px; }
+.od-sub { color: var(--text-2); font-size: 15px; }
+.od-row .icon-btn { color: var(--accent); }
+.spinning { animation: spin 0.9s linear infinite; }
+.root-path { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); color: var(--text-2); font-size: 13px; overflow-wrap: anywhere; }
 .od-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .device-code { margin: 14px 0 0; padding: 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); font-size: 30px; letter-spacing: 0.12em; text-align: center; user-select: all; }
 .import-progress { display: inline-flex; align-items: center; gap: 10px; }
-.od-history { margin: 36px var(--gutter) 0; }
-.od-history .label { margin: 0 0 6px; }
-.od-history .changes-list { margin: 0; border-top: 1px solid var(--line); }
-.od-history .changes-list { padding: 0; list-style: none; }
 .list .row .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 18%, transparent); }
 .list small.mono { font-size: 12px; }
 .list button:disabled { opacity: 1; cursor: default; }
-.od-history .more { margin-top: 10px; }
-.od-history .change-item { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; }
-.od-history .change-item p { margin: 0; font-size: 14px; color: var(--text-2); }
-.od-history .change-item .mono { flex: none; font-size: 11px; color: var(--muted); }
-.od-history .empty-state { padding: 28px 0; }
 .section-label { margin: 26px var(--gutter) 6px var(--gutter); }
 
 /* Cartão de pasta: igual ao de álbum, com um selo de pasta no canto da capa. */
@@ -54,7 +56,8 @@
 .file-drop span { color: var(--muted); font-size: 14px; }
 .menu-list { margin-top: 8px; }
 .list button.danger { color: var(--danger); }
-@media (max-width: 599px) {
-  .od-history .change-item { display: block; }
-  .od-history .change-item .mono { display: block; margin-top: 4px; }
-}
+/* Histórico na janela: rola por dentro, hora embaixo de cada mudança */
+.history-list { max-height: 55dvh; overflow-y: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.history-list .change-item { padding: 10px 0; }
+.history-list .change-item p { font-size: 15px; }
+.history-list .change-item .mono { display: block; margin-top: 2px; font-size: 11px; }

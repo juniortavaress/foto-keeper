@@ -22,6 +22,20 @@ def current() -> OneDriveAccount:
     return acc
 
 
+def root_path() -> str:
+    """Pasta do OneDrive que o app espelha: a escolhida no app ou a do .env."""
+    return current().root_path or current_app.config["ONEDRIVE_ROOT"]
+
+
+def folders_in(path: str) -> list[dict]:
+    """Subpastas de um caminho do OneDrive ("" = raiz), para escolher a pasta mãe."""
+    path = (path or "").strip("/")
+    base = f"/me/drive/root:/{graph.quote_path(path)}:" if path else "/me/drive/root"
+    kids = graph.get_all(token(), f"{base}/children?$top=999&$select=name,folder")
+    return sorted(({"name": k["name"], "path": f"{path}/{k['name']}".strip("/")} for k in kids if "folder" in k),
+                  key=lambda f: f["name"].lower())
+
+
 def _client() -> str:
     return current_app.config["ONEDRIVE_CLIENT_ID"]
 
@@ -31,7 +45,7 @@ def status() -> dict:
     db.session.commit()
     return {
         "connected": bool(acc.refresh_token), "owner": acc.owner,
-        "root": current_app.config["ONEDRIVE_ROOT"],
+        "root": root_path(),
         "import": {"state": acc.import_state, "message": acc.import_message,
                    "at": acc.imported_at.isoformat() if acc.imported_at else None},
     }

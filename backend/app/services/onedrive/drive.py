@@ -15,7 +15,7 @@ def _token() -> str:
 
 
 def _root_id() -> str:
-    path = graph.quote_path(current_app.config["ONEDRIVE_ROOT"])
+    path = graph.quote_path(account.root_path())
     return graph.get_json(_token(), f"/me/drive/root:/{path}?$select=id")["id"]
 
 

@@ -415,8 +415,9 @@ describe('Menu and its screens', () => {
   });
 
   it('lists the latest OneDrive changes in words', async () => {
-    mockApi({ 'GET onedrive/status': { connected: false, import: { state: 'idle' } }, 'GET onedrive/changes': [{ id: 1, action: 'create_album', summary: 'Pasta "Fotos/Peri" criada', createdAt: '2026-12-21T10:00:00+00:00' }] });
+    mockApi({ 'GET onedrive/status': { connected: true, owner: 'Dono', root: 'Pessoal/Fotos', import: { state: 'idle' } }, 'GET onedrive/changes': [{ id: 1, action: 'create_album', summary: 'Pasta "Fotos/Peri" criada', createdAt: '2026-12-21T10:00:00+00:00' }] });
     renderApp(<OneDrive />);
+    await userEvent.click(await screen.findByRole('button', { name: /Histórico/ }));
     expect(await screen.findByText('Pasta "Fotos/Peri" criada')).toBeInTheDocument();
   });
 

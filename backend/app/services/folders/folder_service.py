@@ -7,7 +7,7 @@ from sqlalchemy import func
 from app.core.errors import ApiError
 from app.core.extensions import db
 from app.models import Folder, Photo
-from app.services.onedrive import drive
+from app.services.onedrive import account, drive
 from app.services.onedrive.change_log import record
 from app.services.photos import upload_progress as progress
 
@@ -15,7 +15,7 @@ BAD_CHARS = '\\/:*?"<>|'
 
 
 def root_name() -> str:
-    return current_app.config["ONEDRIVE_ROOT"].rsplit("/", 1)[-1]
+    return account.root_path().rsplit("/", 1)[-1]
 
 
 def get(folder_id) -> Folder | None:

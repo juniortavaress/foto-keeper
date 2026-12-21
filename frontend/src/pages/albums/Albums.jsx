@@ -70,7 +70,11 @@ export default function Albums() {
     const albums = chosen.filter((n) => n.kind === 'album').length;
     const ok = await confirm({
       title: `Apagar ${chosen.length === 1 ? `"${chosen[0].name}"` : `${chosen.length} itens`}?`,
-      message: `${albums ? 'Os álbuns somem só do app; as fotos continuam nas pastas. No OneDrive, álbum só sai pelo site. ' : ''}Coleção só é apagada se estiver vazia.`,
+      // Só fala do que está selecionado: álbum, coleção ou os dois
+      message: [
+        albums ? `${albums === 1 ? 'O álbum some' : 'Os álbuns somem'} só do app; as fotos continuam nas pastas. No OneDrive, álbum só sai pelo site.` : '',
+        chosen.length > albums ? 'Coleção só é apagada se estiver vazia.' : '',
+      ].filter(Boolean).join(' '),
       confirmLabel: 'Apagar',
     });
     if (!ok) return;

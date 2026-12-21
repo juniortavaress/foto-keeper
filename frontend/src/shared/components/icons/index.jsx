@@ -1,5 +1,5 @@
 // Ícones do app (Lucide) com os nomes IconX; ponto único para trocar ou adicionar ícones.
-// Usado por: vários arquivos (17 no total)
+// Usado por: vários arquivos (19 no total)
 
 /*
  * Para um ícone novo, importe o do `lucide-react` aqui e exporte como `IconNome`; não desenhe SVG à mão.
@@ -33,6 +33,7 @@ export {
   EllipsisVertical as IconMore,
   Plus as IconPlus,
   SquarePlus as IconAddTo,
+  RefreshCw as IconRefresh,
   RotateCcw as IconRestore,
   Search as IconSearch,
   Settings as IconSettings,

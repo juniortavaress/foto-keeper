@@ -16,13 +16,31 @@ from app.core.errors import ApiError
 from app.core.extensions import db
 from app.models import AlbumPhoto, Folder, Node, Photo
 from app.services.onedrive import account, graph
+from app.services.onedrive.change_log import record
 
 log = logging.getLogger(__name__)
 
 FIELDS = "id,name,size,folder,file,image,photo,fileSystemInfo"
 
 
-def start(background: bool = True) -> dict:
+def change_root(path: str, background: bool = True) -> dict:
+    """Troca a pasta mãe e importa a partir dela. Fotos que seguem dentro dela mantêm favorita e álbuns;
+    as que ficam fora saem do app (no OneDrive nada muda)."""
+    path = (path or "").strip("/")
+    if not path:
+        raise ApiError("Escolha uma pasta.", 400)
+    acc = account.current()
+    if acc.import_state == "running":
+        raise ApiError("A importação já está rodando.", 409)
+    graph.get_json(account.token(), f"/me/drive/root:/{graph.quote_path(path)}?$select=id")  # existe?
+    old = account.root_path()
+    acc.root_path, acc.delta_link = path, None
+    record("change_root", f'Pasta mãe trocada de "{old}" para "{path}"')
+    db.session.commit()
+    return start(background, prune=True)
+
+
+def start(background: bool = True, prune: bool = False) -> dict:
     acc = account.current()
     if not acc.refresh_token:
         raise ApiError("Conecte o OneDrive primeiro.", 409)
@@ -32,15 +50,15 @@ def start(background: bool = True) -> dict:
     db.session.commit()
     if background:
         app = current_app._get_current_object()
-        threading.Thread(target=_run_in, args=(app,), daemon=True).start()
+        threading.Thread(target=_run_in, args=(app, prune), daemon=True).start()
     else:
-        run()
+        run(prune)
     return account.status()
 
 
-def _run_in(app) -> None:
+def _run_in(app, prune=False) -> None:
     with app.app_context():
-        run()
+        run(prune)
 
 
 def _progress(message: str) -> None:
@@ -48,13 +66,15 @@ def _progress(message: str) -> None:
     db.session.commit()
 
 
-def run() -> None:
+def run(prune: bool = False) -> None:
     try:
         counts = Counter()
         token = account.token()
-        root = graph.get_json(token, f"/me/drive/root:/{graph.quote_path(current_app.config['ONEDRIVE_ROOT'])}")
+        root = graph.get_json(token, f"/me/drive/root:/{graph.quote_path(account.root_path())}")
         by_key = {}
         _folder_contents(token, root["id"], None, [], counts, by_key)
+        if prune:
+            _prune(counts)
         _progress("Lendo os álbuns de fotos…")
         _albums(account.token(), counts, by_key)
         acc = account.current()
@@ -81,6 +101,7 @@ def _folder_contents(token, item_id, folder, path, counts, by_key) -> None:
             counts["skipped"] += 1
             continue
         photo = _photo(f, folder)
+        counts.setdefault("seen_photos", set()).add(photo.id)
         by_key.setdefault((photo.filename, photo.size), photo)
         counts["photos"] += 1
     db.session.commit()
@@ -92,7 +113,25 @@ def _folder_contents(token, item_id, folder, path, counts, by_key) -> None:
         child.name, child.parent = item["name"], folder
         db.session.flush()
         counts["folders"] += 1
+        counts.setdefault("seen_folders", set()).add(child.id)
         _folder_contents(token, item["id"], child, [*path, item["name"]], counts, by_key)
+
+
+def _prune(counts) -> None:
+    """Depois de trocar a pasta mãe: tira do app as fotos e pastas que ficaram fora dela."""
+    _progress("Tirando do app o que ficou fora da pasta…")
+    seen_photos, seen_folders = counts.pop("seen_photos", set()), counts.pop("seen_folders", set())
+    gone = Photo.query.filter(Photo.deleted_at.is_(None), Photo.id.notin_(seen_photos or {0}))
+    AlbumPhoto.query.filter(AlbumPhoto.photo_id.in_(gone.with_entities(Photo.id))).delete(synchronize_session=False)
+    gone.delete(synchronize_session=False)
+    old = Folder.query.filter(Folder.id.notin_(seen_folders or {0}))
+    old_ids = [f.id for f in old]
+    if old_ids:
+        # Fotos na lixeira continuam lá; só perdem a ligação com a pasta que saiu
+        Photo.query.filter(Photo.folder_id.in_(old_ids)).update({"folder_id": None}, synchronize_session=False)
+        Folder.query.filter(Folder.id.in_(old_ids)).update({"parent_id": None}, synchronize_session=False)
+        Folder.query.filter(Folder.id.in_(old_ids)).delete(synchronize_session=False)
+    db.session.commit()
 
 
 def _date(text: str | None) -> datetime | None:

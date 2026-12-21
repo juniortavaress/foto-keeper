@@ -1,13 +1,14 @@
-// OneDrive: conectar a conta (login por código), importar as pastas e os álbuns, e o histórico de mudanças.
+// OneDrive: conectar a conta (login por código), pasta mãe, sincronizar e o histórico de mudanças.
 // Usado por: app/App.jsx
 
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 import { refresh, useData } from '../../api/store';
-import EmptyState from '../../shared/components/feedback/EmptyState';
 import Loading from '../../shared/components/feedback/Loading';
-import { IconCloud } from '../../shared/components/icons';
+import { IconChevronRight, IconRefresh } from '../../shared/components/icons';
 import Layout from '../../shared/components/layout/Layout';
+import ChooseRootModal from '../../shared/ui/modals/onedrive/ChooseRootModal';
+import HistoryModal from '../../shared/ui/modals/onedrive/HistoryModal';
 import { useConfirm } from '../../shared/confirm/ConfirmContext';
 import { useToast } from '../../shared/ui/toast/ToastProvider';
 
@@ -33,7 +34,7 @@ function Connect() {
         setCode(null);
         if (state === 'connected') {
           // Já traz as pastas e os álbuns, sem precisar de outro toque.
-          toast('OneDrive conectado. Importando as fotos…');
+          toast('OneDrive conectado. Sincronizando as fotos…');
           await api.post('onedrive/import').catch((err) => toast(err.message));
           refresh((k) => k === 'onedrive/status');
         } else toast(state === 'expired' ? 'O código venceu. Peça outro.' : 'O login foi recusado.');
@@ -89,6 +90,7 @@ function Connected({ status }) {
   const toast = useToast();
   const confirm = useConfirm();
   const running = status.import.state === 'running';
+  const [choosing, setChoosing] = useState(false);
 
   // Enquanto importa, atualiza o andamento a cada 2 s; no fim recarrega as telas.
   useEffect(() => {
@@ -120,48 +122,51 @@ function Connected({ status }) {
   }
 
   const { state, message, at } = status.import;
-  const importHint = running ? message : state === 'done' ? `Última: ${whenText(at)} · ${message}` : message || 'Ainda não importou';
-  // Mesmo formato do Menu: uma linha para cada coisa.
+  const syncHint = running ? message : state === 'done' ? `${message} · ${whenText(at)}` : message || 'Ainda não sincronizou';
+
+  async function changeRoot(path) {
+    await api.post('onedrive/root', { path });
+    refresh((k) => k === 'onedrive/status');
+  }
+
+  // Cartão da conta: quem está ligado, a pasta mãe e o botão de sincronizar
   return (
-    <ul className="list menu-list">
-      <li>
-        <div className="row">
-          <span className="dot ok" aria-hidden="true" />
-          <span className="grow">{status.owner || 'Conectado'}<small className="mono">{status.root}</small></span>
-        </div>
-      </li>
-      <li>
-        <button type="button" disabled={running} onClick={importNow}>
-          <span className="grow">{running ? 'Importando…' : 'Importar de novo'}
-            <small className={state === 'error' ? 'error-text' : ''}>{importHint}</small>
-          </span>
-          {running && <span className="loading inline" aria-hidden="true"><span /></span>}
+    <section className="od-card">
+      <div className="od-head">
+        <span className="dot ok" aria-hidden="true" />
+        <div className="grow"><p className="od-title">Conectado</p><p className="od-note">{status.owner}</p></div>
+        <button type="button" className="link-btn danger" disabled={running} onClick={disconnect}>Desconectar</button>
+      </div>
+      <div className="od-row">
+        <div className="grow"><p className="label">Pasta mãe</p><p className="mono">{status.root}</p></div>
+        <button type="button" className="btn small" disabled={running} onClick={() => setChoosing(true)}>Trocar</button>
+      </div>
+      <div className="od-row">
+        <div className="grow"><p className="label">Sincronização</p>
+          <p className={state === 'error' ? 'error-text' : ''}>{syncHint}</p></div>
+        <button type="button" className="icon-btn" title="Sincronizar agora" aria-label="Sincronizar agora" disabled={running} onClick={importNow}>
+          <IconRefresh size={20} className={running ? 'spinning' : ''} aria-hidden="true" />
         </button>
-      </li>
-      <li><button type="button" className="danger" disabled={running} onClick={disconnect}><span className="grow">Desconectar</span></button></li>
-    </ul>
+      </div>
+      <HistoryRow />
+      {choosing && <ChooseRootModal current={status.root} onChoose={changeRoot} onClose={() => setChoosing(false)} />}
+    </section>
   );
 }
 
-function History() {
+// Linha do histórico: mostra quantas mudanças e abre a lista numa janela
+function HistoryRow() {
   const { data: changes } = useData('onedrive/changes');
-  const [all, setAll] = useState(false);
-  if (!changes) return <Loading />;
-  if (!changes.length) return <EmptyState icon={IconCloud} title="Nenhuma mudança ainda" subtitle="O que você criar, mover ou apagar por aqui aparece nesta lista." />;
-  const shown = all ? changes : changes.slice(0, 5);
+  const [open, setOpen] = useState(false);
+  const count = changes?.length || 0;
   return (
     <>
-      <ul className="changes-list">
-        {shown.map((c) => (
-          <li key={c.id} className="change-item">
-            <p>{c.summary}</p>
-            <span className="mono">{whenText(c.createdAt)}</span>
-          </li>
-        ))}
-      </ul>
-      {changes.length > 5 && (
-        <button type="button" className="link-btn more" onClick={() => setAll(!all)}>{all ? 'Ver menos' : `Ver tudo (${changes.length})`}</button>
-      )}
+      <button type="button" className="od-row od-link" onClick={() => setOpen(true)}>
+        <span className="grow"><span className="label">Histórico</span>
+          <span className="od-sub">{!changes ? '…' : count ? `${count} ${count === 1 ? 'mudança' : 'mudanças'} feitas no OneDrive` : 'Nenhuma mudança ainda'}</span></span>
+        <IconChevronRight size={18} className="muted" aria-hidden="true" />
+      </button>
+      {open && <HistoryModal changes={changes || []} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -171,10 +176,6 @@ export default function OneDrive() {
   return (
     <Layout title="OneDrive" crumbs={[{ to: '/menu', label: 'Menu' }]} small>
       {!status ? <Loading error={error} /> : status.connected ? <Connected status={status} /> : <Connect />}
-      <section className="od-history">
-        <p className="label">Histórico</p>
-        <History />
-      </section>
     </Layout>
   );
 }

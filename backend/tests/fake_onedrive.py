@@ -59,6 +59,19 @@ class FakeOneDrive:
             item_id = self.items[item_id]["parent"]
         return "/".join(reversed(parts))
 
+    def _by_path(self, path):
+        """Id da pasta pelo caminho; só existe o que está dentro de ROOT_PATH."""
+        if path == ROOT_PATH:
+            return "root"
+        if not path.startswith(ROOT_PATH + "/"):
+            return None
+        item_id = "root"
+        for name in path[len(ROOT_PATH) + 1:].split("/"):
+            item_id = next((i["id"] for i in self.children_of(item_id) if i["name"] == name), None)
+            if item_id is None:
+                return None
+        return item_id
+
     def _inside(self, item, root):
         """O item está dentro de root (em qualquer nível)?"""
         parent = item["parent"]
@@ -121,8 +134,13 @@ class FakeOneDrive:
     def route(self, method, path, query, body, data, headers):  # noqa: C901 - um ramo por endereço
         if path == "/me/drive":
             return self._ok({"owner": {"user": {"displayName": "Dono"}}})
-        if path == f"/me/drive/root:/{ROOT_PATH}":
-            return self._ok({"id": "root"})
+        if m := re.fullmatch(r"/me/drive/root:/(.+?)(:/children)?", path):
+            item_id = self._by_path(unquote(m.group(1)))
+            if item_id is None:
+                return 404, b"{}"
+            if m.group(2):
+                return self._ok({"value": [self._view(i) for i in self.children_of(item_id)]})
+            return self._ok({"id": item_id})
         if m := re.fullmatch(r"/me/drive/items/(\w+)/delta", path):
             # Simples: devolve tudo o que está (ou esteve) dentro da pasta, cada vez; o app aplica sem repetir
             self.delta_calls += 1
