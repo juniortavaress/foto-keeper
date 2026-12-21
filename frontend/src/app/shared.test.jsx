@@ -38,8 +38,10 @@ describe('TreePicker', () => {
     const onChange = vi.fn();
     renderApp(<TreePicker value={undefined} onChange={onChange}
       allow={(n) => (n.kind === 'album' ? true : 'NÃO')} />);
-    const peri = await screen.findByRole('option', { name: /Peri/ });
-    expect(screen.getByRole('option', { name: /2026/ })).toBeDisabled();
+    expect(await screen.findByRole('option', { name: /2026/ })).toBeDisabled();
+    expect(screen.queryByRole('option', { name: /Peri/ })).not.toBeInTheDocument(); // começa fechada
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir 2026' }));
+    const peri = screen.getByRole('option', { name: /Peri/ });
     await userEvent.click(peri);
     expect(onChange).toHaveBeenCalledWith(3);
   });

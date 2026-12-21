@@ -62,3 +62,7 @@
 .date-fields { display: grid; grid-template-columns: 1fr 1fr 1.4fr 1.4fr; gap: 10px; }
 .date-fields .label { display: block; margin-bottom: 6px; }
 .date-fields .input { width: 100%; text-align: center; font-family: var(--mono); }
+/* Árvore que abre e fecha: seta à esquerda abre, o resto da linha escolhe */
+.tree-item { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
+.tree-item .tree-row { flex: 1; min-width: 0; border-bottom: 0; padding-left: 0; }
+.tree-toggle { flex: none; width: 36px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--muted); }

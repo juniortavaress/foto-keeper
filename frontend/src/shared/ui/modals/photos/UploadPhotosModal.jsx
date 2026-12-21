@@ -130,9 +130,6 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
         <>
           <PickerHead title="Para qual pasta" action="Nova pasta" onCreate={createFolder} />
           <TreePicker source="folders/tree" value={target} onChange={setTarget} root="Pasta principal" />
-          <p className="hint">
-            {folderName ? `A pasta "${folderName}" e as subpastas dela são criadas dentro dessa` : 'Os arquivos vão para essa pasta'} no OneDrive{album ? ` e entram no álbum "${album.name}"` : ''}. Fotos que já estão lá são puladas.
-          </p>
         </>
       )}
     </ModalBase>

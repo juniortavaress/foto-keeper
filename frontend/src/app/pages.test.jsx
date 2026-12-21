@@ -80,6 +80,7 @@ describe('Photos', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mover de pasta' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/Os álbuns em que a foto está continuam iguais/)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Abrir/ }));
     await userEvent.click(within(dialog).getByRole('option', { name: /Galeria/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Mover para Galeria' }));
     await waitFor(() => expect(calls.find((c) => c.path === 'photos/move').body).toEqual({ ids: [7], folderId: 21 }));
@@ -118,6 +119,7 @@ describe('Photos', () => {
     const files = [new File(['a'], 'a.jpg', { type: 'image/jpeg' }), new File(['b'], 'b.jpg', { type: 'image/jpeg' })];
     fireEvent.change(screen.getByTestId('pick-photos'), { target: { files } });
     const dialog = await screen.findByRole('dialog', { name: 'Enviar 2 fotos' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /^Abrir/ }));
     await userEvent.click(within(dialog).getByRole('option', { name: /Galeria/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
     expect(await within(dialog).findByText('Envio terminado')).toBeInTheDocument();
