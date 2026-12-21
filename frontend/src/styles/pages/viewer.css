@@ -30,7 +30,8 @@
 .info-sheet .where { display: grid; gap: 6px; }
 .info-sheet .where span { display: flex; align-items: center; gap: 8px; }
 .info-sheet dd { margin: 0; color: var(--text-2); overflow-wrap: anywhere; }
-.info-close { margin-top: 20px; }
+.info-close { position: absolute; top: 8px; right: 8px; color: var(--muted); }
+.info-sheet h2 { padding-right: 40px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips a { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text); font-size: 14px; }
 .viewer-nav { position: absolute; top: 50%; z-index: 2; transform: translateY(-50%); background: rgba(11, 10, 9, 0.5) !important; }

@@ -2,7 +2,7 @@
 // Usado por: pages/viewer/Viewer.jsx
 
 import { Link } from 'react-router-dom';
-import { IconCached, IconCloudCheck, IconCloudOff } from '../../../shared/components/icons';
+import { IconCached, IconClose, IconCloudCheck, IconCloudOff } from '../../../shared/components/icons';
 import { longDate, timeOf } from '../../../shared/utils/dates';
 
 // "2,4 MB" ou, abaixo de 1 MB, "350 KB".
@@ -13,6 +13,7 @@ const fileSize = (bytes) => (bytes < 1024 * 1024
 export default function InfoSheet({ photo, onClose }) {
   return (
     <section className="info-sheet" aria-label="Informações da foto" onClick={(e) => e.stopPropagation()}>
+      <button type="button" className="icon-btn info-close" onClick={onClose} aria-label="Fechar" title="Fechar"><IconClose size={20} aria-hidden="true" /></button>
       <h2>{longDate(photo.takenAt)}</h2>
       <span className="mono muted">{timeOf(photo.takenAt)}</span>
       <dl>
@@ -53,7 +54,6 @@ export default function InfoSheet({ photo, onClose }) {
           </dd>
         </div>
       </dl>
-      <button type="button" className="btn block info-close" onClick={onClose}>Fechar</button>
     </section>
   );
 }
