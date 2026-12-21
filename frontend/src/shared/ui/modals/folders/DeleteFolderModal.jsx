@@ -3,7 +3,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../../../api/client';
-import { photosText } from '../../../utils/photos';
 import ModalBase from '../ModalBase';
 
 /** folder: { id, name, contents }; onDone(ok): chamado ao terminar (true) ou ao fechar depois de erro (false). */
@@ -43,7 +42,7 @@ export default function DeleteFolderModal({ folder, onDone }) {
       </div>
       {error
         ? <p className="error">{error} O que já foi para a lixeira continua lá.</p>
-        : <p className="hint">{total ? `${photosText(total)} vão para a lixeira; dá para recuperar pelo Menu › Lixeira. ` : ''}Deixe o app aberto até terminar.</p>}
+        : <p className="hint">Não feche o app.</p>}
     </ModalBase>
   );
 }

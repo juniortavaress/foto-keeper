@@ -124,7 +124,7 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
           </div>
           {skipped > 0 && <p className="hint">{photosText(skipped)} já {skipped === 1 ? 'estava' : 'estavam'} na pasta (mesmo nome e tamanho) e {skipped === 1 ? 'foi pulada' : 'foram puladas'}.</p>}
           {failed > 0 && <p className="error">{photosText(failed)} não {failed === 1 ? 'foi enviada' : 'foram enviadas'}. Confira se são fotos (JPG, PNG, WEBP ou GIF).</p>}
-          {running && <p className="hint">Deixe o app aberto até terminar.</p>}
+          {running && <p className="hint">Não feche o app.</p>}
         </>
       ) : (
         <>
