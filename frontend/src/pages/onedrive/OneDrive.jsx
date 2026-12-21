@@ -32,7 +32,9 @@ function Connect() {
         clearInterval(timer);
         setCode(null);
         if (state === 'connected') {
-          toast('OneDrive conectado');
+          // Já traz as pastas e os álbuns, sem precisar de outro toque.
+          toast('OneDrive conectado. Importando as fotos…');
+          await api.post('onedrive/import').catch((err) => toast(err.message));
           refresh((k) => k === 'onedrive/status');
         } else toast(state === 'expired' ? 'O código venceu. Peça outro.' : 'O login foi recusado.');
       } catch (err) {

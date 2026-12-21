@@ -234,7 +234,7 @@ describe('Menu and its screens', () => {
     expect(await screen.findByText('Não conectado · toque para conectar')).toBeInTheDocument();
   });
 
-  it('connects OneDrive with a code and imports', async () => {
+  it('connects OneDrive with a code and imports right away', async () => {
     let connected = false;
     let polls = 0;
     const calls = mockApi({
@@ -254,7 +254,7 @@ describe('Menu and its screens', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Conectar OneDrive' }));
     expect(await screen.findByText('ABCD-1234')).toBeInTheDocument();
     expect(await screen.findByText('Dono')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Importar fotos' }));
+    // Ao conectar, a importação começa sozinha.
     expect(calls.some((c) => c.method === 'POST' && c.path === 'onedrive/import')).toBe(true);
   });
 
