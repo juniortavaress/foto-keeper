@@ -60,7 +60,10 @@ export default function Menu() {
     abort.current = new AbortController();
     try {
       const photos = await api.get('photos?view=all');
-      await downloadThumbs(photos.map((p) => p.id), (done, total) => setProgress([done, total]), abort.current.signal);
+      await downloadThumbs(photos.map((p) => p.id), (done, total) => {
+        setProgress([done, total]);
+        if (done % 20 === 0) refreshUsage(); // o número do aparelho sobe junto: parar mantém o que já baixou
+      }, abort.current.signal);
       if (!abort.current.signal.aborted) toast('Miniaturas guardadas no aparelho.');
     } catch {
       toast('Não foi possível baixar as miniaturas.');
@@ -76,7 +79,7 @@ export default function Menu() {
   }
 
   const thumbHint = progress
-    ? `Baixando ${progress[0]} de ${progress[1]}…`
+    ? `Baixando ${progress[0]} de ${progress[1]}…${usage ? ` · ${usage.count} já no aparelho` : ''}`
     : usage ? `${usage.count} fotos · ${formatBytes(usage.bytes)} no aparelho` : '';
   const favHint = !offlineAvailable() ? 'Só no app publicado'
     : favProgress ? `Baixando ${favProgress[0]} de ${favProgress[1]}…`
