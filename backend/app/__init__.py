@@ -34,9 +34,8 @@ def create_app(config: dict | None = None) -> Flask:
         # Cache das imagens no disco: limite total e quanto tempo a versão de tela fica sem uso.
         PHOTO_CACHE_MB=int(os.environ.get("PHOTO_CACHE_MB", "2048")),
         PHOTO_CACHE_LARGE_AGE=3600,
-        # App público da Microsoft para login por código; pasta do OneDrive que o app espelha.
+        # App público da Microsoft para login por código (a pasta espelhada cada usuário escolhe no app).
         ONEDRIVE_CLIENT_ID=os.environ.get("ONEDRIVE_CLIENT_ID", "14d82eec-204b-4c2f-b7e8-296a70dab67e"),
-        ONEDRIVE_ROOT=os.environ.get("ONEDRIVE_ROOT", "Pessoal/Fotos").strip("/"),
     )
     app.config.update(config or {})
     app.config.setdefault("PHOTO_DIR", os.path.join(app.config["DATA_DIR"], "photos"))

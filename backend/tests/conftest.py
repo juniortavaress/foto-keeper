@@ -108,9 +108,10 @@ def anon_client(app, onedrive):
 
 @pytest.fixture
 def client(anon_client):
-    """Logado no app e com o OneDrive conectado."""
+    """Logado no app, com o OneDrive conectado e a pasta mãe escolhida."""
     assert anon_client.post("/api/onedrive/login").status_code == 200
     assert anon_client.post("/api/onedrive/login/poll").get_json() == {"state": "connected"}
+    assert anon_client.post("/api/onedrive/root", json={"path": "Pessoal/Fotos"}).status_code == 202
     return anon_client
 
 

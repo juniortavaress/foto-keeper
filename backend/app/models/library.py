@@ -15,7 +15,7 @@ def now():
 
 @owned
 class Folder(db.Model):
-    """Pasta do OneDrive, dentro da pasta espelhada (ONEDRIVE_ROOT). Sem pai = direto na raiz."""
+    """Pasta do OneDrive, dentro da pasta mãe do usuário. Sem pai = direto na pasta mãe."""
 
     __tablename__ = "folders"
 

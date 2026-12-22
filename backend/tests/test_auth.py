@@ -90,6 +90,7 @@ def test_each_account_sees_and_touches_only_its_own_data(client, app, onedrive):
     assert other.post("/api/nodes/reorder", json={"parentId": None, "ids": [mine_album, theirs]}).status_code == 400
     other.post("/api/onedrive/login")
     assert other.post("/api/onedrive/login/poll").get_json() == {"state": "connected"}
+    assert other.post("/api/onedrive/root", json={"path": "Pessoal/Fotos"}).status_code == 202
     their_folder = make_folder(other, "Dela")
     assert client.post("/api/photos/move", json={"ids": [pid], "folderId": their_folder}).status_code == 404
     assert client.post("/api/folders", json={"name": "X", "parentId": their_folder}).status_code == 404

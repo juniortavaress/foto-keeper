@@ -33,5 +33,5 @@ class OneDriveAccount(db.Model):
     import_message = db.Column(db.String(300))
     imported_at = db.Column(db.DateTime(timezone=True))
     delta_link = db.Column(db.Text)  # onde o OneDrive conta o que mudou desde a última sincronização
-    root_path = db.Column(db.String(500))  # pasta mãe escolhida no app; vazio = ONEDRIVE_ROOT do .env
+    root_path = db.Column(db.String(500))  # pasta mãe escolhida pelo usuário; vazio = ainda não escolheu
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True)

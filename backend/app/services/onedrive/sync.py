@@ -21,9 +21,9 @@ _lock = threading.Lock()  # uma sincronização por vez
 
 
 def run() -> dict:
-    """Sincroniza e devolve {"changed": n}. Sem conta ligada ou com importação rodando, não faz nada."""
+    """Sincroniza e devolve {"changed": n}. Sem conta ligada, sem pasta mãe ou com importação rodando, não faz nada."""
     acc = account.current()
-    if not acc.refresh_token or acc.import_state == "running" or not _lock.acquire(blocking=False):
+    if not acc.refresh_token or not acc.root_path or acc.import_state == "running" or not _lock.acquire(blocking=False):
         return {"changed": 0}
     try:
         try:

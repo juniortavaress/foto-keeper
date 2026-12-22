@@ -23,9 +23,16 @@ def current() -> OneDriveAccount:
     return acc
 
 
-def root_path() -> str:
-    """Pasta do OneDrive que o app espelha: a escolhida no app ou a do .env."""
-    return current().root_path or current_app.config["ONEDRIVE_ROOT"]
+def root_path() -> str | None:
+    """Pasta do OneDrive que o app espelha, escolhida por cada usuário. None = ainda não escolheu."""
+    return current().root_path
+
+
+def require_root() -> str:
+    path = root_path()
+    if not path:
+        raise ApiError("Escolha a pasta mãe do OneDrive primeiro.", 409)
+    return path
 
 
 def folders_in(path: str) -> list[dict]:

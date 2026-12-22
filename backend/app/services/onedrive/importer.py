@@ -55,6 +55,7 @@ def start(background: bool = True, prune: bool = False) -> dict:
     acc = account.current()
     if not acc.refresh_token:
         raise ApiError("Conecte o OneDrive primeiro.", 409)
+    account.require_root()
     if acc.import_state == "running":
         raise ApiError("A importação já está rodando.", 409)
     acc.import_state, acc.import_message = "running", "Começando…"
@@ -85,7 +86,7 @@ def run(prune: bool = False) -> None:
     try:
         counts = Counter()
         token = account.token()
-        root = graph.get_json(token, f"/me/drive/root:/{graph.quote_path(account.root_path())}")
+        root = graph.get_json(token, f"/me/drive/root:/{graph.quote_path(account.require_root())}")
         _folder_contents(token, root["id"], None, [], counts)
         if prune:
             _prune(counts)

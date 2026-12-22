@@ -33,9 +33,8 @@ function Connect() {
         clearInterval(timer);
         setCode(null);
         if (state === 'connected') {
-          // Já traz as pastas e os álbuns, sem precisar de outro toque.
-          toast('OneDrive conectado. Sincronizando as fotos…');
-          await api.post('onedrive/import').catch((err) => toast(err.message));
+          // Antes de importar, a pessoa escolhe qual pasta do OneDrive o app espelha.
+          toast('OneDrive conectado. Escolha a pasta das suas fotos.');
           refresh((k) => k === 'onedrive/status');
         } else toast(state === 'expired' ? 'O código venceu. Peça outro.' : 'O login foi recusado.');
       } catch (err) {
@@ -90,7 +89,7 @@ function Connected({ status }) {
   const toast = useToast();
   const confirm = useConfirm();
   const running = status.import.state === 'running';
-  const [choosing, setChoosing] = useState(false);
+  const [choosing, setChoosing] = useState(!status.root);  // sem pasta mãe: já abre a escolha
 
   // Enquanto importa, atualiza o andamento a cada 2 s; no fim recarrega as telas.
   useEffect(() => {
@@ -138,13 +137,15 @@ function Connected({ status }) {
         <button type="button" className="link-btn danger" disabled={running} onClick={disconnect}>Desconectar</button>
       </div>
       <div className="od-row">
-        <div className="grow"><p className="label">Pasta mãe</p><p className="mono">{status.root}</p></div>
-        <button type="button" className="btn small" disabled={running} onClick={() => setChoosing(true)}>Trocar</button>
+        <div className="grow"><p className="label">Pasta mãe</p>
+          <p className="mono">{status.root || 'Escolha a pasta com as suas fotos'}</p></div>
+        <button type="button" className={`btn small ${status.root ? '' : 'primary'}`} disabled={running} onClick={() => setChoosing(true)}>
+          {status.root ? 'Trocar' : 'Escolher'}</button>
       </div>
       <div className="od-row">
         <div className="grow"><p className="label">Sincronização</p>
           <p className={state === 'error' ? 'error-text' : ''}>{syncHint}</p></div>
-        <button type="button" className="icon-btn" title="Sincronizar agora" aria-label="Sincronizar agora" disabled={running} onClick={importNow}>
+        <button type="button" className="icon-btn" title="Sincronizar agora" aria-label="Sincronizar agora" disabled={running || !status.root} onClick={importNow}>
           <IconRefresh size={20} className={running ? 'spinning' : ''} aria-hidden="true" />
         </button>
       </div>

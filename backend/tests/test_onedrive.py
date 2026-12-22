@@ -124,3 +124,11 @@ def test_impossible_camera_date_is_ignored(client, onedrive):
     onedrive.image("IMG_20250814_072733_296.jpg", "root", taken="1971-08-14T08:27:33Z")
     client.post("/api/onedrive/import")
     assert not client.get("/api/photos").get_json()[0]["takenAt"].startswith("1971")
+
+
+def test_new_account_must_choose_the_root_before_importing(anon_client, onedrive):
+    anon_client.post("/api/onedrive/login")
+    anon_client.post("/api/onedrive/login/poll")
+    assert anon_client.get("/api/onedrive/status").get_json()["root"] is None
+    assert anon_client.post("/api/onedrive/import").status_code == 409
+    assert anon_client.post("/api/onedrive/sync").get_json() == {"changed": 0}

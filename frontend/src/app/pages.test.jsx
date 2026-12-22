@@ -411,11 +411,11 @@ describe('Menu and its screens', () => {
     expect(await screen.findByText('Não conectado · toque para conectar')).toBeInTheDocument();
   });
 
-  it('connects OneDrive with a code and imports right away', async () => {
+  it('connects OneDrive with a code and then asks for the root folder', async () => {
     let connected = false;
     let polls = 0;
     const calls = mockApi({
-      'GET onedrive/status': () => ({ connected, owner: connected ? 'Dono' : null, root: 'Pessoal/Fotos',
+      'GET onedrive/status': () => ({ connected, owner: connected ? 'Dono' : null, root: null,
         import: { state: 'idle', message: null, at: null } }),
       'GET onedrive/changes': [],
       'POST onedrive/login': { userCode: 'ABCD-1234', url: 'https://www.microsoft.com/link', expiresIn: 900, interval: 0.3 },
@@ -425,14 +425,15 @@ describe('Menu and its screens', () => {
         connected = true;
         return { state: 'connected' };
       },
-      'POST onedrive/import': {},
+      'GET onedrive/folders': [{ name: 'Pessoal', path: 'Pessoal' }],
     });
     renderApp(<OneDrive />);
     await userEvent.click(await screen.findByRole('button', { name: 'Conectar OneDrive' }));
     expect(await screen.findByText('ABCD-1234')).toBeInTheDocument();
     expect(await screen.findByText('Dono')).toBeInTheDocument();
-    // Ao conectar, a importação começa sozinha.
-    expect(calls.some((c) => c.method === 'POST' && c.path === 'onedrive/import')).toBe(true);
+    // Sem pasta mãe, já abre a escolha e não importa nada ainda.
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(calls.some((c) => c.path === 'onedrive/import')).toBe(false);
   });
 
   it('lists the latest OneDrive changes in words', async () => {

@@ -15,7 +15,7 @@ BAD_CHARS = '\\/:*?"<>|'
 
 
 def root_name() -> str:
-    return account.root_path().rsplit("/", 1)[-1]
+    return (account.root_path() or "").rsplit("/", 1)[-1]
 
 
 def get(folder_id) -> Folder | None:
