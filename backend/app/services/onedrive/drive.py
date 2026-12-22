@@ -126,6 +126,14 @@ _thumb_links: dict[tuple[str, str], tuple[str, float]] = {}  # (item, tamanho) -
 _THUMB_TTL = 50 * 60  # o link da Microsoft dura mais que isso; renova antes de vencer
 
 
+def fetch_link(link: str) -> bytes:
+    """Baixa um link pronto da Microsoft (miniatura), sem token."""
+    status, body = graph.send("GET", link)
+    if status >= 400:
+        raise ApiError("O OneDrive não entregou a miniatura.", 502)
+    return body
+
+
 def thumbnail_link(photo: Photo, size: str) -> str | None:
     """Link pronto da miniatura na rede da Microsoft: o navegador baixa direto de lá, sem passar pelo servidor."""
     key, now = (photo.onedrive_item_id, size), time.time()

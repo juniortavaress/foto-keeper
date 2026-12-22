@@ -60,7 +60,9 @@ def file(photo_id, size):
         resp = redirect(link)
         resp.headers["Cache-Control"] = "private, max-age=3000"
         return resp
-    resp = Response(data, mimetype=photo.mime if size == "original" else "image/webp")
+    # Miniatura do OneDrive vem em JPEG; as geradas aqui, em WebP
+    mime = "image/jpeg" if data[:2] == b"\xff\xd8" else "image/webp"
+    resp = Response(data, mimetype=photo.mime if size == "original" else mime)
     # Privado: só o navegador da pessoa guarda; o arquivo de um token nunca muda.
     resp.headers["Cache-Control"] = "private, max-age=31536000, immutable"
     if size == "original":

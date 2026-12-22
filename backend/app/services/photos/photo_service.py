@@ -44,6 +44,9 @@ def read_file(photo: Photo, size: str) -> tuple[bytes | None, str | None]:
     link = drive.thumbnail_link(photo, REMOTE_SIZES[size][0])
     if link is None:
         raise ApiError("O OneDrive não tem miniatura desta foto.", 404)
+    if size == "t":
+        # Miniatura passa por aqui (sem guardar) para o app poder guardá-la no aparelho
+        return drive.fetch_link(link), None
     return None, link
 
 

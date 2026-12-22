@@ -47,16 +47,23 @@ def test_import_mirrors_folders_and_leaves_albums_alone(client, onedrive):
     assert client.get("/api/nodes").get_json()["children"] == []
 
 
-def test_imported_photo_thumbnail_goes_straight_to_onedrive(client, onedrive):
+def test_imported_photo_thumbnail_passes_through_the_backend(client, onedrive):
     scenario(onedrive)
     client.post("/api/onedrive/import")
     pid = client.get("/api/photos").get_json()[0]["id"]
     r = client.get(f"/api/photos/{pid}/thumb")
-    assert r.status_code == 302 and r.location.startswith("https://thumbs.example/") and r.location.endswith("/c480x480")
-    assert "max-age=3000" in r.headers["Cache-Control"]
-    asked = len(onedrive.calls)
-    assert client.get(f"/api/photos/{pid}/thumb").status_code == 302
-    assert len(onedrive.calls) == asked  # o link fica guardado: não pergunta de novo
+    assert r.status_code == 200 and r.mimetype == "image/jpeg" and r.data == onedrive.thumb
+    asked = sum("/thumbnails" in u for _, u in onedrive.calls)
+    assert client.get(f"/api/photos/{pid}/thumb").status_code == 200
+    assert sum("/thumbnails" in u for _, u in onedrive.calls) == asked  # o link fica guardado: não pergunta de novo
+
+
+def test_imported_photo_large_goes_straight_to_onedrive(client, onedrive):
+    scenario(onedrive)
+    client.post("/api/onedrive/import")
+    pid = client.get("/api/photos").get_json()[0]["id"]
+    r = client.get(f"/api/photos/{pid}/large")
+    assert r.status_code == 302 and r.location.endswith("/c2048x2048")
 
 
 def test_disconnect_forgets_the_access(client):

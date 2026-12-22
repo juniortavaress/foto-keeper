@@ -112,6 +112,8 @@ class FakeOneDrive:
             if int(headers["Content-Range"].rsplit("/", 1)[1]) > len(got):
                 return 202, b"{}"
             return 201, json.dumps(self._view(self._new_file(unquote(name), parent, got))).encode()
+        if url.startswith("https://thumbs.example/"):
+            return 200, self.thumb
         if url.startswith("https://download.example/"):
             item = self.items[url.rsplit("/", 1)[1]]
             return 200, item.get("data") or _thumb()
