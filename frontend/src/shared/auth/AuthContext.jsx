@@ -32,6 +32,14 @@ export function AuthProvider({ signedOut, children }) {
     return () => window.removeEventListener('auth:expired', expired);
   }, [toast]);
 
+  // Tira a tela de abertura (index.html) quando o servidor responde
+  useEffect(() => {
+    const splash = ready && document.getElementById('splash');
+    if (!splash) return;
+    splash.classList.add('gone');
+    setTimeout(() => splash.remove(), 300);
+  }, [ready]);
+
   const auth = useMemo(() => {
     const enter = (r) => { resetCache(); setUser(r.user); };
     return {
