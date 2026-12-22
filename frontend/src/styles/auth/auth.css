@@ -1,0 +1,22 @@
+/*
+ * Telas de entrar e criar conta, e a tela Conta do Menu.
+ * Usado por: app/main.jsx
+ */
+
+.auth-page { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px var(--gutter); }
+.auth-card { width: 100%; max-width: 400px; display: flex; flex-direction: column; padding: 28px 24px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.auth-brand { margin: 0 0 18px; color: var(--accent); font-size: 12px; letter-spacing: 3px; }
+.auth-card h1 { margin: 0; font-size: 30px; }
+.auth-sub { margin: 6px 0 22px; color: var(--text-2); font-size: 16px; }
+.auth-card .label { margin-top: 14px; }
+.auth-card .btn { margin-top: 22px; }
+.auth-card .error { margin: 12px 0 0; }
+.auth-hint { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.auth-footer { margin: 18px 0 0; color: var(--text-2); font-size: 15px; }
+.auth-footer a { color: var(--accent); font-weight: 600; }
+
+.account-form { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin: 8px var(--gutter) 0; max-width: 480px; }
+.account-form .label { margin-top: 14px; }
+.account-form .btn { margin-top: 16px; }
+.account-form .error { margin: 10px 0 0; }
+.account-email { margin: 0; color: var(--text-2); font-size: 17px; overflow-wrap: anywhere; }

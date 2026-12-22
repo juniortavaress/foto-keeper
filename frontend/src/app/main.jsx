@@ -15,6 +15,7 @@ import '../styles/photos/photos.css';
 import '../styles/modals/modals.css';
 import '../styles/pages/viewer.css';
 import '../styles/pages/menu.css';
+import '../styles/auth/auth.css';
 import '../styles/global/motion.css';
 
 createRoot(document.getElementById('root')).render(

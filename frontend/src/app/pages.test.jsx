@@ -1,4 +1,4 @@
-// Testes das telas: login, Fotos, Álbuns, Pastas, Favoritas, Menu, Lixeira e a foto em tela cheia.
+// Testes das telas: entrar e criar conta, Fotos, Álbuns, Pastas, Favoritas, Menu, Lixeira e a foto em tela cheia.
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -24,24 +24,44 @@ async function hold(el) {
 }
 
 describe('login', () => {
-  it('shows only the password screen until logged in', async () => {
-    const calls = mockApi({ 'POST login': { loggedIn: true }, 'GET photos': [] }, { loggedIn: false });
+  const user = { id: 1, name: 'Dono', email: 'dono@exemplo.com' };
+
+  it('shows only the login screen until logged in', async () => {
+    const calls = mockApi({ 'POST login': { loggedIn: true, user }, 'GET photos': [] }, { loggedIn: false });
     renderApp(<Photos />);
-    const input = await screen.findByLabelText('Senha');
+    const email = await screen.findByLabelText('E-mail');
     expect(screen.queryByText('Fotos', { selector: 'h1' })).not.toBeInTheDocument();
-    await userEvent.type(input, 'segredo');
+    await userEvent.type(email, 'dono@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Senha'), 'segredo-123');
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByText('Nenhuma foto ainda')).toBeInTheDocument();
-    expect(calls.find((c) => c.path === 'login').body).toEqual({ password: 'segredo' });
+    expect(calls.find((c) => c.path === 'login').body).toEqual({ email: 'dono@exemplo.com', password: 'segredo-123' });
+    expect(calls.find((c) => c.path === 'login').csrf).toBe('foto-keeper');  // proteção contra CSRF
   });
 
   it('shows the server message on a wrong password', async () => {
-    mockApi({ 'POST login': () => new Response(JSON.stringify({ error: 'Senha incorreta.' }), { status: 401 }) },
+    mockApi({ 'POST login': () => new Response(JSON.stringify({ error: 'E-mail ou senha incorretos.' }), { status: 401 }) },
       { loggedIn: false });
     renderApp(<Photos />);
-    await userEvent.type(await screen.findByLabelText('Senha'), 'x');
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'a@b.com');
+    await userEvent.type(screen.getByLabelText('Senha'), 'x');
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Senha incorreta.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha incorretos.');
+  });
+
+  it('creates an account and enters', async () => {
+    const calls = mockApi({ 'POST register': { loggedIn: true, user }, 'GET photos': [] }, { loggedIn: false });
+    renderApp(<Photos />);
+    await userEvent.click(await screen.findByRole('link', { name: 'Criar conta' }));
+    await userEvent.type(await screen.findByLabelText('Nome'), 'Dono');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'dono@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Senha'), 'curta');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('pelo menos 8');
+    await userEvent.type(screen.getByLabelText('Senha'), '-mais-longa');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(await screen.findByText('Nenhuma foto ainda')).toBeInTheDocument();
+    expect(calls.find((c) => c.path === 'register').body).toEqual({ name: 'Dono', email: 'dono@exemplo.com', password: 'curta-mais-longa' });
   });
 });
 

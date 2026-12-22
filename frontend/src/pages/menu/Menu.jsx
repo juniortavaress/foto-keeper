@@ -1,4 +1,4 @@
-// Aba Menu: uma lista só com OneDrive (conexão e importação), Lixeira, tema e sair.
+// Aba Menu: uma lista só com Conta, OneDrive (conexão e importação), Lixeira, tema e sair.
 // Usado por: app/App.jsx
 
 import { useState } from 'react';
@@ -28,7 +28,7 @@ export default function Menu() {
   const { data: status } = useData('onedrive/status');
   const { data: trash } = useData('photos?view=trash');
   const { choice, setChoice } = useTheme();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   const [themeMenu, setThemeMenu] = useState(false);
   const current = THEMES.find(([id]) => id === choice) || THEMES[2];
 
@@ -40,6 +40,7 @@ export default function Menu() {
     <Layout title="Menu">
       {/* Um bloco só: cada coisa é uma linha da mesma lista */}
       <ul className="list menu-list">
+        <Row to="/menu/conta" label={user.name} hint={`${user.email} · nome e senha`} />
         <Row to="/menu/onedrive" label="OneDrive" hint={onedriveHint} />
         <Row to="/menu/lixeira" label="Lixeira" hint="Fotos apagadas (ficam 30 dias no OneDrive)" meta={trash?.length} />
         <li>

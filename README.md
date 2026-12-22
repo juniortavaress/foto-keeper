@@ -1,6 +1,6 @@
 # foto-keeper
 
-Flask + React (Vite) + Postgres, PWA. Galeria pessoal que espelha as pastas e os álbuns do OneDrive.
+Flask + React (Vite) + Postgres, PWA. Galeria com contas: cada pessoa conecta o próprio OneDrive, que o app espelha em pastas, e organiza em álbuns e coleções.
 
 ## Rodar local
 ```
@@ -18,9 +18,8 @@ cd frontend && npm test
 ## Variáveis de ambiente
 | Variável | Obrigatória | Função |
 |---|---|---|
-| `SECRET_KEY` | sim | Assina a sessão |
+| `SECRET_KEY` | sim | Assina o cookie da sessão (mínimo 16 caracteres) |
 | `DATABASE_URL` | sim | Banco Postgres |
-| `APP_PASSWORD` | sim | Senha para entrar no app |
 | `ONEDRIVE_ROOT` | não | Pasta do OneDrive espelhada (padrão `Pessoal/Fotos`) |
 | `TRUSTED_PROXIES` | não | Proxies na frente (Vercel + Render = 2) |
 | `DATA_DIR` | não | Pasta do cache das imagens (padrão `data`) |

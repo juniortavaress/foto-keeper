@@ -12,20 +12,20 @@ from app.core.extensions import db
 from app.services.onedrive import graph
 from fake_onedrive import FakeOneDrive
 
-PASSWORD = "s3cret"
+PASSWORD = "s3cret-123"
+EMAIL = "dono@exemplo.com"
 
 # Banco separado, nunca o de desenvolvimento. Criado na primeira execução se não existir.
 TEST_DATABASE_URL = database_uri(os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/fotos_test"))
 MIGRATIONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "migrations")
-TABLES = "onedrive_account, pending_changes, album_photos, photos, nodes, folders"
+TABLES = "onedrive_account, pending_changes, album_photos, photos, nodes, folders, users"
 
 
 def make_config(tmp_path, **extra) -> dict:
     return {
         "TESTING": True,
-        "APP_PASSWORD": PASSWORD,
-        "SECRET_KEY": "test",
+        "SECRET_KEY": "chave-dos-testes-1234567890",
         "COMPRESS_MIN_SIZE": 0,
         "SQLALCHEMY_DATABASE_URI": TEST_DATABASE_URL,
         "DATA_DIR": str(tmp_path),
@@ -72,9 +72,22 @@ def app(tmp_path):
         db.engine.dispose()
 
 
+def new_client(app):
+    """Cliente como o app: manda o cabeçalho que prova que o pedido veio do próprio app (CSRF)."""
+    c = app.test_client()
+    c.environ_base["HTTP_X_REQUESTED_WITH"] = "foto-keeper"
+    return c
+
+
+def register(c, email=EMAIL, name="Dono", password=PASSWORD):
+    r = c.post("/api/register", json={"name": name, "email": email, "password": password})
+    assert r.status_code == 201, r.get_json()
+    return r
+
+
 @pytest.fixture
 def anon(app):
-    return app.test_client()
+    return new_client(app)
 
 
 @pytest.fixture
@@ -87,9 +100,9 @@ def onedrive(monkeypatch):
 
 @pytest.fixture
 def anon_client(app, onedrive):
-    """Logado no app, mas sem OneDrive conectado."""
-    c = app.test_client()
-    assert c.post("/api/login", json={"password": PASSWORD}).status_code == 200
+    """Logado no app (conta nova), mas sem OneDrive conectado."""
+    c = new_client(app)
+    register(c)
     return c
 
 

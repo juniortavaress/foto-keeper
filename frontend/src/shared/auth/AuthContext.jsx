@@ -1,51 +1,56 @@
-// Sessão do dono: a galeria é privada, então sem login só aparece a tela de senha.
+// Sessão de quem usa o app: cada conta vê só as próprias fotos; sem login aparece a tela `signedOut`.
 // Usado por:
 //   - app/Providers.jsx
+//   - pages/account/Account.jsx
+//   - pages/auth/login/Login.jsx
+//   - pages/auth/register/Register.jsx
 //   - pages/menu/Menu.jsx
-//   - shared/ui/modals/auth/LoginModal.jsx
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
 import { resetCache } from '../../api/store';
 import { useToast } from '../ui/toast/ToastProvider';
-import LoginModal from '../ui/modals/auth/LoginModal';
 
-const AuthCtx = createContext({ loggedIn: false, ready: false });
+const AuthCtx = createContext({ user: null, ready: false });
 
 export const useAuth = () => useContext(AuthCtx);
 
-export function AuthProvider({ children }) {
+/** signedOut: o que mostrar sem login (as telas de entrar e criar conta). */
+export function AuthProvider({ signedOut, children }) {
   const toast = useToast();
-  const [loggedIn, setLoggedIn] = useState(false);
+  const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    api.get('me').then((r) => setLoggedIn(r.loggedIn)).catch(() => {}).finally(() => setReady(true));
+    api.get('me').then((r) => setUser(r.user)).catch(() => {}).finally(() => setReady(true));
     const expired = () => {
-      setLoggedIn(false);
+      setUser(null);
+      resetCache();
       toast('Sua sessão expirou. Entre de novo.');
     };
     window.addEventListener('auth:expired', expired);
     return () => window.removeEventListener('auth:expired', expired);
   }, [toast]);
 
-  const auth = useMemo(() => ({
-    loggedIn,
-    ready,
-    login: async (password) => {
-      await api.post('login', { password });
-      setLoggedIn(true);
-    },
-    logout: async () => {
-      await api.post('logout');
-      setLoggedIn(false);
-      resetCache();
-    },
-  }), [loggedIn, ready]);
+  const auth = useMemo(() => {
+    const enter = (r) => { resetCache(); setUser(r.user); };
+    return {
+      user,
+      ready,
+      login: async (email, password) => enter(await api.post('login', { email, password })),
+      register: async (name, email, password) => enter(await api.post('register', { name, email, password })),
+      logout: async () => {
+        await api.post('logout');
+        setUser(null);
+        resetCache();
+      },
+      setUser,
+    };
+  }, [user, ready]);
 
   return (
     <AuthCtx.Provider value={auth}>
-      {ready && (loggedIn ? children : <LoginModal />)}
+      {ready && (user ? children : signedOut)}
     </AuthCtx.Provider>
   );
 }

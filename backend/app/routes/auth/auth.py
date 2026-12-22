@@ -1,37 +1,50 @@
-import hmac
+from flask import Blueprint, g, jsonify, request
 
-from flask import Blueprint, current_app, jsonify, request
-
-from app.core.auth_decorator import COOKIE, MAX_AGE, is_logged_in, serializer
+from app.core.auth_decorator import COOKIE, login_required, session_user, set_cookie
+from app.core.errors import ApiError
 from app.core.rate_limit import record_failure, throttled
+from app.services.auth import auth_service
 
 auth_bp = Blueprint("auth", __name__)
 
 
+def _body() -> dict:
+    body = request.get_json(silent=True)
+    return body if isinstance(body, dict) else {}
+
+
+def _guard(prefix: str = "") -> str:
+    ip = prefix + (request.remote_addr or "?")
+    if throttled(ip):
+        raise ApiError("Muitas tentativas. Aguarde um minuto.", 429)
+    return ip
+
+
 @auth_bp.get("/me")
 def me():
-    resp = jsonify(loggedIn=is_logged_in())
+    user = session_user()
+    resp = jsonify(loggedIn=user is not None, user=user.to_dict() if user else None)
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
 
+@auth_bp.post("/register")
+def register():
+    ip = _guard("register:")
+    user = auth_service.register(_body())
+    record_failure(ip)  # no máximo 5 contas novas por minuto do mesmo IP
+    return set_cookie(jsonify(loggedIn=True, user=user.to_dict()), user), 201
+
+
 @auth_bp.post("/login")
 def login():
-    password = current_app.config["APP_PASSWORD"]
-    if not password:
-        return jsonify(error="Senha do app não configurada no servidor."), 503
-    ip = request.remote_addr or "?"
-    if throttled(ip):
-        return jsonify(error="Muitas tentativas. Aguarde um minuto."), 429
-    given = (request.get_json(silent=True) or {}).get("password")
-    given = given.strip() if isinstance(given, str) else given
-    if not isinstance(given, str) or not hmac.compare_digest(given.encode(), password.encode()):
+    ip = _guard()
+    try:
+        user = auth_service.authenticate(_body())
+    except ApiError:
         record_failure(ip)
-        return jsonify(error="Senha incorreta."), 401
-    resp = jsonify(loggedIn=True)
-    resp.set_cookie(COOKIE, serializer().dumps("owner"), max_age=MAX_AGE,
-                    httponly=True, samesite="Lax", secure=request.is_secure)
-    return resp
+        raise
+    return set_cookie(jsonify(loggedIn=True, user=user.to_dict()), user)
 
 
 @auth_bp.post("/logout")
@@ -39,3 +52,22 @@ def logout():
     resp = jsonify(loggedIn=False)
     resp.delete_cookie(COOKIE)
     return resp
+
+
+@auth_bp.patch("/me")
+@login_required
+def update_me():
+    return jsonify(auth_service.update_profile(g.user, _body()).to_dict())
+
+
+@auth_bp.post("/me/password")
+@login_required
+def change_password():
+    ip = _guard()
+    try:
+        user = auth_service.change_password(g.user, _body())
+    except ApiError as e:
+        if e.status_code == 403:
+            record_failure(ip)
+        raise
+    return set_cookie(jsonify(ok=True), user)

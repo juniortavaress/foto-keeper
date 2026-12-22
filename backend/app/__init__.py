@@ -1,13 +1,13 @@
 import os
 
-from flask import Flask
+from flask import Flask, jsonify, request
 from flask_compress import Compress
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.core import storage
-from app.core.auth_decorator import derive_secret
 from app.core.errors import register_error_handlers
 from app.core.extensions import db, migrate
+from app.core.tenant import set_user
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -22,11 +22,9 @@ def database_uri(url: str) -> str:
 
 def create_app(config: dict | None = None) -> Flask:
     app = Flask(__name__, static_folder=None)
-    password = os.environ.get("APP_PASSWORD", "").strip()  # valor colado costuma vir com espaço no fim
     data_dir = os.path.normpath(os.path.join(ROOT, os.environ.get("DATA_DIR", "data")))
     app.config.update(
-        APP_PASSWORD=password,
-        SECRET_KEY=os.environ.get("SECRET_KEY") or derive_secret(password or "unset"),
+        SECRET_KEY=os.environ.get("SECRET_KEY", "").strip(),
         DATA_DIR=data_dir,
         MAX_CONTENT_LENGTH=60 * 1024 * 1024,  # uma foto por pedido; as grandes do celular passam
         SQLALCHEMY_DATABASE_URI=os.environ.get("DATABASE_URL", ""),
@@ -42,6 +40,8 @@ def create_app(config: dict | None = None) -> Flask:
     )
     app.config.update(config or {})
     app.config.setdefault("PHOTO_DIR", os.path.join(app.config["DATA_DIR"], "photos"))
+    if len(app.config["SECRET_KEY"]) < 16:
+        raise RuntimeError("SECRET_KEY precisa de pelo menos 16 caracteres (assina o cookie da sessão)")
     if not app.config["SQLALCHEMY_DATABASE_URI"]:
         raise RuntimeError("DATABASE_URL não definido")
     app.config["SQLALCHEMY_DATABASE_URI"] = database_uri(app.config["SQLALCHEMY_DATABASE_URI"])
@@ -54,6 +54,19 @@ def create_app(config: dict | None = None) -> Flask:
     migrate.init_app(app, db)
     app.extensions["storage"] = storage.from_config(app.config)
     register_error_handlers(app)
+
+    @app.before_request
+    def _csrf():
+        # Outro site não consegue mandar este cabeçalho (exigiria CORS, que o app não libera):
+        # assim um pedido que muda algo só vem do próprio app, mesmo com o cookie indo junto.
+        set_user(None)
+        if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("X-Requested-With") != "foto-keeper":
+            return jsonify(error="Pedido recusado."), 403
+        return None
+
+    @app.teardown_request
+    def _forget_user(_exc):
+        set_user(None)
 
     from app.routes.auth.auth import auth_bp
     from app.routes.core.health import health_bp

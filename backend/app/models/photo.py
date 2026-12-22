@@ -1,8 +1,10 @@
 """Fotos e em quais álbuns cada uma aparece."""
 from app.core.extensions import db
+from app.core.tenant import owned
 from app.models.library import now
 
 
+@owned
 class Photo(db.Model):
     __tablename__ = "photos"
 
@@ -23,14 +25,17 @@ class Photo(db.Model):
     deleted_at = db.Column(db.DateTime(timezone=True), index=True)  # na lixeira desde
     trash_path = db.Column(db.String(500))  # pasta de onde saiu ("2026/Viagem"), recriada ao restaurar
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)
-    onedrive_item_id = db.Column(db.String(64), nullable=False, unique=True)
+    onedrive_item_id = db.Column(db.String(64), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+
+    __table_args__ = (db.UniqueConstraint("user_id", "onedrive_item_id", name="photos_user_item_key"),)
 
     folder = db.relationship("Folder")
     albums = db.relationship("Node", secondary="album_photos", lazy="select", viewonly=True)
 
 
 class AlbumPhoto(db.Model):
-    """Foto dentro de um álbum do app (e do álbum dele no OneDrive)."""
+    """Foto dentro de um álbum do app. O dono vem da foto e do álbum (os dois filtrados por usuário)."""
 
     __tablename__ = "album_photos"
 

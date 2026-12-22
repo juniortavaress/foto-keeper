@@ -6,13 +6,14 @@ import { ConfirmProvider } from '../shared/confirm/ConfirmContext';
 import { ThemeProvider } from '../shared/theme/ThemeContext';
 import { ToastProvider } from '../shared/ui/toast/ToastProvider';
 import TooltipProvider from '../shared/ui/tooltip/TooltipProvider';
+import SignedOutRoutes from './SignedOutRoutes';
 
 export default function Providers({ children }) {
   return (
     <ThemeProvider>
       <ToastProvider>
         <ConfirmProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider signedOut={<SignedOutRoutes />}>{children}</AuthProvider>
           <TooltipProvider />
         </ConfirmProvider>
       </ToastProvider>

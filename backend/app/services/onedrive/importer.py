@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 
 from flask import current_app
 
+from app.core.tenant import current_user_id, set_user
 from app.core.errors import ApiError
 from app.core.extensions import db
 from app.models import AlbumPhoto, Folder, Photo
@@ -60,14 +61,18 @@ def start(background: bool = True, prune: bool = False) -> dict:
     db.session.commit()
     if background:
         app = current_app._get_current_object()
-        threading.Thread(target=_run_in, args=(app, prune), daemon=True).start()
+        threading.Thread(target=_run_in, args=(app, current_user_id.get(), prune), daemon=True).start()
     else:
         run(prune)
     return account.status()
 
 
-def _run_in(app, prune=False) -> None:
+def _run_in(app, user_id, prune=False) -> None:
+    # A thread nova não herda o usuário do pedido: sem isto a importação veria (e podaria) os dados de todos.
+    if user_id is None:
+        raise RuntimeError("importação sem usuário")
     with app.app_context():
+        set_user(user_id)
         run(prune)
 
 

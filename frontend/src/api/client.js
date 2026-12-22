@@ -1,5 +1,5 @@
 // Chamadas a API do backend (/api/...), com envio de foto que informa o progresso.
-// Usado por: vários arquivos (15 no total)
+// Usado por: vários arquivos (16 no total)
 
 export class ApiError extends Error {
   constructor(message, status) {
@@ -13,13 +13,14 @@ async function request(method, path, body) {
   const res = await fetch('/api/' + path, {
     method,
     credentials: 'same-origin',
-    headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+    // O cabeçalho prova ao backend que o pedido veio do próprio app (proteção contra CSRF).
+    headers: { 'X-Requested-With': 'foto-keeper', ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) },
     body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    if (res.status === 401 && path !== 'login') window.dispatchEvent(new Event('auth:expired'));
+    if (res.status === 401 && !['login', 'register', 'me/password'].includes(path)) window.dispatchEvent(new Event('auth:expired'));
     throw new ApiError((data && data.error) || res.statusText, res.status);
   }
   return data;
@@ -33,6 +34,7 @@ function upload(path, form, onProgress, signal) {
     signal?.addEventListener('abort', () => { xhr.abort(); reject(new ApiError('cancelado', 'aborted')); });
     xhr.open('POST', '/api/' + path);
     xhr.withCredentials = true;
+    xhr.setRequestHeader('X-Requested-With', 'foto-keeper');
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded, e.total); };
     xhr.onerror = () => reject(new ApiError('network error', 0));
     xhr.onload = () => {

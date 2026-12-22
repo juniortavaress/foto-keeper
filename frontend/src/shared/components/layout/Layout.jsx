@@ -1,5 +1,6 @@
 // Moldura das telas: cabeçalho (voltar, título, ações), trilha "Álbuns › 2026" e a barra de abas embaixo.
 // Usado por:
+//   - pages/account/Account.jsx
 //   - pages/albums/Albums.jsx
 //   - pages/favorites/Favorites.jsx
 //   - pages/folders/Folders.jsx

@@ -7,12 +7,13 @@ import { resetCache } from '../src/api/store';
 /** Backend de mentira: routes é {"GET nodes": dados | (path, body) => dados}. Guarda cada chamada. */
 export function mockApi(routes, { loggedIn = true } = {}) {
   const calls = [];
-  const table = { 'GET me': { loggedIn }, ...routes };
+  const user = loggedIn ? { id: 1, name: 'Dono', email: 'dono@exemplo.com' } : null;
+  const table = { 'GET me': { loggedIn, user }, ...routes };
   globalThis.fetch = vi.fn(async (url, opts = {}) => {
     const method = opts.method || 'GET';
     const path = String(url).replace(/^\/api\//, '');
     const body = typeof opts.body === 'string' ? JSON.parse(opts.body) : opts.body;
-    calls.push({ method, path, body });
+    calls.push({ method, path, body, csrf: opts.headers?.['X-Requested-With'] });
     const key = `${method} ${path}`;
     const handler = key in table ? table[key] : table[`${method} ${path.split('?')[0]}`];
     if (handler === undefined) return new Response(JSON.stringify({ error: 'nope' }), { status: 404 });
@@ -23,10 +24,12 @@ export function mockApi(routes, { loggedIn = true } = {}) {
   // Envio de fotos vai por XMLHttpRequest (para a barra de progresso); cai no mesmo backend de mentira.
   globalThis.XMLHttpRequest = class FakeXHR {
     upload = {};
+    headers = {};
     open(method, url) { this.method = method; this.url = url; }
+    setRequestHeader(name, value) { this.headers[name] = value; }
     async send(body) {
       try {
-        const res = await globalThis.fetch(this.url, { method: this.method, body });
+        const res = await globalThis.fetch(this.url, { method: this.method, body, headers: this.headers });
         this.status = res.status;
         this.responseText = await res.text();
         this.upload.onprogress?.({ lengthComputable: true, loaded: 1, total: 1 });

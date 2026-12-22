@@ -14,9 +14,10 @@ DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 
 
 def current() -> OneDriveAccount:
-    acc = db.session.get(OneDriveAccount, 1)
+    """A conta do OneDrive do usuário logado (a consulta já vem filtrada por ele)."""
+    acc = OneDriveAccount.query.first()
     if acc is None:
-        acc = OneDriveAccount(id=1, import_state="idle")
+        acc = OneDriveAccount(import_state="idle")
         db.session.add(acc)
         db.session.flush()
     return acc

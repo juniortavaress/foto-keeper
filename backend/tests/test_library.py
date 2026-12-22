@@ -82,21 +82,6 @@ def test_deleting_an_album_keeps_the_photos(client):
     assert client.get("/api/nodes").get_json()["loose"]["photos"] == 1
 
 
-def test_login_and_logout(anon):
-    assert anon.get("/api/me").get_json() == {"loggedIn": False}
-    assert anon.post("/api/login", json={"password": "errada"}).status_code == 401
-    assert anon.post("/api/login", json={"password": "s3cret"}).get_json() == {"loggedIn": True}
-    assert anon.get("/api/me").get_json() == {"loggedIn": True}
-    anon.post("/api/logout")
-    assert anon.get("/api/nodes").status_code == 401
-
-
-def test_login_is_throttled(anon):
-    for _ in range(5):
-        anon.post("/api/login", json={"password": "errada"})
-    assert anon.post("/api/login", json={"password": "s3cret"}).status_code == 429
-
-
 def test_reorder_albums_and_collections(client):
     ids = [client.post("/api/nodes", json={"name": n, "kind": "album"}).get_json()["id"] for n in ("A", "B")]
     col = client.post("/api/nodes", json={"name": "Col", "kind": "collection"}).get_json()["id"]
