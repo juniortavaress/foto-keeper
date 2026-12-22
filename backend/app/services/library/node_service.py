@@ -4,7 +4,6 @@ from sqlalchemy import func
 from app.core.errors import ApiError
 from app.core.extensions import db
 from app.models import KINDS, AlbumPhoto, Node, Photo
-from app.services.onedrive.change_log import record
 
 
 
@@ -100,8 +99,7 @@ def children_of(node_id: int | None) -> dict:
     node = get(node_id) if node_id else None
     kids = Node.query.filter(Node.parent_id == node_id if node_id else Node.parent_id.is_(None)).all()
     out = {
-        "node": ({"id": node.id, "name": node.name, "kind": node.kind, "parentId": node.parent_id,
-                  "inOneDrive": bool(node.onedrive_album_id)} if node else None),
+        "node": ({"id": node.id, "name": node.name, "kind": node.kind, "parentId": node.parent_id} if node else None),
         "path": breadcrumb(node),
         "children": summarize(_sorted(kids)),
     }
@@ -188,12 +186,10 @@ def update(node_id: int, body: dict) -> dict:
 
 
 def delete(node_id: int) -> None:
-    """Apaga do app; as fotos continuam nas pastas. O álbum no OneDrive só sai pelo site (o Graph dá 403)."""
+    """Apaga o álbum ou a coleção; as fotos continuam nas pastas."""
     node = get(node_id)
     if node.children:
         raise ApiError("Esvazie a coleção antes de apagar.", 409)
-    if node.onedrive_album_id:
-        record("delete_album", f'Álbum "{node.name}" tirado do app. No OneDrive, apague pelo site se quiser.')
     AlbumPhoto.query.filter(AlbumPhoto.node_id == node.id).delete()
     db.session.delete(node)
     db.session.commit()

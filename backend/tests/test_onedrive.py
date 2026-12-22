@@ -2,18 +2,15 @@
 
 
 def scenario(onedrive):
-    """Fotos/2026/{12.06 - Peri, Galeria} e uma foto solta na raiz; álbuns "2026-12 Peri" e "Comidas"."""
+    """Fotos/2026/{12.06 - Peri, Galeria} e uma foto solta na raiz."""
     year = onedrive.folder("2026")
     peri, gallery = onedrive.folder("12.06 - Peri", year), onedrive.folder("Galeria", year)
-    a, b = onedrive.image("a.jpg", peri), onedrive.image("b.jpg", peri)
+    onedrive.image("a.jpg", peri), onedrive.image("b.jpg", peri)
     onedrive.image("v.mp4", peri, mime="video/mp4")
     onedrive.image("h.heif", peri, mime="application/octet-stream")  # HEIF que o OneDrive não reconhece
     onedrive.image("notas.txt", peri, mime="text/plain")  # não é foto nem vídeo: fica de fora
-    c = onedrive.image("c.jpg", gallery, size=2000)
+    onedrive.image("c.jpg", gallery, size=2000)
     onedrive.image("solta.jpg", "root", size=3000)
-    onedrive.bundle("2026-12 Peri", [a, b])
-    onedrive.bundle("Comidas", [a, c])
-    onedrive.bundle("De outra pasta", [])  # nenhuma foto da pasta espelhada: não entra
 
 
 def test_login_by_code_connects(anon_client, onedrive):
@@ -30,11 +27,11 @@ def test_import_needs_connection(anon_client):
     assert anon_client.post("/api/onedrive/import").status_code == 409
 
 
-def test_import_mirrors_folders_and_brings_the_albums(client, onedrive):
+def test_import_mirrors_folders_and_leaves_albums_alone(client, onedrive):
     scenario(onedrive)
     status = client.post("/api/onedrive/import").get_json()
     assert status["import"]["state"] == "done"
-    assert status["import"]["message"].startswith("5 fotos, 1 vídeo, 3 pastas e 2 álbuns. 1 arquivos que não são foto nem vídeo")
+    assert status["import"]["message"].startswith("5 fotos, 1 vídeo, 3 pastas. 1 arquivos que não são foto nem vídeo")
 
     root = client.get("/api/folders").get_json()
     assert [f["name"] for f in root["folders"]] == ["2026"] and len(root["photos"]) == 1
@@ -42,13 +39,12 @@ def test_import_mirrors_folders_and_brings_the_albums(client, onedrive):
     assert sorted(f["name"] for f in year["folders"]) == ["12.06 - Peri", "Galeria"]
 
     albums = client.get("/api/nodes").get_json()
-    by_name = {n["name"]: n for n in albums["children"]}
-    assert by_name["2026-12 Peri"]["photos"] == 2 and by_name["Comidas"]["photos"] == 2
-    assert albums["loose"]["photos"] == 3  # solta.jpg, o vídeo e o HEIF não estão em álbum
+    assert albums["children"] == [] and albums["loose"]["photos"] == 6  # álbuns do OneDrive não entram
+    assert onedrive.album_calls() == []
 
     client.post("/api/onedrive/import")  # de novo: não duplica
     assert len(client.get("/api/photos").get_json()) == 6
-    assert len(client.get("/api/nodes").get_json()["children"]) == 2
+    assert client.get("/api/nodes").get_json()["children"] == []
 
 
 def test_imported_photo_thumbnail_comes_from_onedrive_and_is_kept(client, onedrive):

@@ -14,7 +14,7 @@ from flask import current_app
 
 from app.core.errors import ApiError
 from app.core.extensions import db
-from app.models import AlbumPhoto, Folder, Node, Photo
+from app.models import AlbumPhoto, Folder, Photo
 from app.services.onedrive import account, graph
 from app.services.onedrive.change_log import record
 
@@ -81,17 +81,14 @@ def run(prune: bool = False) -> None:
         counts = Counter()
         token = account.token()
         root = graph.get_json(token, f"/me/drive/root:/{graph.quote_path(account.root_path())}")
-        by_key = {}
-        _folder_contents(token, root["id"], None, [], counts, by_key)
+        _folder_contents(token, root["id"], None, [], counts)
         if prune:
             _prune(counts)
-        _progress("Lendo os álbuns de fotos…")
-        _albums(account.token(), counts, by_key)
         acc = account.current()
         acc.import_state, acc.imported_at = "done", datetime.now(timezone.utc)
         acc.import_message = (f"{counts['photos']} fotos, "
                               + (f"{counts['videos']} vídeo{'s' if counts['videos'] > 1 else ''}, " if counts["videos"] else "")
-                              + f"{counts['folders']} pastas e {counts['albums']} álbuns"
+                              + f"{counts['folders']} pastas"
                               + (f". {counts['skipped']} arquivos que não são foto nem vídeo ficaram de fora" if counts["skipped"] else "")
                               + ".")
         db.session.commit()
@@ -104,7 +101,7 @@ def run(prune: bool = False) -> None:
         db.session.commit()
 
 
-def _folder_contents(token, item_id, folder, path, counts, by_key) -> None:
+def _folder_contents(token, item_id, folder, path, counts) -> None:
     """Lê uma pasta: guarda as fotos dela e desce nas subpastas."""
     _progress(f"Lendo {'/'.join(path) or 'a pasta principal'}…")
     kids = graph.get_all(token, f"/me/drive/items/{item_id}/children?$top=999&$select={FIELDS}")
@@ -114,7 +111,6 @@ def _folder_contents(token, item_id, folder, path, counts, by_key) -> None:
             continue
         photo = _photo(f, folder)
         counts.setdefault("seen_photos", set()).add(photo.id)
-        by_key.setdefault((photo.filename, photo.size), photo)
         counts["videos" if photo.duration_ms is not None else "photos"] += 1
     db.session.commit()
     for item in (k for k in kids if "folder" in k):
@@ -126,7 +122,7 @@ def _folder_contents(token, item_id, folder, path, counts, by_key) -> None:
         db.session.flush()
         counts["folders"] += 1
         counts.setdefault("seen_folders", set()).add(child.id)
-        _folder_contents(token, item["id"], child, [*path, item["name"]], counts, by_key)
+        _folder_contents(token, item["id"], child, [*path, item["name"]], counts)
 
 
 def _prune(counts) -> None:
@@ -183,35 +179,3 @@ def _photo(item: dict, folder: Folder | None) -> Photo:
     photo.folder = folder
     db.session.flush()
     return photo
-
-
-def _free_name(name: str) -> str:
-    """Nome livre na raiz de Álbuns (a raiz não aceita nomes repetidos)."""
-    taken = {n for (n,) in db.session.query(Node.name).filter(Node.parent_id.is_(None))}
-    if name not in taken:
-        return name
-    i = 2
-    while f"{name} ({i})" in taken:
-        i += 1
-    return f"{name} ({i})"
-
-
-def _albums(token, counts, by_key) -> None:
-    bundles = graph.get_all(token, "/me/drive/bundles?$filter=bundle/album%20ne%20null&$top=200")
-    for bundle in bundles:
-        _progress(f'Lendo o álbum "{bundle["name"]}"…')
-        # O id da foto muda entre álbum e pasta: liga por nome + tamanho.
-        items = graph.get_all(token, f"/me/drive/items/{bundle['id']}/children?$top=999&$select=name,size")
-        photos = [p for p in (by_key.get((i["name"], i.get("size"))) for i in items) if p is not None]
-        node = Node.query.filter_by(onedrive_album_id=bundle["id"]).first()
-        if node is None:
-            if not photos:
-                continue  # álbum sem nenhuma foto da pasta espelhada: não entra no app
-            node = Node(name=_free_name(bundle["name"][:120]), kind="album", onedrive_album_id=bundle["id"])
-            db.session.add(node)
-            db.session.flush()
-        counts["albums"] += 1
-        for p in photos:
-            if not db.session.get(AlbumPhoto, (node.id, p.id)):
-                db.session.add(AlbumPhoto(node_id=node.id, photo_id=p.id))
-        db.session.commit()

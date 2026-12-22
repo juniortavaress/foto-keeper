@@ -200,32 +200,21 @@ def _member(node_id: int, photo_id: int) -> bool:
 
 
 def add_to(ids, node_id) -> dict:
-    """A foto fica onde está e passa a aparecer também neste álbum (lá no OneDrive também)."""
+    """A foto fica onde está e passa a aparecer também neste álbum (só no app)."""
     node = _album(node_id)
     photos = [p for p in _photos(ids) if not _member(node.id, p.id)]
-    if photos:
-        drive.add_to_album(node, photos)
     for p in photos:
         db.session.add(AlbumPhoto(node_id=node.id, photo_id=p.id))
-    if photos:
-        record("add_to_album", f'{_plural(len(photos))} no álbum "{node.name}"',
-               photo_ids=[p.id for p in photos], album_id=node.id)
     db.session.commit()
     return {"changed": len(photos)}
 
 
 def remove_from(ids, node_id) -> dict:
-    """Tira a foto do álbum (aqui e no OneDrive). O arquivo fica na pasta dele."""
+    """Tira a foto do álbum (só no app). O arquivo fica na pasta dele."""
     node = _album(node_id)
-    photos = _photos(ids)
-    removed = [p for p in photos if _member(node.id, p.id)]
-    if removed:
-        drive.remove_from_album(node, removed)
+    removed = [p for p in _photos(ids) if _member(node.id, p.id)]
     for p in removed:
         db.session.delete(db.session.get(AlbumPhoto, (node.id, p.id)))
-    if removed:
-        record("remove_from_album", f'{_plural(len(removed))} fora do álbum "{node.name}"',
-               photo_ids=[p.id for p in removed], album_id=node.id)
     db.session.commit()
     return {"changed": len(removed)}
 

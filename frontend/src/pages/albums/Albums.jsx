@@ -1,4 +1,4 @@
-// Aba Álbuns: coleções (só no app) e álbuns (copiados para os álbuns do OneDrive). No início, o "Sem álbum".
+// Aba Álbuns: coleções e álbuns, só no app. No início, o "Sem álbum".
 // O + cria coleção, álbum ou envia fotos; o ⋮ edita ou apaga a coleção/álbum aberto.
 // Usado por: app/App.jsx
 
@@ -72,7 +72,7 @@ export default function Albums() {
       title: `Apagar ${chosen.length === 1 ? `"${chosen[0].name}"` : `${chosen.length} itens`}?`,
       // Só fala do que está selecionado: álbum, coleção ou os dois
       message: [
-        albums ? `${albums === 1 ? 'O álbum some' : 'Os álbuns somem'} só do app; as fotos continuam nas pastas. No OneDrive, álbum só sai pelo site.` : '',
+        albums ? `${albums === 1 ? 'O álbum some' : 'Os álbuns somem'} do app; as fotos continuam nas pastas.` : '',
         chosen.length > albums ? 'Coleção só é apagada se estiver vazia.' : '',
       ].filter(Boolean).join(' '),
       confirmLabel: 'Apagar',
@@ -98,7 +98,7 @@ export default function Albums() {
     const ok = await confirm({
       title: `Apagar "${node.name}"?`,
       message: isAlbum
-        ? 'Só o álbum some do app; as fotos continuam nas pastas. No OneDrive, o álbum só sai pelo site (a Microsoft não deixa o app apagar).'
+        ? 'Só o álbum some; as fotos continuam nas pastas.'
         : 'Só dá para apagar a coleção vazia.',
     });
     if (!ok) return;
@@ -115,7 +115,7 @@ export default function Albums() {
   const addItems = [
     ...(isAlbum ? [] : [
       { label: 'Nova coleção', hint: 'Só no app, para agrupar álbuns', onClick: () => setCreating('collection') },
-      { label: 'Novo álbum', hint: 'Vai também para os álbuns do OneDrive', onClick: () => setCreating('album') },
+      { label: 'Novo álbum', onClick: () => setCreating('album') },
     ]),
     ...(isAlbum ? [{ label: 'Enviar fotos', hint: `Para ${node.name}`, onClick: upload.pick }] : []),
   ];

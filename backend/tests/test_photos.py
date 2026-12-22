@@ -17,7 +17,7 @@ def test_upload_goes_to_the_folder_and_optionally_to_an_album(client, onedrive):
     photo = r.get_json()["photo"]
     assert photo["takenAt"].startswith("2026-12-06T10:30") and photo["w"] == 1200
     item = item_of(onedrive, "IMG_001.jpg")
-    assert onedrive.path(item["parent"]) == "Fotos/Galeria" and onedrive.album_names(item["id"]) == ["Peri"]
+    assert onedrive.path(item["parent"]) == "Fotos/Galeria" and onedrive.album_calls() == []
     info = client.get(f"/api/photos/{photo['id']}").get_json()
     assert info["camera"] == "samsung Galaxy S24" and info["folder"]["path"] == "Fotos/Galeria"
     assert [a["name"] for a in info["albums"]] == ["Peri"] and info["inOneDrive"] is True
@@ -57,7 +57,7 @@ def test_move_changes_only_the_folder(client, onedrive):
     pid = upload(client, a, album_id=album).get_json()["photo"]["id"]
     assert client.post("/api/photos/move", json={"ids": [pid], "folderId": b}).get_json() == {"changed": 1}
     item = item_of(onedrive, "IMG_001.jpg")
-    assert onedrive.path(item["parent"]) == "Fotos/B" and onedrive.album_names(item["id"]) == ["Peri"]
+    assert onedrive.path(item["parent"]) == "Fotos/B" and onedrive.album_calls() == []
     assert client.get(f"/api/folders/{a}").get_json()["photos"] == []
     assert client.post("/api/photos/move", json={"ids": [pid], "folderId": None}).get_json() == {"changed": 1}
     assert onedrive.path(item_of(onedrive, "IMG_001.jpg")["parent"]) == "Fotos"
@@ -78,10 +78,9 @@ def test_add_and_remove_from_albums(client, onedrive):
     assert client.post("/api/photos/add", json={"ids": [pid], "nodeId": food}).get_json() == {"changed": 1}
     assert client.post("/api/photos/add", json={"ids": [pid], "nodeId": food}).get_json() == {"changed": 0}
     item = item_of(onedrive, "IMG_001.jpg")
-    assert onedrive.album_names(item["id"]) == ["Comidas"] and onedrive.path(item["parent"]) == "Fotos"
+    assert onedrive.album_calls() == [] and onedrive.path(item["parent"]) == "Fotos"
     assert client.get("/api/photos?view=loose").get_json() == []
     assert client.post("/api/photos/remove", json={"ids": [pid], "nodeId": food}).get_json() == {"changed": 1}
-    assert onedrive.album_names(item["id"]) == []
     assert [p["id"] for p in client.get("/api/photos?view=loose").get_json()] == [pid]  # volta a "Sem álbum"
 
 

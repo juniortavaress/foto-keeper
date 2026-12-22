@@ -254,14 +254,13 @@ describe('Albums', () => {
     await waitFor(() => expect(screen.queryByText('1 selecionado')).not.toBeInTheDocument());
   });
 
-  it('creates a collection from the + menu, saying it lives only in the app', async () => {
+  it('creates a collection from the + menu', async () => {
     const calls = mockApi({ 'GET nodes': root, 'GET nodes/tree': tree, 'POST nodes': { id: 9, name: '2027', kind: 'collection' } });
     renderApp(<Albums />);
     await userEvent.click(await screen.findByRole('button', { name: 'Criar ou enviar' }));
     await userEvent.click(screen.getByRole('menuitem', { name: /Nova coleção/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Criar' });
     await userEvent.type(within(dialog).getByLabelText('Nome'), '2027');
-    expect(within(dialog).getByText(/Coleção existe só aqui no app/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Criar' }));
     await waitFor(() => expect(calls.find((c) => c.method === 'POST').body).toEqual({ name: '2027', kind: 'collection', parentId: null }));
     expect(await screen.findByText('Coleção "2027" criada')).toBeInTheDocument();

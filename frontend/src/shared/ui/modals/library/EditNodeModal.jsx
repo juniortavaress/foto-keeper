@@ -48,7 +48,6 @@ export default function EditNodeModal({ node, onClose }) {
         onChange={(e) => setName(e.target.value)} />
       <p className="label">Fica dentro de</p>
       <TreePicker value={parent} onChange={setParent} root="Álbuns (início)" hide={hide} />
-      {node.kind === 'album' && node.inOneDrive && <p className="note"><span className="mono">No OneDrive</span>O nome novo vale só aqui: a Microsoft não deixa o app renomear o álbum de lá.</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </ModalBase>
   );

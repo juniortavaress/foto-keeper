@@ -1,4 +1,4 @@
-// Criar coleção (só no app) ou álbum (vai para os álbuns do OneDrive), escolhendo onde fica.
+// Criar coleção ou álbum (os dois só no app), escolhendo onde fica.
 // Usado por: pages/albums/Albums.jsx
 
 import { useRef, useState } from 'react';
@@ -12,12 +12,6 @@ const KINDS = [
   { id: 'collection', label: 'Coleção', hint: 'Agrupa álbuns e outras coleções. Ex.: 2026, Viagens.' },
   { id: 'album', label: 'Álbum', hint: 'Junta fotos de qualquer pasta. Ex.: Peri, Comidas.' },
 ];
-
-function onedriveNote(kind, name) {
-  const n = name.trim() || '…';
-  if (kind === 'collection') return 'Nada. Coleção existe só aqui no app.';
-  return `O álbum "${n}" aparece lá quando ganhar a primeira foto. Nenhum arquivo muda de pasta.`;
-}
 
 /** kind e parentId iniciais; onCreated(node) depois de criar. */
 export default function CreateNodeModal({ kind: initialKind = 'album', parentId = null, onCreated, onClose }) {
@@ -62,7 +56,6 @@ export default function CreateNodeModal({ kind: initialKind = 'album', parentId 
       <p className="label">Dentro de</p>
       <TreePicker value={parent} onChange={setParent} root="Álbuns (início)"
         allow={(n) => (n.kind === 'collection' ? true : 'ÁLBUM')} hide={(n) => n.kind !== 'collection'} />
-      <p className="note"><span className="mono">No OneDrive</span>{onedriveNote(kind, name)}</p>
       {error && <p className="error" role="alert">{error}</p>}
     </ModalBase>
   );

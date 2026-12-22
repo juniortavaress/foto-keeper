@@ -22,7 +22,6 @@ class FakeOneDrive:
     def __init__(self):
         self.ids = itertools.count(1)
         self.items = {"root": {"id": "root", "name": "Fotos", "parent": None, "folder": True}}
-        self.bundles = {}  # id -> {"name", "children": [item ids]}
         self.calls = []
         self.parts = {}
         self.login_pending = 0  # quantas vezes o poll responde "ainda não digitou"
@@ -40,11 +39,6 @@ class FakeOneDrive:
         self.items[item_id] = {"id": item_id, "name": name, "parent": parent, "size": size, "mime": mime,
                                "taken": taken}
         return item_id
-
-    def bundle(self, name, children):
-        bundle_id = f"b{next(self.ids)}"
-        self.bundles[bundle_id] = {"name": name, "children": list(children)}
-        return bundle_id
 
     def alive(self, item_id):
         return item_id in self.items and not self.items[item_id].get("deleted")
@@ -164,15 +158,6 @@ class FakeOneDrive:
         if m := re.fullmatch(r"/me/drive/items/(\w+):/(.+):/createUploadSession", path):
             parent, name = m.groups()
             return self._ok({"uploadUrl": f"https://upload.example/{name}/{parent}"})
-        if m := re.fullmatch(r"/me/drive/(?:bundles|items)/(b\d+)/children", path):
-            bundle = self.bundles[m.group(1)]
-            if method == "GET":
-                # No álbum o id da foto é outro (como no OneDrive real).
-                return self._ok({"value": [{"id": "x" + c, **{k: v for k, v in self._view(self.items[c]).items()
-                                                               if k in ("name", "size")}}
-                                           for c in bundle["children"]]})
-            bundle["children"].append(body["id"])
-            return self._ok({}, 201)
         if m := re.fullmatch(r"/me/drive/items/(\w+)/children", path):
             folder_id = m.group(1)
             if method == "GET":
@@ -196,8 +181,6 @@ class FakeOneDrive:
                 return self._ok({"id": item_id, "@microsoft.graph.downloadUrl": f"https://download.example/{item_id}"})
             if method == "DELETE":
                 item["deleted"] = True
-                for b in self.bundles.values():
-                    b["children"] = [c for c in b["children"] if c != item_id]
                 return 204, b""
             if method == "PATCH":
                 parent = (body.get("parentReference") or {}).get("id", item["parent"])
@@ -206,14 +189,8 @@ class FakeOneDrive:
                     return 409, b"{}"
                 item["parent"], item["name"] = parent, name
                 return self._ok(self._view(item))
-        if path == "/me/drive/bundles":
-            if method == "GET":
-                return self._ok({"value": [{"id": k, "name": b["name"]} for k, b in self.bundles.items()]})
-            return self._ok({"id": self.bundle(body["name"], [c["id"] for c in body["children"]])}, 201)
-        if m := re.fullmatch(r"/me/drive/bundles/(b\d+)/children/x(\w+)", path):
-            self.bundles[m.group(1)]["children"].remove(m.group(2))
-            return 204, b""
         raise AssertionError(f"endereço não fingido: {method} {path}")
 
-    def album_names(self, item_id):
-        return sorted(b["name"] for b in self.bundles.values() if item_id in b["children"])
+    def album_calls(self):
+        """Álbuns vivem só no app: nenhum pedido deve tocar nos álbuns do OneDrive."""
+        return [c for c in self.calls if "bundles" in c[1]]

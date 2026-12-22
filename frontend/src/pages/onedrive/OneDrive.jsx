@@ -77,7 +77,7 @@ function Connect() {
     <section className="od-card">
       <p className="od-title"><span className="dot" />Não conectado</p>
       <p className="od-note">
-        Conecte para ver aqui as suas pastas e álbuns do OneDrive. O que você fizer no app acontece lá na hora.
+        Conecte para ver aqui as suas pastas do OneDrive. O que você fizer no app acontece lá na hora.
       </p>
       <div className="od-actions">
         <button type="button" className="btn primary" disabled={busy} onClick={start}>Conectar OneDrive</button>

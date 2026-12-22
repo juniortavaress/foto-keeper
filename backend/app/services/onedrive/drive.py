@@ -2,7 +2,7 @@
 from flask import current_app
 
 from app.core.errors import ApiError
-from app.models import Folder, Node, Photo
+from app.models import Folder, Photo
 from app.services.onedrive import account, graph
 
 SMALL_UPLOAD = 4 * 1024 * 1024  # acima disto o Graph pede envio em partes
@@ -110,33 +110,6 @@ def restore_file(photo: Photo) -> None:
     # Volta para a pasta que o app conhece (a original pode ter sido apagada)
     graph.call(_token(), "POST", f"/me/drive/items/{photo.onedrive_item_id}/restore",
                {"parentReference": {"id": folder_id(photo.folder)}})
-
-
-def add_to_album(node: Node, photos: list[Photo]) -> None:
-    """Coloca as fotos no álbum do OneDrive. O álbum só nasce com a primeira foto (o Graph exige)."""
-    token = _token()
-    rest = list(photos)
-    if not node.onedrive_album_id and rest:
-        first = rest.pop(0)
-        bundle = graph.call(token, "POST", "/me/drive/bundles", {
-            "name": node.name, "@microsoft.graph.conflictBehavior": "rename",
-            "bundle": {"album": {}}, "children": [{"id": first.onedrive_item_id}]})
-        node.onedrive_album_id = bundle["id"]
-    for p in rest:
-        graph.call(token, "POST", f"/me/drive/bundles/{node.onedrive_album_id}/children", {"id": p.onedrive_item_id})
-
-
-def remove_from_album(node: Node, photos: list[Photo]) -> None:
-    """Tira do álbum (o arquivo fica). No álbum o id é outro, então acha a foto por nome + tamanho."""
-    if not node.onedrive_album_id:
-        return
-    token = _token()
-    items = graph.get_all(token, f"/me/drive/bundles/{node.onedrive_album_id}/children?$select=id,name,size")
-    by_key = {(i["name"], i.get("size")): i["id"] for i in items}
-    for p in photos:
-        item_id = by_key.get((p.filename, p.size))
-        if item_id:
-            graph.call(token, "DELETE", f"/me/drive/bundles/{node.onedrive_album_id}/children/{item_id}")
 
 
 def download_url(photo: Photo) -> str:

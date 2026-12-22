@@ -36,14 +36,13 @@ def test_tree_of_collections_and_albums(client):
     assert tree[0]["children"][0]["name"] == "Viagens"
 
 
-def test_collections_and_albums_live_only_in_the_app_until_a_photo_arrives(client, onedrive):
+def test_collections_and_albums_live_only_in_the_app(client, onedrive):
     year = make_node(client, "2026", "collection")
     album = make_node(client, "Peri", "album", year)
     assert not any(i.get("folder") and i["name"] in ("2026", "Peri") for i in onedrive.items.values())
-    assert onedrive.bundles == {}
     upload(client, album_id=album)
-    assert [b["name"] for b in onedrive.bundles.values()] == ["Peri"]  # nasceu com a primeira foto
-    assert client.get(f"/api/nodes/{album}").get_json()["node"]["inOneDrive"] is True
+    assert client.get(f"/api/nodes/{year}").get_json()["children"][0]["photos"] == 1
+    assert onedrive.album_calls() == []
 
 
 def test_years_come_newest_first_and_can_sit_anywhere(client):
