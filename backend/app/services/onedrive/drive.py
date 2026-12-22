@@ -134,6 +134,31 @@ def fetch_link(link: str) -> bytes:
     return body
 
 
+def thumbnail_links(photos: list[Photo], size: str) -> dict[int, str | None]:
+    """Links das miniaturas de várias fotos: as que faltam vão ao Graph em pacotes de 20 ($batch)."""
+    out, missing, now = {}, [], time.time()
+    for p in photos:
+        hit = _thumb_links.get((p.onedrive_item_id, size))
+        if hit and hit[1] > now:
+            out[p.id] = hit[0]
+        else:
+            missing.append(p)
+    for i in range(0, len(missing), 20):
+        chunk = {str(p.id): p for p in missing[i:i + 20]}
+        reqs = [{"id": pid, "method": "GET", "url": f"/me/drive/items/{p.onedrive_item_id}/thumbnails?select={size}"}
+                for pid, p in chunk.items()]
+        for r in graph.call(_token(), "POST", "/$batch", {"requests": reqs}).get("responses", []):
+            p = chunk.get(r.get("id"))
+            if p is None:
+                continue
+            sets = ((r.get("body") or {}).get("value") or [{}]) if r.get("status", 500) < 400 else [{}]
+            link = (sets[0].get(size) or {}).get("url")
+            out[p.id] = link
+            if link:
+                _thumb_links[(p.onedrive_item_id, size)] = (link, now + _THUMB_TTL)
+    return out
+
+
 def thumbnail_link(photo: Photo, size: str) -> str | None:
     """Link pronto da miniatura na rede da Microsoft: o navegador baixa direto de lá, sem passar pelo servidor."""
     key, now = (photo.onedrive_item_id, size), time.time()

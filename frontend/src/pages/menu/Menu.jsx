@@ -60,9 +60,11 @@ export default function Menu() {
     abort.current = new AbortController();
     try {
       const photos = await api.get('photos?view=all');
+      let last = 0;
       await downloadThumbs(photos.map((p) => p.id), (done, total) => {
         setProgress([done, total]);
-        if (done % 20 === 0) refreshUsage(); // o número do aparelho sobe junto: parar mantém o que já baixou
+        // O número do aparelho sobe junto (a cada 3 s): parar mantém o que já baixou
+        if (Date.now() - last > 3000) { last = Date.now(); refreshUsage(); }
       }, abort.current.signal);
       if (!abort.current.signal.aborted) toast('Miniaturas guardadas no aparelho.');
     } catch {

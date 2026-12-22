@@ -134,6 +134,14 @@ class FakeOneDrive:
         return any(i["name"].lower() == name.lower() for i in self.children_of(parent))
 
     def route(self, method, path, query, body, data, headers):  # noqa: C901 - um ramo por endereço
+        if path == "/$batch":
+            # Cada pedido do pacote passa pelo mesmo roteamento
+            out = []
+            for r in body["requests"]:
+                p, _, q = r["url"].partition("?")
+                status, resp = self.route(r["method"], unquote(p), q, None, None, {})
+                out.append({"id": r["id"], "status": status, "body": json.loads(resp or b"{}")})
+            return self._ok({"responses": out})
         if path == "/me/drive":
             return self._ok({"owner": {"user": {"displayName": "Dono"}}})
         if m := re.fullmatch(r"/me/drive/root:/(.+?)(:/children)?", path):

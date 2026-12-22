@@ -1,5 +1,6 @@
 """Fotos: enviar, listar, favoritar, mover, adicionar a álbum, lixeira. Cada mudança é feita no OneDrive na hora."""
 import secrets
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from flask import current_app
@@ -48,6 +49,35 @@ def read_file(photo: Photo, size: str, inline: bool = False) -> tuple[bytes | No
         # Passa por aqui (sem guardar) para o app poder guardar no aparelho (miniaturas e favoritas)
         return drive.fetch_link(link), None
     return None, link
+
+
+THUMB_BATCH = 100  # o Graph aceita 20 por $batch: thumbnail_links divide
+
+
+def _fetch_or_none(link: str) -> bytes | None:
+    try:
+        return drive.fetch_link(link)
+    except ApiError:
+        return None
+
+
+def read_thumbs(ids) -> dict[int, bytes]:
+    """Miniaturas de até 100 fotos de uma vez (o "baixar todas" do app): menos pedidos ao servidor e ao Graph."""
+    if not isinstance(ids, list) or not ids or len(ids) > THUMB_BATCH or not all(isinstance(i, int) for i in ids):
+        raise ApiError("Lista de fotos inválida.", 400)
+    store, out, remote = storage(), {}, []
+    for p in Photo.query.filter(Photo.id.in_(ids)).all():
+        try:
+            out[p.id] = store.read(file_name(p, "t"))
+        except StorageError:
+            if p.onedrive_item_id:
+                remote.append(p)
+    links = {pid: link for pid, link in drive.thumbnail_links(remote, REMOTE_SIZES["t"][0]).items() if link}
+    with ThreadPoolExecutor(max_workers=8) as pool:  # só espera a Microsoft: dá para baixar várias juntas
+        for pid, data in zip(links, pool.map(_fetch_or_none, links.values())):
+            if data:
+                out[pid] = data
+    return out
 
 
 def wall_clock(dt: datetime) -> str:

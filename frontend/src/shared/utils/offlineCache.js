@@ -42,12 +42,30 @@ async function inParallel(items, job, onProgress, signal, startAt = 0) {
 
 const keysOf = async (cache) => new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
 
-/** Baixa as miniaturas que faltam. O service worker guarda cada uma ao passar. */
+const BATCH = 100; // fotos por pedido (o máximo do backend)
+
+// JPEG começa com FF D8; o resto (geradas aqui) é WebP
+const thumbResponse = (bytes) => new Response(bytes, {
+  headers: { 'Content-Type': bytes[0] === 0xff && bytes[1] === 0xd8 ? 'image/jpeg' : 'image/webp', 'Content-Length': String(bytes.length) },
+});
+
+/** Baixa as miniaturas que faltam em pacotes de 100, um pacote por vez (8 mil fotos = 80 pedidos). */
 export async function downloadThumbs(ids, onProgress, signal) {
-  const have = await keysOf(await caches.open(THUMBS));
+  const cache = await caches.open(THUMBS);
+  const have = await keysOf(cache);
   const missing = ids.filter((id) => !have.has(`/api/photos/${id}/thumb`));
-  await inParallel(missing, (id) => fetch(`/api/photos/${id}/thumb`, { signal }).then((r) => r.arrayBuffer()),
-    onProgress, signal, ids.length - missing.length);
+  let done = ids.length - missing.length;
+  onProgress?.(done, ids.length);
+  for (let i = 0; i < missing.length && !signal?.aborted; i += BATCH) {
+    const chunk = missing.slice(i, i + BATCH);
+    const found = await api.post('photos/thumbs', { ids: chunk }).catch(() => ({}));
+    await Promise.all(Object.entries(found).map(([id, b64]) => {
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      return cache.put(`/api/photos/${id}/thumb`, thumbResponse(bytes));
+    }));
+    done += chunk.length;
+    onProgress?.(done, ids.length);
+  }
 }
 
 let syncing = null;

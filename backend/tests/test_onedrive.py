@@ -58,6 +58,17 @@ def test_imported_photo_thumbnail_passes_through_the_backend(client, onedrive):
     assert sum("/thumbnails" in u for _, u in onedrive.calls) == asked  # o link fica guardado: não pergunta de novo
 
 
+def test_many_thumbnails_in_one_request(client, onedrive):
+    scenario(onedrive)
+    client.post("/api/onedrive/import")
+    ids = [p["id"] for p in client.get("/api/photos").get_json()]
+    r = client.post("/api/photos/thumbs", json={"ids": ids}, headers={"X-Requested-With": "photo-keeper"})
+    assert r.status_code == 200 and set(r.get_json()) == {str(i) for i in ids}
+    assert sum(u.endswith("/$batch") for _, u in onedrive.calls) == 1  # um pacote só para os links
+    bad = client.post("/api/photos/thumbs", json={"ids": list(range(101))}, headers={"X-Requested-With": "photo-keeper"})
+    assert bad.status_code == 400
+
+
 def test_imported_photo_large_goes_straight_to_onedrive(client, onedrive):
     scenario(onedrive)
     client.post("/api/onedrive/import")

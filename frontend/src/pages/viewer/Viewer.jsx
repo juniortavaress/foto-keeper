@@ -49,6 +49,20 @@ export default function Viewer() {
     if (next) navigate(`/foto/${next}`, { replace: true, state });
   };
 
+  // Sem os menus: tela cheia de verdade, por cima das barras do navegador e do celular
+  useEffect(() => {
+    const el = document.documentElement;
+    if (!chrome && !document.fullscreenElement) el.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
+    if (chrome && document.fullscreenElement) document.exitFullscreen?.()?.catch(() => {});
+  }, [chrome]);
+  useEffect(() => () => { if (document.fullscreenElement) document.exitFullscreen?.()?.catch(() => {}); }, []);
+  // Saiu da tela cheia pelo celular (voltar, deslizar): os menus voltam
+  useEffect(() => {
+    const onChange = () => { if (!document.fullscreenElement) setChrome(true); };
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
   useEffect(() => {
     const onKey = (e) => {
       if (moving) return;

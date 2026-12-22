@@ -1,3 +1,4 @@
+import base64
 from urllib.parse import quote
 
 from flask import Blueprint, Response, abort, jsonify, redirect, request
@@ -68,6 +69,14 @@ def file(photo_id, size):
     if size == "original":
         resp.headers["Content-Disposition"] = f"attachment; filename*=UTF-8''{quote(photo.filename)}"
     return resp
+
+
+@photos_bp.post("/photos/thumbs")
+@login_required
+def thumbs():
+    """Várias miniaturas num pedido só, em base64 (o app guarda cada uma no aparelho)."""
+    found = photo_service.read_thumbs(_body().get("ids"))
+    return jsonify({str(pid): base64.b64encode(data).decode() for pid, data in found.items()})
 
 
 @photos_bp.post("/photos/favorite")
