@@ -1,14 +1,19 @@
-// Aba Menu: uma lista só com Conta, OneDrive (conexão e importação), Lixeira, tema e sair.
+// Aba Menu: uma lista só com Conta, OneDrive (conexão e importação), Lixeira, tema, miniaturas no aparelho e sair.
 // Usado por: app/App.jsx
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { api } from '../../api/client';
 import { useData } from '../../api/store';
 import { useAuth } from '../../shared/auth/AuthContext';
 import Layout from '../../shared/components/layout/Layout';
-import { IconChevronRight, IconMoon, IconSun, IconSystem } from '../../shared/components/icons';
+import { IconChevronRight, IconDownload, IconMoon, IconSun, IconSystem, IconTrash } from '../../shared/components/icons';
 import { useTheme } from '../../shared/theme/ThemeContext';
 import PopoverMenu from '../../shared/ui/popover/PopoverMenu';
+import { useToast } from '../../shared/ui/toast/ToastProvider';
+import {
+  clearThumbCache, downloadThumbs, formatBytes, thumbCacheAvailable, thumbCacheUsage,
+} from '../../shared/utils/thumbCache';
 
 const THEMES = [['dark', 'Escuro', IconMoon], ['light', 'Claro', IconSun], ['system', 'Do sistema', IconSystem]];
 
@@ -30,6 +35,41 @@ export default function Menu() {
   const { choice, setChoice } = useTheme();
   const { user, logout } = useAuth();
   const [themeMenu, setThemeMenu] = useState(false);
+  const toast = useToast();
+  const [thumbMenu, setThumbMenu] = useState(false);
+  const [usage, setUsage] = useState(null); // { count, bytes } das miniaturas no aparelho
+  const [progress, setProgress] = useState(null); // [feitas, total] enquanto baixa
+  const abort = useRef(null);
+
+  const refreshUsage = () => thumbCacheUsage().then(setUsage).catch(() => {});
+  useEffect(() => {
+    refreshUsage();
+    return () => abort.current?.abort(); // sair da tela para o download
+  }, []);
+
+  async function downloadAll() {
+    if (!thumbCacheAvailable()) { toast('Só funciona no app publicado (instalado ou aberto pelo site).'); return; }
+    abort.current = new AbortController();
+    try {
+      const photos = await api.get('photos?view=all');
+      await downloadThumbs(photos.map((p) => p.id), (done, total) => setProgress([done, total]), abort.current.signal);
+      if (!abort.current.signal.aborted) toast('Miniaturas guardadas no aparelho.');
+    } catch {
+      toast('Não foi possível baixar as miniaturas.');
+    } finally {
+      setProgress(null);
+      refreshUsage();
+    }
+  }
+  async function clearAll() {
+    await clearThumbCache();
+    refreshUsage();
+    toast('Miniaturas apagadas do aparelho.');
+  }
+
+  const thumbHint = progress
+    ? `Baixando ${progress[0]} de ${progress[1]}…`
+    : usage ? `${usage.count} fotos · ${formatBytes(usage.bytes)} no aparelho` : '';
   const current = THEMES.find(([id]) => id === choice) || THEMES[2];
 
   const onedriveHint = !status ? '' : status.connected
@@ -49,11 +89,26 @@ export default function Menu() {
             <IconChevronRight size={18} className="muted" aria-hidden="true" />
           </button>
         </li>
+        <li>
+          <button type="button" onClick={() => setThumbMenu(true)} aria-haspopup="menu">
+            <span className="grow">Miniaturas no aparelho<small>{thumbHint}</small></span>
+            <IconChevronRight size={18} className="muted" aria-hidden="true" />
+          </button>
+        </li>
         <li><button type="button" className="danger" onClick={logout}><span className="grow">Sair do app</span></button></li>
       </ul>
       {themeMenu && (
         <PopoverMenu label="Tema" onClose={() => setThemeMenu(false)}
           items={THEMES.map(([id, label, icon]) => ({ label, icon, hint: id === choice ? 'Em uso' : undefined, onClick: () => setChoice(id) }))} />
+      )}
+      {thumbMenu && (
+        <PopoverMenu label="Miniaturas no aparelho" onClose={() => setThumbMenu(false)}
+          items={[
+            progress
+              ? { label: 'Parar o download', icon: IconDownload, onClick: () => abort.current?.abort() }
+              : { label: 'Baixar todas', icon: IconDownload, hint: 'Para abrir a grade na hora e sem internet', onClick: downloadAll },
+            { label: 'Apagar do aparelho', icon: IconTrash, hint: 'As fotos continuam no OneDrive', onClick: clearAll },
+          ]} />
       )}
     </Layout>
   );

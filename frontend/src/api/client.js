@@ -1,5 +1,5 @@
 // Chamadas a API do backend (/api/...), com envio de foto que informa o progresso.
-// Usado por: vários arquivos (16 no total)
+// Usado por: vários arquivos (17 no total)
 
 export class ApiError extends Error {
   constructor(message, status) {

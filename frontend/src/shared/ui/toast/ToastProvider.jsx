@@ -1,5 +1,5 @@
 // Aviso curto no rodape da tela (some sozinho em 4 s): `useToast()('mensagem')`.
-// Usado por: vários arquivos (14 no total)
+// Usado por: vários arquivos (15 no total)
 
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 

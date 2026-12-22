@@ -2,11 +2,13 @@
    - shell (a página): rede primeiro, a última cópia quando estiver offline
    - /assets/*: nome com hash, guardado para sempre
    - fontes: guardadas conforme carregam
-   - /api (fotos e dados) nunca entra neste cache: é tudo privado e o navegador já guarda as miniaturas */
-const VERSION = 'v1';
+   - miniaturas (/api/photos/<id>/thumb): guardadas no aparelho, como a galeria do celular; saem ao sair da conta
+   - o resto da /api (dados) nunca entra no cache */
+const VERSION = 'v2';
 const SHELL = `shell-${VERSION}`;
 const FONTS = `fonts-${VERSION}`;
-const KEEP = [SHELL, FONTS];
+const THUMBS = 'thumbs'; // sem versão: trocar o sw.js não apaga as miniaturas já baixadas
+const KEEP = [SHELL, FONTS, THUMBS];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icons/icon-192.png'])));
@@ -37,7 +39,9 @@ async function cacheFirst(request, cacheName) {
   const cached = await caches.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok || response.type === 'opaque') (await caches.open(cacheName)).put(request, response.clone());
+  // Miniatura só entra se veio de verdade (opaca ocuparia vários MB na cota do navegador)
+  const storable = response.ok || (response.type === 'opaque' && cacheName !== THUMBS);
+  if (storable) (await caches.open(cacheName)).put(request, response.clone());
   return response;
 }
 
@@ -47,6 +51,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   const sameOrigin = url.origin === self.location.origin;
 
+  if (sameOrigin && /^\/api\/photos\/\d+\/thumb$/.test(url.pathname)) {
+    event.respondWith(cacheFirst(new Request(url.pathname), THUMBS)); // a mesma chave para img e para o "baixar todas"
+    return;
+  }
   if (sameOrigin && url.pathname.startsWith('/api/')) return; // sempre direto na rede
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request, '/')); // a mesma página serve todas as rotas
