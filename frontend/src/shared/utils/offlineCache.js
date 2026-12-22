@@ -9,7 +9,7 @@ import { api } from '../../api/client';
 
 const THUMBS = 'thumbs'; // mesmos nomes do sw.js
 const FAVORITES = 'favorites';
-const PARALLEL = 6;
+const PARALLEL = 3; // poucos de cada vez: o servidor grátis atende tudo, inclusive a tela
 
 /** O aparelho consegue guardar? (só no app publicado: no dev não há service worker) */
 export const offlineAvailable = () => 'caches' in window && !!navigator.serviceWorker?.controller;

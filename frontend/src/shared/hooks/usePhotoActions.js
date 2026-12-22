@@ -11,6 +11,7 @@ import { useCallback, useMemo } from 'react';
 import { api } from '../../api/client';
 import { refresh } from '../../api/store';
 import { syncFavorites } from '../utils/offlineCache';
+import { markFavorite, queueFavorite } from '../utils/pendingFavorites';
 import { useToast } from '../ui/toast/ToastProvider';
 import { photosText } from '../utils/photos';
 
@@ -33,9 +34,22 @@ export default function usePhotoActions() {
   }, [toast]);
 
   return useMemo(() => ({
-    favorite: (ids, value) => run('photos/favorite', { ids, value },
-      (n) => (value ? `${photosText(n)} nas favoritas` : `${photosText(n)} fora das favoritas`))
-      .then((r) => { syncFavorites().catch(() => {}); return r; }), // baixa ou tira do aparelho
+    favorite: async (ids, value) => {
+      markFavorite(ids, value); // muda na tela na hora
+      try {
+        const r = await api.post('photos/favorite', { ids, value });
+        refresh(() => true);
+        toast(value ? `${photosText(r.changed)} nas favoritas` : `${photosText(r.changed)} fora das favoritas`);
+        syncFavorites().catch(() => {}); // baixa ou tira do aparelho
+        return r;
+      } catch (err) {
+        if (typeof err?.status === 'number') { markFavorite(ids, !value); toast(err.message); throw err; }
+        // Sem internet: fica guardado e vai ao servidor quando a rede voltar
+        queueFavorite(ids, value);
+        toast(value ? 'Favoritada. Vai para o servidor quando a internet voltar.' : 'Tirada das favoritas. Vai para o servidor quando a internet voltar.');
+        return { changed: ids.length };
+      }
+    },
     move: (ids, folderId, name) => run('photos/move', { ids, folderId }, (n) => `${said(n, 'movida', 'movidas')} para ${name}`),
     add: (ids, nodeId, name) => run('photos/add', { ids, nodeId },
       (n) => (n ? `${said(n, 'adicionada', 'adicionadas')} a ${name}` : `Já estavam em ${name}`)),

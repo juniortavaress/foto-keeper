@@ -10,6 +10,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
 import { resetCache } from '../../api/store';
 import { clearOffline, syncFavorites } from '../utils/offlineCache';
+import { clearPendingFavorites, flushFavorites } from '../utils/pendingFavorites';
 import { useToast } from '../ui/toast/ToastProvider';
 
 const AuthCtx = createContext({ user: null, ready: false });
@@ -37,6 +38,7 @@ export function AuthProvider({ signedOut, children }) {
       setUser(null);
       resetCache();
       clearOffline();
+        clearPendingFavorites();
       toast('Sua sessão expirou. Entre de novo.');
     };
     window.addEventListener('auth:expired', expired);
@@ -47,7 +49,10 @@ export function AuthProvider({ signedOut, children }) {
   // e tenta de novo ao voltar a internet ou ao voltar para o app (o que falhou sem rede baixa aí)
   useEffect(() => {
     if (!user) return undefined;
-    const sync = () => { if (navigator.onLine) syncFavorites().catch(() => {}); };
+    // Primeiro manda as favoritas marcadas sem internet, depois baixa as que faltam
+    const sync = () => {
+      if (navigator.onLine) flushFavorites().catch(() => {}).then(() => syncFavorites()).catch(() => {});
+    };
     const onVisible = () => { if (document.visibilityState === 'visible') sync(); };
     sync();
     window.addEventListener('online', sync);
@@ -77,7 +82,8 @@ export function AuthProvider({ signedOut, children }) {
         await api.post('logout');
         setUser(null);
         resetCache();
-        clearOffline(); // são fotos pessoais: não ficam no aparelho depois de sair
+        clearOffline();
+        clearPendingFavorites(); // são fotos pessoais: não ficam no aparelho depois de sair
       },
       setUser,
     };
