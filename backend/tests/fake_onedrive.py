@@ -3,7 +3,7 @@ import io
 import itertools
 import json
 import re
-from urllib.parse import unquote
+from urllib.parse import parse_qs, unquote
 
 from PIL import Image
 
@@ -165,8 +165,11 @@ class FakeOneDrive:
             if self._conflict(folder_id, body["name"]):
                 return 409, b"{}"
             return self._ok({"id": self.folder(body["name"], folder_id)}, 201)
-        if m := re.fullmatch(r"/me/drive/items/(\w+)/thumbnails/0/(\w+)/content", path):
-            return (200, self.thumb) if self.alive(m.group(1)) else (404, b"")
+        if m := re.fullmatch(r"/me/drive/items/(\w+)/thumbnails", path):
+            if not self.alive(m.group(1)):
+                return 404, b"{}"
+            size = (parse_qs(query).get("select") or ["c480x480"])[0].split(",")[0]
+            return self._ok({"value": [{size: {"url": f"https://thumbs.example/{m.group(1)}/{size}"}}]})
         if m := re.fullmatch(r"/me/drive/items/(\w+)/restore", path):
             self.items[m.group(1)].pop("deleted", None)
             if parent := (body or {}).get("parentReference", {}).get("id"):

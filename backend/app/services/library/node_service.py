@@ -58,19 +58,28 @@ def _counts(node_ids: list[int]) -> dict[int, int]:
     return dict(rows)
 
 
-def _descendant_albums(node: Node) -> list[Node]:
+def _kids_map() -> dict[int | None, list[Node]]:
+    """Todos os nós numa consulta só, por pai (descer pela relação faria uma consulta por nó)."""
+    by_parent: dict[int | None, list[Node]] = {}
+    for n in Node.query.all():
+        by_parent.setdefault(n.parent_id, []).append(n)
+    return by_parent
+
+
+def _descendant_albums(node: Node, kids: dict) -> list[Node]:
     out, stack = [], [node]
     while stack:
         n = stack.pop()
         if n.kind != "collection":
             out.append(n)
-        stack.extend(n.children)
+        stack.extend(kids.get(n.id, []))
     return out
 
 
 def summarize(nodes: list[Node]) -> list[dict]:
     """Cartões da tela: nome, tipo, contagem e até 4 miniaturas."""
-    album_ids = {n.id: [a.id for a in _descendant_albums(n)] for n in nodes}
+    kids = _kids_map()
+    album_ids = {n.id: [a.id for a in _descendant_albums(n, kids)] for n in nodes}
     all_ids = sorted({i for ids in album_ids.values() for i in ids})
     covers, counts = _covers(all_ids), _counts(all_ids)
     out = []
@@ -80,7 +89,7 @@ def summarize(nodes: list[Node]) -> list[dict]:
         item = {"id": n.id, "name": n.name, "kind": n.kind, "covers": thumbs,
                 "photos": sum(counts.get(i, 0) for i in ids)}
         if n.kind == "collection":
-            item["collections"] = sum(1 for c in n.children if c.kind == "collection")
+            item["collections"] = sum(1 for c in kids.get(n.id, []) if c.kind == "collection")
             item["albums"] = len([a for a in ids if a != n.id])
         out.append(item)
     return out

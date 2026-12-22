@@ -121,6 +121,10 @@ export default function Viewer() {
       <div className="viewer">
         {error ? <Loading error={error} /> : <div className="viewer-stage"><img className="blurry" src={photoUrl(photoId)} alt="" /></div>}
         {!error && <span className="sharp-loading" role="status" aria-label="Carregando a foto" />}
+        {/* Fechar já aparece antes dos dados: nunca fica preso na foto esperando o servidor */}
+        <header className="viewer-bar top-bar">
+          <button type="button" className="icon-btn" onClick={close} aria-label="Fechar"><IconBack {...ICON} /></button>
+        </header>
       </div>
     );
   }

@@ -65,15 +65,26 @@ def _counts(ids: list[int]) -> tuple[dict, dict]:
 
 def _covers(ids: list[int]) -> dict[int, list[int]]:
     """Capa de cada pasta: até 4 fotos mais recentes dela ou das subpastas."""
-    out: dict[int, list[int]] = {}
-    for fid in ids:
-        todo, inside = [fid], []
-        while todo:  # junta a pasta e as subpastas (árvore pequena: poucas consultas)
-            inside += todo
-            todo = [f for (f,) in db.session.query(Folder.id).filter(Folder.parent_id.in_(todo))]
-        out[fid] = [p for (p,) in db.session.query(Photo.id).filter(
-            Photo.folder_id.in_(inside), Photo.deleted_at.is_(None)).order_by(Photo.taken_at.desc()).limit(4)]
-    return out
+    if not ids:
+        return {}
+    # Duas consultas no total (uma por pasta ficava lenta com o banco longe): a árvore e as 4 mais novas de cada pasta.
+    kids: dict = {}
+    for fid, parent in db.session.query(Folder.id, Folder.parent_id):
+        kids.setdefault(parent, []).append(fid)
+    owner: dict[int, int] = {}  # pasta (ou subpasta) -> pasta do cartão
+    for top in ids:
+        todo = [top]
+        while todo:
+            f = todo.pop()
+            owner[f] = top
+            todo.extend(kids.get(f, []))
+    rank = func.row_number().over(partition_by=Photo.folder_id, order_by=Photo.taken_at.desc()).label("rank")
+    newest = (db.session.query(Photo.id, Photo.folder_id, Photo.taken_at, rank)
+              .filter(Photo.folder_id.in_(list(owner)), Photo.deleted_at.is_(None)).subquery())
+    picked: dict[int, list] = {}
+    for pid, fid, taken, _ in db.session.query(newest).filter(newest.c.rank <= 4):
+        picked.setdefault(owner[fid], []).append((taken, pid))
+    return {top: [pid for _, pid in sorted(picked.get(top, []), reverse=True)[:4]] for top in ids}
 
 
 def children_of(folder_id) -> dict:
@@ -188,12 +199,18 @@ def update(folder_id: int, body: dict) -> dict:
 
 
 def _subtree(folder: Folder) -> list[Folder]:
-    """A pasta e todas as de dentro, as mais fundas primeiro (ordem para apagar)."""
-    out = []
-    for child in folder.children:
-        out.extend(_subtree(child))
-    out.append(folder)
-    return out
+    """A pasta e todas as de dentro, as mais fundas primeiro (ordem para apagar). Uma consulta só para a árvore."""
+    kids: dict = {}
+    for f in Folder.query.all():
+        kids.setdefault(f.parent_id, []).append(f)
+
+    def walk(f):
+        out = []
+        for child in kids.get(f.id, []):
+            out.extend(walk(child))
+        out.append(f)
+        return out
+    return walk(folder)
 
 
 def contents(folder: Folder) -> dict:

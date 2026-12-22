@@ -56,8 +56,10 @@ def file(photo_id, size):
         abort(404)
     photo = photo_service.get(photo_id)
     data, link = photo_service.read_file(photo, SIZES[size])
-    if link:  # original de foto importada: baixa direto do OneDrive
-        return redirect(link)
+    if link:  # o navegador busca direto no OneDrive (o link vale por um tempo: guarda só 50 min)
+        resp = redirect(link)
+        resp.headers["Cache-Control"] = "private, max-age=3000"
+        return resp
     resp = Response(data, mimetype=photo.mime if size == "original" else "image/webp")
     # Privado: só o navegador da pessoa guarda; o arquivo de um token nunca muda.
     resp.headers["Cache-Control"] = "private, max-age=31536000, immutable"

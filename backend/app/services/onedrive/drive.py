@@ -1,4 +1,6 @@
 """Muda o OneDrive de verdade: pastas, arquivos e álbuns. Cada ação do app chama isto antes de salvar no banco."""
+import time
+
 from flask import current_app
 
 from app.core.errors import ApiError
@@ -120,7 +122,21 @@ def download_url(photo: Photo) -> str:
     return item["@microsoft.graph.downloadUrl"]
 
 
-def thumbnail(photo: Photo, size: str) -> bytes | None:
-    token = _token()
-    base = f"/me/drive/items/{photo.onedrive_item_id}/thumbnails/0"
-    return graph.get_bytes(token, f"{base}/{size}/content") or graph.get_bytes(token, f"{base}/large/content")
+_thumb_links: dict[tuple[str, str], tuple[str, float]] = {}  # (item, tamanho) -> (link, quando venceu)
+_THUMB_TTL = 50 * 60  # o link da Microsoft dura mais que isso; renova antes de vencer
+
+
+def thumbnail_link(photo: Photo, size: str) -> str | None:
+    """Link pronto da miniatura na rede da Microsoft: o navegador baixa direto de lá, sem passar pelo servidor."""
+    key, now = (photo.onedrive_item_id, size), time.time()
+    hit = _thumb_links.get(key)
+    if hit and hit[1] > now:
+        return hit[0]
+    data = graph.get_json(_token(), f"/me/drive/items/{photo.onedrive_item_id}/thumbnails?select={size}")
+    sets = data.get("value") or [{}]
+    link = (sets[0].get(size) or {}).get("url")
+    if link:
+        if len(_thumb_links) > 20000:
+            _thumb_links.clear()
+        _thumb_links[key] = (link, now + _THUMB_TTL)
+    return link
