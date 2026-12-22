@@ -55,7 +55,7 @@ def file(photo_id, size):
     if size not in SIZES:
         abort(404)
     photo = photo_service.get(photo_id)
-    data, link = photo_service.read_file(photo, SIZES[size])
+    data, link = photo_service.read_file(photo, SIZES[size], inline=request.args.get("inline") == "1")
     if link:  # o navegador busca direto no OneDrive (o link vale por um tempo: guarda só 50 min)
         resp = redirect(link)
         resp.headers["Cache-Control"] = "private, max-age=3000"

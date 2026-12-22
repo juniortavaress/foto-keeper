@@ -3,12 +3,14 @@
    - /assets/*: nome com hash, guardado para sempre
    - fontes: guardadas conforme carregam
    - miniaturas (/api/photos/<id>/thumb): guardadas no aparelho, como a galeria do celular; saem ao sair da conta
+   - favoritas em boa qualidade (/api/photos/<id>/large): o app guarda no cache "favorites"; aqui só se lê
    - o resto da /api (dados) nunca entra no cache */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `shell-${VERSION}`;
 const FONTS = `fonts-${VERSION}`;
 const THUMBS = 'thumbs'; // sem versão: trocar o sw.js não apaga as miniaturas já baixadas
-const KEEP = [SHELL, FONTS, THUMBS];
+const FAVORITES = 'favorites';
+const KEEP = [SHELL, FONTS, THUMBS, FAVORITES];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icons/icon-192.png'])));
@@ -52,7 +54,15 @@ self.addEventListener('fetch', (event) => {
   const sameOrigin = url.origin === self.location.origin;
 
   if (sameOrigin && /^\/api\/photos\/\d+\/thumb$/.test(url.pathname)) {
-    event.respondWith(cacheFirst(new Request(url.pathname), THUMBS)); // a mesma chave para img e para o "baixar todas"
+    // A mesma chave para img e para o "baixar todas". Se falhar (ex.: backend ainda redireciona para a
+    // Microsoft, que bloqueia o fetch), deixa o navegador buscar como antes, sem guardar.
+    event.respondWith(cacheFirst(new Request(url.pathname), THUMBS).catch(() => fetch(request)))
+    return;
+  }
+  if (sameOrigin && !url.search && /^\/api\/photos\/\d+\/large$/.test(url.pathname)) {
+    // Favorita guardada abre do aparelho; as outras vão para a rede como sempre
+    event.respondWith(caches.open(FAVORITES).then((c) => c.match(url.pathname)).catch(() => null)
+      .then((hit) => hit || fetch(request)));
     return;
   }
   if (sameOrigin && url.pathname.startsWith('/api/')) return; // sempre direto na rede

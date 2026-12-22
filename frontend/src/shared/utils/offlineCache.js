@@ -1,0 +1,81 @@
+// Fotos guardadas no aparelho pelo service worker: miniaturas (cache "thumbs") e favoritas em boa qualidade
+// (cache "favorites"). Contar o espaço, baixar e apagar.
+// Usado por:
+//   - pages/menu/Menu.jsx
+//   - shared/auth/AuthContext.jsx
+//   - shared/hooks/usePhotoActions.js
+
+import { api } from '../../api/client';
+
+const THUMBS = 'thumbs'; // mesmos nomes do sw.js
+const FAVORITES = 'favorites';
+const PARALLEL = 6;
+
+/** O aparelho consegue guardar? (só no app publicado: no dev não há service worker) */
+export const offlineAvailable = () => 'caches' in window && !!navigator.serviceWorker?.controller;
+
+/** { count, bytes } guardados num cache. */
+async function usage(name) {
+  if (!('caches' in window)) return { count: 0, bytes: 0 };
+  const responses = await (await caches.open(name)).matchAll();
+  let bytes = 0;
+  for (const r of responses) bytes += Number(r.headers.get('content-length')) || 0;
+  return { count: responses.length, bytes };
+}
+export const thumbUsage = () => usage(THUMBS);
+export const favoritesUsage = () => usage(FAVORITES);
+
+/** Roda `job(id)` de PARALLEL em PARALLEL, avisando onProgress(feitas, total). */
+async function inParallel(items, job, onProgress, signal, startAt = 0) {
+  let done = startAt;
+  const total = startAt + items.length;
+  onProgress?.(done, total);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length && !signal?.aborted) {
+      await job(items[next++]).catch(() => null);
+      onProgress?.(++done, total);
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, worker));
+}
+
+const keysOf = async (cache) => new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
+
+/** Baixa as miniaturas que faltam. O service worker guarda cada uma ao passar. */
+export async function downloadThumbs(ids, onProgress, signal) {
+  const have = await keysOf(await caches.open(THUMBS));
+  const missing = ids.filter((id) => !have.has(`/api/photos/${id}/thumb`));
+  await inParallel(missing, (id) => fetch(`/api/photos/${id}/thumb`, { signal }).then((r) => r.arrayBuffer()),
+    onProgress, signal, ids.length - missing.length);
+}
+
+let syncing = null;
+/** Deixa no aparelho a versão boa de todas as favoritas (e só delas). Chamado ao abrir e ao favoritar. */
+export function syncFavorites(onProgress, signal) {
+  if (!offlineAvailable()) return Promise.resolve();
+  if (syncing) return syncing; // um de cada vez
+  syncing = (async () => {
+    const ids = (await api.get('photos?view=favorites')).filter((p) => !p.video).map((p) => p.id);
+    const cache = await caches.open(FAVORITES);
+    const want = new Set(ids.map((id) => `/api/photos/${id}/large`));
+    const have = await keysOf(cache);
+    await Promise.all([...have].filter((k) => !want.has(k)).map((k) => cache.delete(k)));
+    const missing = ids.filter((id) => !have.has(`/api/photos/${id}/large`));
+    // ?inline=1: o backend entrega os bytes em vez de mandar para o link da Microsoft
+    await inParallel(missing, async (id) => {
+      const r = await fetch(`/api/photos/${id}/large?inline=1`, { signal });
+      if (r.ok) await cache.put(`/api/photos/${id}/large`, r);
+    }, onProgress, signal, ids.length - missing.length);
+  })().finally(() => { syncing = null; });
+  return syncing;
+}
+
+/** Apaga tudo do aparelho (ao sair da conta: são fotos pessoais). */
+export const clearOffline = () => ('caches' in window
+  ? Promise.all([caches.delete(THUMBS), caches.delete(FAVORITES)])
+  : Promise.resolve());
+export const clearThumbs = () => ('caches' in window ? caches.delete(THUMBS) : Promise.resolve(false));
+
+/** "123 MB" */
+export const formatBytes = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.round(n / 1e6)} MB`);

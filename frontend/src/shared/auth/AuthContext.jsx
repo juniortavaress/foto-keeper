@@ -9,7 +9,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
 import { resetCache } from '../../api/store';
-import { clearThumbCache } from '../utils/thumbCache';
+import { clearOffline, syncFavorites } from '../utils/offlineCache';
 import { useToast } from '../ui/toast/ToastProvider';
 
 const AuthCtx = createContext({ user: null, ready: false });
@@ -36,12 +36,15 @@ export function AuthProvider({ signedOut, children }) {
     const expired = () => {
       setUser(null);
       resetCache();
-      clearThumbCache();
+      clearOffline();
       toast('Sua sessão expirou. Entre de novo.');
     };
     window.addEventListener('auth:expired', expired);
     return () => { stop = true; window.removeEventListener('auth:expired', expired); };
   }, [toast]);
+
+  // Logado: deixa as favoritas no aparelho em segundo plano
+  useEffect(() => { if (user) syncFavorites().catch(() => {}); }, [user]);
 
   // Tira a tela de abertura (index.html) quando o servidor responde
   useEffect(() => {
@@ -62,7 +65,7 @@ export function AuthProvider({ signedOut, children }) {
         await api.post('logout');
         setUser(null);
         resetCache();
-        clearThumbCache(); // são fotos pessoais: não ficam no aparelho depois de sair
+        clearOffline(); // são fotos pessoais: não ficam no aparelho depois de sair
       },
       setUser,
     };

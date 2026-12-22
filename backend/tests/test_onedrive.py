@@ -64,6 +64,8 @@ def test_imported_photo_large_goes_straight_to_onedrive(client, onedrive):
     pid = client.get("/api/photos").get_json()[0]["id"]
     r = client.get(f"/api/photos/{pid}/large")
     assert r.status_code == 302 and r.location.endswith("/c2048x2048")
+    r = client.get(f"/api/photos/{pid}/large?inline=1")  # para guardar a favorita no aparelho
+    assert r.status_code == 200 and r.data == onedrive.thumb
 
 
 def test_disconnect_forgets_the_access(client):

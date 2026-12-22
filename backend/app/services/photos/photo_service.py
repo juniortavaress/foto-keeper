@@ -30,7 +30,7 @@ def file_name(photo: Photo, size: str) -> str:
 REMOTE_SIZES = {"t": ("c480x480", images.THUMB), "l": ("c2048x2048", images.LARGE)}
 
 
-def read_file(photo: Photo, size: str) -> tuple[bytes | None, str | None]:
+def read_file(photo: Photo, size: str, inline: bool = False) -> tuple[bytes | None, str | None]:
     """(conteúdo, None) ou (None, link). Miniatura e versão de tela: do cache do disco (fotos enviadas pelo app)
     ou o link pronto da Microsoft (fotos do OneDrive), sem baixar nem converter aqui."""
     if size == "o":
@@ -44,8 +44,8 @@ def read_file(photo: Photo, size: str) -> tuple[bytes | None, str | None]:
     link = drive.thumbnail_link(photo, REMOTE_SIZES[size][0])
     if link is None:
         raise ApiError("O OneDrive não tem miniatura desta foto.", 404)
-    if size == "t":
-        # Miniatura passa por aqui (sem guardar) para o app poder guardá-la no aparelho
+    if size == "t" or inline:
+        # Passa por aqui (sem guardar) para o app poder guardar no aparelho (miniaturas e favoritas)
         return drive.fetch_link(link), None
     return None, link
 

@@ -12,8 +12,8 @@ import { useTheme } from '../../shared/theme/ThemeContext';
 import PopoverMenu from '../../shared/ui/popover/PopoverMenu';
 import { useToast } from '../../shared/ui/toast/ToastProvider';
 import {
-  clearThumbCache, downloadThumbs, formatBytes, thumbCacheAvailable, thumbCacheUsage,
-} from '../../shared/utils/thumbCache';
+  clearThumbs, downloadThumbs, favoritesUsage, formatBytes, offlineAvailable, syncFavorites, thumbUsage,
+} from '../../shared/utils/offlineCache';
 
 const THEMES = [['dark', 'Escuro', IconMoon], ['light', 'Claro', IconSun], ['system', 'Do sistema', IconSystem]];
 
@@ -38,17 +38,25 @@ export default function Menu() {
   const toast = useToast();
   const [thumbMenu, setThumbMenu] = useState(false);
   const [usage, setUsage] = useState(null); // { count, bytes } das miniaturas no aparelho
+  const [favUsage, setFavUsage] = useState(null); // { count, bytes } das favoritas no aparelho
+  const [favProgress, setFavProgress] = useState(null);
   const [progress, setProgress] = useState(null); // [feitas, total] enquanto baixa
   const abort = useRef(null);
 
-  const refreshUsage = () => thumbCacheUsage().then(setUsage).catch(() => {});
+  const refreshUsage = () => {
+    thumbUsage().then(setUsage).catch(() => {});
+    favoritesUsage().then(setFavUsage).catch(() => {});
+  };
   useEffect(() => {
     refreshUsage();
+    // Confere as favoritas mostrando o andamento (se já estiver tudo lá, termina na hora)
+    syncFavorites((done, total) => setFavProgress(done < total ? [done, total] : null))
+      .catch(() => {}).finally(() => { setFavProgress(null); refreshUsage(); });
     return () => abort.current?.abort(); // sair da tela para o download
   }, []);
 
   async function downloadAll() {
-    if (!thumbCacheAvailable()) { toast('Só funciona no app publicado (instalado ou aberto pelo site).'); return; }
+    if (!offlineAvailable()) { toast('Só funciona no app publicado (instalado ou aberto pelo site).'); return; }
     abort.current = new AbortController();
     try {
       const photos = await api.get('photos?view=all');
@@ -62,7 +70,7 @@ export default function Menu() {
     }
   }
   async function clearAll() {
-    await clearThumbCache();
+    await clearThumbs();
     refreshUsage();
     toast('Miniaturas apagadas do aparelho.');
   }
@@ -70,6 +78,9 @@ export default function Menu() {
   const thumbHint = progress
     ? `Baixando ${progress[0]} de ${progress[1]}…`
     : usage ? `${usage.count} fotos · ${formatBytes(usage.bytes)} no aparelho` : '';
+  const favHint = !offlineAvailable() ? 'Só no app publicado'
+    : favProgress ? `Baixando ${favProgress[0]} de ${favProgress[1]}…`
+      : favUsage ? `${favUsage.count} fotos · ${formatBytes(favUsage.bytes)} · ficam no aparelho sozinhas` : '';
   const current = THEMES.find(([id]) => id === choice) || THEMES[2];
 
   const onedriveHint = !status ? '' : status.connected
@@ -94,6 +105,12 @@ export default function Menu() {
             <span className="grow">Miniaturas no aparelho<small>{thumbHint}</small></span>
             <IconChevronRight size={18} className="muted" aria-hidden="true" />
           </button>
+        </li>
+        <li>
+          <Link to="/favoritas">
+            <span className="grow">Favoritas no aparelho<small>{favHint}</small></span>
+            <IconChevronRight size={18} className="muted" aria-hidden="true" />
+          </Link>
         </li>
         <li><button type="button" className="danger" onClick={logout}><span className="grow">Sair do app</span></button></li>
       </ul>

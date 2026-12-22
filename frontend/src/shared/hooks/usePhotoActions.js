@@ -10,6 +10,7 @@
 import { useCallback, useMemo } from 'react';
 import { api } from '../../api/client';
 import { refresh } from '../../api/store';
+import { syncFavorites } from '../utils/offlineCache';
 import { useToast } from '../ui/toast/ToastProvider';
 import { photosText } from '../utils/photos';
 
@@ -33,7 +34,8 @@ export default function usePhotoActions() {
 
   return useMemo(() => ({
     favorite: (ids, value) => run('photos/favorite', { ids, value },
-      (n) => (value ? `${photosText(n)} nas favoritas` : `${photosText(n)} fora das favoritas`)),
+      (n) => (value ? `${photosText(n)} nas favoritas` : `${photosText(n)} fora das favoritas`))
+      .then((r) => { syncFavorites().catch(() => {}); return r; }), // baixa ou tira do aparelho
     move: (ids, folderId, name) => run('photos/move', { ids, folderId }, (n) => `${said(n, 'movida', 'movidas')} para ${name}`),
     add: (ids, nodeId, name) => run('photos/add', { ids, nodeId },
       (n) => (n ? `${said(n, 'adicionada', 'adicionadas')} a ${name}` : `Já estavam em ${name}`)),
