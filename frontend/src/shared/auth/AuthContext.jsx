@@ -44,7 +44,19 @@ export function AuthProvider({ signedOut, children }) {
   }, [toast]);
 
   // Logado: deixa as favoritas no aparelho em segundo plano
-  useEffect(() => { if (user) syncFavorites().catch(() => {}); }, [user]);
+  // e tenta de novo ao voltar a internet ou ao voltar para o app (o que falhou sem rede baixa aí)
+  useEffect(() => {
+    if (!user) return undefined;
+    const sync = () => { if (navigator.onLine) syncFavorites().catch(() => {}); };
+    const onVisible = () => { if (document.visibilityState === 'visible') sync(); };
+    sync();
+    window.addEventListener('online', sync);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('online', sync);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [user]);
 
   // Tira a tela de abertura (index.html) quando o servidor responde
   useEffect(() => {
