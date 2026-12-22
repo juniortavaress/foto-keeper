@@ -14,7 +14,7 @@ async function request(method, path, body) {
     method,
     credentials: 'same-origin',
     // O cabeçalho prova ao backend que o pedido veio do próprio app (proteção contra CSRF).
-    headers: { 'X-Requested-With': 'foto-keeper', ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { 'X-Requested-With': 'photo-keeper', ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) },
     body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
   if (res.status === 204) return null;
@@ -34,7 +34,7 @@ function upload(path, form, onProgress, signal) {
     signal?.addEventListener('abort', () => { xhr.abort(); reject(new ApiError('cancelado', 'aborted')); });
     xhr.open('POST', '/api/' + path);
     xhr.withCredentials = true;
-    xhr.setRequestHeader('X-Requested-With', 'foto-keeper');
+    xhr.setRequestHeader('X-Requested-With', 'photo-keeper');
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded, e.total); };
     xhr.onerror = () => reject(new ApiError('network error', 0));
     xhr.onload = () => {

@@ -1,4 +1,4 @@
-# foto-keeper
+# photo-keeper
 
 Flask + React (Vite) + Postgres, PWA. Galeria com contas: cada pessoa conecta o próprio OneDrive, que o app espelha em pastas, e organiza em álbuns e coleções.
 

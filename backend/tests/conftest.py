@@ -75,7 +75,7 @@ def app(tmp_path):
 def new_client(app):
     """Cliente como o app: manda o cabeçalho que prova que o pedido veio do próprio app (CSRF)."""
     c = app.test_client()
-    c.environ_base["HTTP_X_REQUESTED_WITH"] = "foto-keeper"
+    c.environ_base["HTTP_X_REQUESTED_WITH"] = "photo-keeper"
     return c
 
 

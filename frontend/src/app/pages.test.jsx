@@ -36,7 +36,7 @@ describe('login', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByText('Nenhuma foto ainda')).toBeInTheDocument();
     expect(calls.find((c) => c.path === 'login').body).toEqual({ email: 'dono@exemplo.com', password: 'segredo-123' });
-    expect(calls.find((c) => c.path === 'login').csrf).toBe('foto-keeper');  // proteção contra CSRF
+    expect(calls.find((c) => c.path === 'login').csrf).toBe('photo-keeper');  // proteção contra CSRF
   });
 
   it('shows the server message on a wrong password', async () => {

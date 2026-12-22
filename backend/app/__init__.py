@@ -60,7 +60,7 @@ def create_app(config: dict | None = None) -> Flask:
         # Outro site não consegue mandar este cabeçalho (exigiria CORS, que o app não libera):
         # assim um pedido que muda algo só vem do próprio app, mesmo com o cookie indo junto.
         set_user(None)
-        if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("X-Requested-With") != "foto-keeper":
+        if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("X-Requested-With") != "photo-keeper":
             return jsonify(error="Pedido recusado."), 403
         return None
 
