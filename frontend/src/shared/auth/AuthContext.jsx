@@ -22,14 +22,23 @@ export function AuthProvider({ signedOut, children }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    api.get('me').then((r) => setUser(r.user)).catch(() => {}).finally(() => setReady(true));
+    // Servidor dormindo (erro de rede, 502, 504) não é "sem login": tenta de novo por até ~2 min
+    let stop = false;
+    const load = (tries) => api.get('me')
+      .then((r) => { if (!stop) { setUser(r.user); setReady(true); } })
+      .catch((err) => {
+        if (stop) return;
+        if (err?.status === 401 || tries >= 40) setReady(true);
+        else setTimeout(() => load(tries + 1), 3000);
+      });
+    load(0);
     const expired = () => {
       setUser(null);
       resetCache();
       toast('Sua sessão expirou. Entre de novo.');
     };
     window.addEventListener('auth:expired', expired);
-    return () => window.removeEventListener('auth:expired', expired);
+    return () => { stop = true; window.removeEventListener('auth:expired', expired); };
   }, [toast]);
 
   // Tira a tela de abertura (index.html) quando o servidor responde

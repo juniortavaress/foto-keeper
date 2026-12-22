@@ -25,7 +25,8 @@ def me():
     user = session_user()
     resp = jsonify(loggedIn=user is not None, user=user.to_dict() if user else None)
     resp.headers["Cache-Control"] = "no-store"
-    return resp
+    # Renova o cookie a cada abertura: só sai da conta depois de 30 dias sem usar
+    return set_cookie(resp, user) if user else resp
 
 
 @auth_bp.post("/register")
