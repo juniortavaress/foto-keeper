@@ -35,6 +35,7 @@ export default function Viewer() {
   const [moving, setMoving] = useState(null);
   const [offset, setOffset] = useState(0);
   const [sharp, setSharp] = useState(null); // id da foto cuja versão boa já carregou
+  const [failed, setFailed] = useState(null); // id da foto cuja versão boa falhou (fica a miniatura)
 
   const touch = useRef(null);
 
@@ -115,24 +116,15 @@ export default function Viewer() {
     else close();
   }
 
-  // Enquanto os dados chegam, a miniatura (já no cache da grade) aparece na hora
-  if (!photo) {
-    return (
-      <div className="viewer">
-        {error ? <Loading error={error} /> : <div className="viewer-stage"><img className="blurry" src={photoUrl(photoId)} alt="" /></div>}
-        {!error && <span className="sharp-loading" role="status" aria-label="Carregando a foto" />}
-        {/* Fechar já aparece antes dos dados: nunca fica preso na foto esperando o servidor */}
-        <header className="viewer-bar top-bar">
-          <button type="button" className="icon-btn" onClick={close} aria-label="Fechar"><IconBack {...ICON} /></button>
-        </header>
-      </div>
-    );
-  }
-  const deleted = !!photo.deletedAt;
+  // A miniatura (já no cache da grade), a barra e os botões aparecem na hora, sem esperar os dados
+  const deleted = !!photo?.deletedAt;
+  const waiting = !error && !photo?.video && sharp !== photoId && failed !== photoId;
+  // Imagem que já veio do cache pode terminar antes do onLoad ser ligado
+  const sharpRef = (img) => { if (img?.complete && img.naturalWidth) setSharp(photoId); };
 
   return (
     <div className={`viewer ${chrome ? '' : 'bare'} ${info ? 'with-info' : ''}`} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-      {photo.video ? (
+      {error && !photo ? <Loading error={error} /> : photo?.video ? (
         // Vídeo toca direto do OneDrive (o original redireciona para o link de download)
         <div className="viewer-stage" style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}>
           <video key={photoId} src={photoUrl(photoId, 'original')} poster={photoUrl(photoId, 'large')} controls autoPlay playsInline />
@@ -141,17 +133,19 @@ export default function Viewer() {
         <button type="button" className="viewer-stage" style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}
           onClick={() => (info ? setInfo(false) : setChrome((c) => !c))} aria-label="Mostrar ou esconder os menus">
           {sharp !== photoId && <img className="blurry" src={photoUrl(photoId)} alt="" />}
-          <img key={photoId} className={sharp === photoId ? '' : 'loading-sharp'} src={photoUrl(photoId, 'large')}
-            alt={`Foto de ${longDate(photo.takenAt)}`} onLoad={() => setSharp(photoId)} />
+          {failed !== photoId && (
+            <img key={photoId} ref={sharpRef} className={sharp === photoId ? '' : 'loading-sharp'} src={photoUrl(photoId, 'large')}
+              alt="Foto" onLoad={() => setSharp(photoId)} onError={() => setFailed(photoId)} />
+          )}
         </button>
       )}
 
-      {!photo.video && sharp !== photoId && <span className="sharp-loading" role="status" aria-label="Carregando a foto" />}
+      {waiting && <span className="sharp-loading" role="status" aria-label="Carregando a foto" />}
       <header className="viewer-bar top-bar">
         <button type="button" className="icon-btn" onClick={close} aria-label="Fechar"><IconBack {...ICON} /></button>
         <div className="when">
-          <strong>{longDate(photo.takenAt)}</strong>
-          <span>{timeOf(photo.takenAt)}{photo.folder ? ` · ${photo.folder.path.split('/').pop()}` : ''}</span>
+          {photo && <strong>{longDate(photo.takenAt)}</strong>}
+          {photo && <span>{timeOf(photo.takenAt)}{photo.folder ? ` · ${photo.folder.path.split('/').pop()}` : ''}</span>}
         </div>
         <button type="button" className="icon-btn" onClick={() => setInfo(true)} aria-label="Informações"><IconInfo {...ICON} /></button>
       </header>
@@ -168,19 +162,19 @@ export default function Viewer() {
           </button>
         ) : (
           <>
-            <button type="button" className={photo.favorite ? 'on' : ''} aria-pressed={photo.favorite}
-              onClick={() => actions.favorite([photoId], !photo.favorite).catch(() => {})}>
+            <button type="button" className={photo?.favorite ? 'on' : ''} aria-pressed={!!photo?.favorite} disabled={!photo}
+              onClick={() => actions.favorite([photoId], !photo?.favorite).catch(() => {})}>
               <IconHeart {...ICON} />Favorita
             </button>
             <button type="button" onClick={() => setMoving('add')}><IconAddTo {...ICON} />Adicionar</button>
             <button type="button" onClick={() => setMoving('move')}><IconMove {...ICON} />Mover</button>
-            <button type="button" onClick={share}><IconShare {...ICON} />Enviar</button>
+            <button type="button" onClick={share} disabled={!photo}><IconShare {...ICON} />Enviar</button>
             <button type="button" onClick={trash}><IconTrash {...ICON} />Apagar</button>
           </>
         )}
       </nav>
 
-      {info && <InfoSheet photo={photo} onClose={() => setInfo(false)} />}
+      {info && photo && <InfoSheet photo={photo} onClose={() => setInfo(false)} />}
       {moving === 'move' && <MovePhotosModal ids={[photoId]} onClose={() => setMoving(null)} />}
       {moving === 'add' && <AddToAlbumModal ids={[photoId]} onClose={() => setMoving(null)} />}
     </div>
