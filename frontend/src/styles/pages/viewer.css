@@ -61,3 +61,8 @@
 .sharp-loading { position: absolute; z-index: 2; right: 16px; bottom: calc(88px + var(--safe-bottom)); width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); border-top-color: rgba(255, 255, 255, 0.85); animation: spin 0.8s linear infinite; pointer-events: none; }
 .viewer.bare .sharp-loading { bottom: calc(16px + var(--safe-bottom)); }
 @media (min-width: 900px) { .viewer.with-info .sharp-loading { right: 376px; } }
+/* Zoom: a camada com as imagens cresce e anda; o navegador não rola nem dá zoom na página */
+.viewer-stage { touch-action: none; }
+.zoom-layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transform-origin: center; transition: transform 0.12s ease-out; will-change: transform; }
+.zoom-layer.zoomed { cursor: grab; }
+.zoom-layer.zoomed:active { cursor: grabbing; }

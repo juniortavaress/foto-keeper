@@ -17,6 +17,7 @@ import { useToast } from '../../shared/ui/toast/ToastProvider';
 import { longDate, timeOf } from '../../shared/utils/dates';
 import { photoUrl } from '../../shared/utils/photos';
 import InfoSheet from './components/InfoSheet';
+import useZoom from './hooks/useZoom';
 
 const ICON = { size: 22, strokeWidth: 1.8, 'aria-hidden': true };
 const SWIPE = 60; // px para contar como deslizar
@@ -38,6 +39,7 @@ export default function Viewer() {
   const [failed, setFailed] = useState(null); // id da foto cuja versão boa falhou (fica a miniatura)
 
   const touch = useRef(null);
+  const zoom = useZoom(photoId);
 
   const ids = state?.ids?.includes(photoId) ? state.ids : [photoId];
   const index = ids.indexOf(photoId);
@@ -61,12 +63,13 @@ export default function Viewer() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  // Com zoom, o dedo move a foto: deslizar não troca de foto nem fecha
   const onTouchStart = (e) => {
-    if (e.touches.length !== 1) { touch.current = null; return; }
+    if (e.touches.length !== 1 || zoom.zoomed) { touch.current = null; return; }
     touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
   const onTouchMove = (e) => {
-    if (!touch.current || info) return;
+    if (!touch.current || info || zoom.busy()) { setOffset(0); return; }
     const dx = e.touches[0].clientX - touch.current.x;
     if (Math.abs(dx) > Math.abs(e.touches[0].clientY - touch.current.y)) setOffset(dx);
   };
@@ -74,7 +77,7 @@ export default function Viewer() {
     const start = touch.current;
     touch.current = null;
     setOffset(0);
-    if (!start) return;
+    if (!start || zoom.busy()) return;
     const dx = e.changedTouches[0].clientX - start.x;
     const dy = e.changedTouches[0].clientY - start.y;
     if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
@@ -131,12 +134,15 @@ export default function Viewer() {
         </div>
       ) : (
         <button type="button" className="viewer-stage" style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}
-          onClick={() => (info ? setInfo(false) : setChrome((c) => !c))} aria-label="Mostrar ou esconder os menus">
+          {...zoom.stageProps} onClick={() => { if (zoom.busy()) return; if (info) setInfo(false); else setChrome((c) => !c); }}
+          aria-label="Mostrar ou esconder os menus">
+          <span className={`zoom-layer ${zoom.zoomed ? 'zoomed' : ''}`} style={zoom.style}>
           {sharp !== photoId && <img className="blurry" src={photoUrl(photoId)} alt="" />}
           {failed !== photoId && (
             <img key={photoId} ref={sharpRef} className={sharp === photoId ? '' : 'loading-sharp'} src={photoUrl(photoId, 'large')}
               alt="Foto" onLoad={() => setSharp(photoId)} onError={() => setFailed(photoId)} />
           )}
+          </span>
         </button>
       )}
 
