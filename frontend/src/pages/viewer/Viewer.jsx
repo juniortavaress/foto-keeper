@@ -51,6 +51,8 @@ export default function Viewer() {
   }, [photoId, retry, sharp, failed, photo?.video]);
 
   const touch = useRef(null);
+  const [dragY, setDragY] = useState(0); // arrastando para baixo para fechar
+  const [leaving, setLeaving] = useState(false);
   const [slide, setSlide] = useState(null); // { x, enter }: foto saindo para o lado ou a nova entrando
   const [heart, setHeart] = useState(null); // { id, n }: n muda a cada toque duplo e o coração aparece de novo
 
@@ -104,28 +106,36 @@ export default function Viewer() {
   });
 
   // Com zoom, o dedo move a foto: deslizar não troca de foto nem fecha
+  // Dentro das informações o dedo rola o painel: só fecha arrastando para baixo com ele já no topo
   const onTouchStart = (e) => {
     if (e.touches.length !== 1 || zoom.zoomed) { touch.current = null; return; }
-    touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    const sheet = e.target.closest?.('.info-sheet');
+    if (sheet && sheet.scrollTop > 0) { touch.current = null; return; }
+    touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, sheet: !!sheet };
   };
   const onTouchMove = (e) => {
-    if (!touch.current || info || zoom.busy()) { setOffset(0); return; }
+    if (!touch.current || info || zoom.busy()) { setOffset(0); setDragY(0); return; }
     const dx = e.touches[0].clientX - touch.current.x;
-    if (Math.abs(dx) > Math.abs(e.touches[0].clientY - touch.current.y)) setOffset(dx);
+    const dy = e.touches[0].clientY - touch.current.y;
+    if (Math.abs(dx) > Math.abs(dy)) setOffset(dx);
+    else setDragY(Math.max(0, dy)); // para baixo, a foto segue o dedo
   };
   const onTouchEnd = (e) => {
     const start = touch.current;
     touch.current = null;
     setOffset(0);
-    if (!start || zoom.busy()) return;
+    if (!start || zoom.busy()) { setDragY(0); return; }
     const dx = e.changedTouches[0].clientX - start.x;
     const dy = e.changedTouches[0].clientY - start.y;
-    if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
-    else if (dy < -SWIPE) setInfo(true);
+    if (start.sheet) { setDragY(0); if (dy > SWIPE) setInfo(false); return; }
+    if (info) { setDragY(0); if (dy > SWIPE) setInfo(false); return; }
+    if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) { setDragY(0); go(dx < 0 ? 1 : -1); }
+    else if (dy < -SWIPE) { setDragY(0); setInfo(true); }
     else if (dy > SWIPE) {
-      if (info) setInfo(false);
-      else close();
-    }
+      // Sai descendo e some antes de fechar
+      setLeaving(true);
+      setTimeout(close, SLIDE_MS);
+    } else setDragY(0);
   };
 
   async function share() {
@@ -164,12 +174,17 @@ export default function Viewer() {
   const waiting = !error && !photo?.video && sharp !== photoId && failed !== photoId;
   // Imagem que já veio do cache pode terminar antes do onLoad ser ligado
   // Arrastando: segue o dedo; trocando: desliza para fora
-  const stageStyle = slide?.x !== undefined ? { transform: `translateX(${slide.x}px)`, opacity: 0.4 }
-    : offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined;
+  const stageStyle = leaving ? { transform: `translateY(${window.innerHeight * 0.6}px) scale(0.7)`, opacity: 0 }
+    : slide?.x !== undefined ? { transform: `translateX(${slide.x}px)`, opacity: 0.4 }
+      : offset ? { transform: `translateX(${offset}px)`, transition: 'none' }
+        : dragY ? { transform: `translateY(${dragY}px) scale(${Math.max(0.75, 1 - dragY / 1200)})`, transition: 'none' } : undefined;
+  // O fundo clareia conforme arrasta para baixo, mostrando que vai fechar
+  const fade = leaving ? 0 : dragY ? Math.max(0.2, 1 - dragY / 500) : 1;
   const sharpRef = (img) => { if (img?.complete && img.naturalWidth) setSharp(photoId); };
 
   return (
-    <div className={`viewer ${chrome ? '' : 'bare'} ${info ? 'with-info' : ''}`} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+    <div className={`viewer ${chrome ? '' : 'bare'} ${info ? 'with-info' : ''} ${dragY || leaving ? 'dragging-down' : ''}`}
+      style={{ '--fade': fade }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
       {error && !photo ? <Loading error={error} /> : photo?.video ? (
         // Vídeo toca direto do OneDrive (o original redireciona para o link de download)
         <div className={`viewer-stage ${slide?.enter ? `enter-${slide.enter}` : ''}`} style={stageStyle}>

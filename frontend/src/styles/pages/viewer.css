@@ -80,3 +80,9 @@
   60% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
   100% { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
 }
+/* A foto é sempre escura: o fundo do botão ao tocar ou passar o mouse é claro e fraco, não a cor do tema */
+.viewer .icon-btn:active, .viewer .icon-btn:hover { background: rgba(237, 230, 218, 0.14); }
+.viewer .viewer-nav:hover { background: rgba(11, 10, 9, 0.75) !important; }
+/* Arrastar para baixo: o fundo escuro some aos poucos e os menus saem do caminho */
+.viewer { background: rgba(11, 10, 9, var(--fade, 1)); transition: background 0.2s ease; }
+.viewer.dragging-down .viewer-bar, .viewer.dragging-down .handle, .viewer.dragging-down .viewer-nav { opacity: 0; pointer-events: none; }
