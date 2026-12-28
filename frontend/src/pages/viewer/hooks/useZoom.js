@@ -16,6 +16,8 @@ export default function useZoom(resetKey, { onTap, onDoubleTap } = {}) {
   const moved = useRef(false); // arrastou: o clique que vem depois não mexe nos menus
   const lastTap = useRef(0);
   const tapTimer = useRef(null);
+  const down = useRef({ x: 0, y: 0 }); // onde o dedo encostou
+  const slid = useRef(false); // o dedo andou: não é toque (mas pode ser deslizar para trocar de foto)
   const handlers = useRef({ onTap, onDoubleTap });
   useEffect(() => { handlers.current = { onTap, onDoubleTap }; });
   useEffect(() => () => clearTimeout(tapTimer.current), []);
@@ -56,7 +58,7 @@ export default function useZoom(resetKey, { onTap, onDoubleTap } = {}) {
 
   const onPointerDown = (e) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.current.size === 1) moved.current = false;
+    if (pointers.current.size === 1) { moved.current = false; slid.current = false; down.current = { x: e.clientX, y: e.clientY }; }
     if (pointers.current.size === 2) gesture.current = { kind: 'pinch', ...pair(), start: z.current };
     else if (z.current.s > 1) {
       e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -66,6 +68,8 @@ export default function useZoom(resetKey, { onTap, onDoubleTap } = {}) {
   const onPointerMove = (e) => {
     if (!pointers.current.has(e.pointerId)) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // Deslizar para trocar de foto ou fechar também não é toque
+    if (Math.abs(e.clientX - down.current.x) + Math.abs(e.clientY - down.current.y) > 10) slid.current = true;
     const g = gesture.current;
     if (!g) return;
     if (g.kind === 'pinch' && pointers.current.size >= 2) {
@@ -88,7 +92,7 @@ export default function useZoom(resetKey, { onTap, onDoubleTap } = {}) {
       gesture.current = { kind: 'pan', sx: p.x, sy: p.y, start: z.current };
     }
     // Toque (dedo ou mouse) que não arrastou: um ou dois, mesmo com zoom
-    if (e.type === 'pointerup' && !moved.current && pointers.current.size === 0) {
+    if (e.type === 'pointerup' && !moved.current && !slid.current && pointers.current.size === 0) {
       const now = Date.now();
       clearTimeout(tapTimer.current);
       if (now - lastTap.current < DOUBLE_MS) {

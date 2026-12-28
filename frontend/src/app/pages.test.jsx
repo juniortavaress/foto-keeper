@@ -522,6 +522,18 @@ describe('Viewer', () => {
     expect(await screen.findByText('1 de novembro de 2026')).toBeInTheDocument();
   });
 
+  it('swiping to the next photo keeps the menus as they were', async () => {
+    mockApi({ 'GET photos/7': detail, 'GET photos/8': { ...detail, id: 8, filename: 'IMG_8.jpg', takenAt: '2026-11-01T10:00:00' } });
+    const { container } = renderViewer();
+    await screen.findByText('20 de dezembro de 2026');
+    const stage = screen.getByRole('button', { name: 'Mostrar ou esconder os menus' });
+    fireEvent.pointerDown(stage, { pointerId: 1, clientX: 300, clientY: 300 });
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 100, clientY: 310 });
+    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 100, clientY: 310 });
+    await new Promise((r) => setTimeout(r, 400));
+    expect(container.querySelector('.viewer')).not.toHaveClass('bare');
+  });
+
   it('heart toggles favorite', async () => {
     const calls = mockApi({ 'GET photos/7': detail, 'POST photos/favorite': { changed: 1 } });
     renderViewer();

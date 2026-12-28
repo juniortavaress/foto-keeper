@@ -1,4 +1,4 @@
-// Foto em tela cheia. Um toque esconde ou mostra os menus, dois favoritam; deslizar para os lados troca de foto;
+// Foto aberta. Um toque esconde ou mostra os menus (sem a tela cheia do navegador: o Android põe um aviso por cima), dois favoritam; deslizar para os lados troca de foto;
 // arrastar para cima mostra as informações; para baixo, fecha. As vizinhas carregam antes (1 atrás, 2 à frente).
 // Usado por: app/App.jsx
 
@@ -88,20 +88,6 @@ export default function Viewer() {
     });
     return () => imgs.forEach((img) => { img.src = ''; });
   }, [around]);
-
-  // Sem os menus: tela cheia de verdade, por cima das barras do navegador e do celular
-  useEffect(() => {
-    const el = document.documentElement;
-    if (!chrome && !document.fullscreenElement) el.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
-    if (chrome && document.fullscreenElement) document.exitFullscreen?.()?.catch(() => {});
-  }, [chrome]);
-  useEffect(() => () => { if (document.fullscreenElement) document.exitFullscreen?.()?.catch(() => {}); }, []);
-  // Saiu da tela cheia pelo celular (voltar, deslizar): os menus voltam
-  useEffect(() => {
-    const onChange = () => { if (!document.fullscreenElement) setChrome(true); };
-    document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
-  }, []);
 
   useEffect(() => {
     const onKey = (e) => {
