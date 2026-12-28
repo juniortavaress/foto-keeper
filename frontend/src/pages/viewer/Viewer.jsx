@@ -91,6 +91,14 @@ export default function Viewer() {
     return () => imgs.forEach((img) => { img.src = ''; });
   }, [around]);
 
+  // As barras do celular (hora em cima, botões embaixo) ficam da cor escura da foto enquanto ela está aberta
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const before = meta?.getAttribute('content');
+    meta?.setAttribute('content', '#0B0A09');
+    return () => { if (before) meta?.setAttribute('content', before); };
+  }, []);
+
   useEffect(() => {
     const onKey = (e) => {
       if (moving) return;
