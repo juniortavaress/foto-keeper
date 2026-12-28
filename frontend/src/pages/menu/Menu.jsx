@@ -61,12 +61,14 @@ export default function Menu() {
     try {
       const photos = await api.get('photos?view=all');
       let last = 0;
-      await downloadThumbs(photos.map((p) => p.id), (done, total) => {
+      const { failed } = await downloadThumbs(photos.map((p) => p.id), (done, total) => {
         setProgress([done, total]);
         // O número do aparelho sobe junto (a cada 3 s): parar mantém o que já baixou
         if (Date.now() - last > 3000) { last = Date.now(); refreshUsage(); }
       }, abort.current.signal);
-      if (!abort.current.signal.aborted) toast('Miniaturas guardadas no aparelho.');
+      if (abort.current.signal.aborted) return;
+      if (failed) toast(`${failed} miniaturas não vieram. Toque de novo para continuar de onde parou.`);
+      else toast('Miniaturas guardadas no aparelho.');
     } catch {
       toast('Não foi possível baixar as miniaturas.');
     } finally {

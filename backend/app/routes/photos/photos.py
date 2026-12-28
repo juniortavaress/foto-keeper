@@ -57,9 +57,10 @@ def file(photo_id, size):
         abort(404)
     photo = photo_service.get(photo_id)
     data, link = photo_service.read_file(photo, SIZES[size], inline=request.args.get("inline") == "1")
-    if link:  # o navegador busca direto no OneDrive (o link vale por um tempo: guarda só 50 min)
+    if link:  # o navegador busca direto no OneDrive
         resp = redirect(link)
-        resp.headers["Cache-Control"] = "private, max-age=3000"
+        # Curto: o backend já guarda o link por até 50 min; somar mais 50 aqui abria link vencido
+        resp.headers["Cache-Control"] = "private, max-age=300"
         return resp
     # Miniatura do OneDrive vem em JPEG; as geradas aqui, em WebP
     mime = "image/jpeg" if data[:2] == b"\xff\xd8" else "image/webp"

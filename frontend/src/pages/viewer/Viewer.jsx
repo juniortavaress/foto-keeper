@@ -38,6 +38,16 @@ export default function Viewer() {
   const [sharp, setSharp] = useState(null); // id da foto cuja versão boa já carregou
   const [failed, setFailed] = useState(null); // id da foto cuja versão boa falhou (fica a miniatura)
 
+  const [retry, setRetry] = useState(0); // nova tentativa da versão boa quando a conexão trava
+
+  // Conexão travada não dispara load nem error: tenta de novo uma vez e depois fica a miniatura
+  useEffect(() => { setRetry(0); }, [photoId]);
+  useEffect(() => {
+    if (photo?.video || sharp === photoId || failed === photoId) return undefined;
+    const timer = setTimeout(() => (retry < 1 ? setRetry(retry + 1) : setFailed(photoId)), 20000);
+    return () => clearTimeout(timer);
+  }, [photoId, retry, sharp, failed, photo?.video]);
+
   const touch = useRef(null);
   const zoom = useZoom(photoId);
 
@@ -153,7 +163,8 @@ export default function Viewer() {
           <span className={`zoom-layer ${zoom.zoomed ? 'zoomed' : ''}`} style={zoom.style}>
           {sharp !== photoId && <img className="blurry" src={photoUrl(photoId)} alt="" />}
           {failed !== photoId && (
-            <img key={photoId} ref={sharpRef} className={sharp === photoId ? '' : 'loading-sharp'} src={photoUrl(photoId, 'large')}
+            <img key={`${photoId}-${retry}`} ref={sharpRef} className={sharp === photoId ? '' : 'loading-sharp'}
+              src={photoUrl(photoId, 'large') + (retry ? `?retry=${retry}` : '')}
               alt="Foto" onLoad={() => setSharp(photoId)} onError={() => setFailed(photoId)} />
           )}
           </span>
