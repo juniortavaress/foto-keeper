@@ -5,7 +5,7 @@
    - miniaturas (/api/photos/<id>/thumb): guardadas no aparelho, como a galeria do celular; saem ao sair da conta
    - favoritas em boa qualidade (/api/photos/<id>/large): o app guarda no cache "favorites"; aqui só se lê
    - o resto da /api (dados) nunca entra no cache */
-const VERSION = 'v3';
+const VERSION = 'v4'; // v4: apaga cópias erradas de /assets (página no lugar do CSS)
 const SHELL = `shell-${VERSION}`;
 const FONTS = `fonts-${VERSION}`;
 const THUMBS = 'thumbs'; // sem versão: trocar o sw.js não apaga as miniaturas já baixadas
@@ -41,8 +41,10 @@ async function cacheFirst(request, cacheName) {
   const cached = await caches.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  // Miniatura só entra se veio de verdade (opaca ocuparia vários MB na cota do navegador)
-  const storable = response.ok || (response.type === 'opaque' && cacheName !== THUMBS);
+  // Miniatura só entra se veio de verdade (opaca ocuparia vários MB na cota do navegador).
+  // Página HTML no lugar de um arquivo (deploy pela metade) nunca entra: ficaria guardada para sempre
+  const html = (response.headers.get('content-type') || '').includes('text/html');
+  const storable = !html && (response.ok || (response.type === 'opaque' && cacheName !== THUMBS));
   if (storable) (await caches.open(cacheName)).put(request, response.clone());
   return response;
 }
