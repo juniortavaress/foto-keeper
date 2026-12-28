@@ -96,10 +96,10 @@ def summarize(nodes: list[Node]) -> list[dict]:
 
 
 def _sorted(nodes):
-    # Coleções primeiro; depois a ordem arrastada; sem ordem: anos do mais novo ao mais antigo, o resto por nome.
+    # Álbuns soltos primeiro, coleções depois; dentro de cada um a ordem arrastada; sem ordem: anos do mais novo ao mais antigo, o resto por nome.
     def key(n):
         numeric = n.name.isdigit()
-        return (n.kind != "collection", n.position is None, n.position or 0,
+        return (n.kind == "collection", n.position is None, n.position or 0,
                 not numeric, -int(n.name) if numeric else 0, n.name.lower())
     return sorted(nodes, key=key)
 

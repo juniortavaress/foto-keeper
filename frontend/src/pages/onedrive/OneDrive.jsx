@@ -79,7 +79,7 @@ function Connect() {
         Conecte para ver aqui as suas pastas do OneDrive. O que você fizer no app acontece lá na hora.
       </p>
       <div className="od-actions">
-        <button type="button" className="btn primary" disabled={busy} onClick={start}>Conectar OneDrive</button>
+        <button type="button" className="btn primary" aria-busy={busy} disabled={busy} onClick={start}>Conectar OneDrive</button>
       </div>
     </section>
   );

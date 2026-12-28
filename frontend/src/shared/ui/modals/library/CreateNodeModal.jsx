@@ -41,7 +41,7 @@ export default function CreateNodeModal({ kind: initialKind = 'album', parentId 
 
   return (
     <ModalBase title="Criar" onClose={onClose} onSubmit={submit} initialFocus={input}
-      footer={<button type="submit" className="btn primary block" disabled={busy || !name.trim()}>Criar</button>}>
+      footer={<button type="submit" className="btn primary block" aria-busy={busy} disabled={busy || !name.trim()}>Criar</button>}>
       <div className="kind-list" role="group" aria-label="O que criar">
         {KINDS.map((k) => (
           <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setKind(k.id)}>

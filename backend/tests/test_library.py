@@ -26,14 +26,14 @@ def test_tree_of_collections_and_albums(client):
     make_node(client, "Comidas", "album")
 
     root = client.get("/api/nodes").get_json()
-    assert [c["name"] for c in root["children"]] == ["2026", "Comidas"]
-    assert root["children"][0]["albums"] == 2 and root["children"][0]["collections"] == 1
+    assert [c["name"] for c in root["children"]] == ["Comidas", "2026"]
+    assert root["children"][1]["albums"] == 2 and root["children"][1]["collections"] == 1
     assert root["loose"] == {"photos": 0, "covers": []}
 
     inside = client.get(f"/api/nodes/{trips}").get_json()
     assert [p["name"] for p in inside["path"]] == ["2026", "Viagens"]
     tree = client.get("/api/nodes/tree").get_json()
-    assert tree[0]["children"][0]["name"] == "Viagens"
+    assert tree[1]["children"][1]["name"] == "Viagens"  # dentro de 2026: Galeria (álbum) e depois Viagens
 
 
 def test_collections_and_albums_live_only_in_the_app(client, onedrive):
@@ -86,7 +86,7 @@ def test_reorder_albums_and_collections(client):
     ids = [client.post("/api/nodes", json={"name": n, "kind": "album"}).get_json()["id"] for n in ("A", "B")]
     col = client.post("/api/nodes", json={"name": "Col", "kind": "collection"}).get_json()["id"]
     names = lambda: [n["name"] for n in client.get("/api/nodes").get_json()["children"]]  # noqa: E731
-    assert names() == ["Col", "A", "B"]
+    assert names() == ["A", "B", "Col"]
     assert client.post("/api/nodes/reorder", json={"parentId": None, "ids": [col, ids[1], ids[0]]}).status_code == 200
-    assert names() == ["Col", "B", "A"]
+    assert names() == ["B", "A", "Col"]  # álbuns sempre antes das coleções
     assert client.post("/api/nodes/reorder", json={"parentId": None, "ids": ids}).status_code == 400

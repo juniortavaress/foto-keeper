@@ -43,7 +43,7 @@ export default function ChooseRootModal({ current, onChoose, onClose }) {
       footer={(
         <>
           <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn primary" disabled={busy || !path || path === current}>{path ? `Usar "${parts[parts.length - 1]}"` : 'Usar esta pasta'}</button>
+          <button type="submit" className="btn primary" aria-busy={busy} disabled={busy || !path || path === current}>{path ? `Usar "${parts[parts.length - 1]}"` : 'Usar esta pasta'}</button>
         </>
       )}>
       <nav className="root-crumbs" aria-label="Caminho">

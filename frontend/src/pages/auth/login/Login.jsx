@@ -35,7 +35,7 @@ export default function Login() {
       <input id="senha" type="password" autoComplete="current-password" className="input"
         value={password} onChange={(e) => setPassword(e.target.value)} />
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="btn primary block" disabled={busy || !email || !password}>Entrar</button>
+      <button type="submit" className="btn primary block" aria-busy={busy} disabled={busy || !email || !password}>Entrar</button>
     </AuthShell>
   );
 }

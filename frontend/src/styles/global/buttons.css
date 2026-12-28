@@ -21,3 +21,6 @@
 .switch[aria-checked='true']::after { transform: translateX(18px); background: var(--on-accent); }
 .input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); font-size: 18px; }
 .input:focus { border-color: var(--accent); outline: none; }
+/* Botão esperando a resposta: spinner dentro dele, para não parecer travado */
+.btn[aria-busy='true'] { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.btn[aria-busy='true']::before { content: ''; width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.7s linear infinite; }

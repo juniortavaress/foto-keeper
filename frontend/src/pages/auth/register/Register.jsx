@@ -39,7 +39,7 @@ export default function Register() {
         value={form.password} onChange={set('password')} />
       <p className="auth-hint">Pelo menos 8 caracteres.</p>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="btn primary block"
+      <button type="submit" className="btn primary block" aria-busy={busy}
         disabled={busy || !form.name.trim() || !form.email || !form.password}>Criar conta</button>
     </AuthShell>
   );

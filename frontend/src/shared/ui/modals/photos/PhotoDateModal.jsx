@@ -49,7 +49,7 @@ export default function PhotoDateModal({ ids, takenAt, onDone, onClose }) {
       footer={(
         <>
           <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button>
+          <button type="submit" className="btn primary" aria-busy={busy} disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button>
         </>
       )}>
       <div className="date-fields">

@@ -40,7 +40,7 @@ export default function EditNodeModal({ node, onClose }) {
       footer={(
         <>
           <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn primary" disabled={busy || !name.trim()}>Salvar</button>
+          <button type="submit" className="btn primary" aria-busy={busy} disabled={busy || !name.trim()}>Salvar</button>
         </>
       )}>
       <label htmlFor="edit-name" className="label">Nome</label>

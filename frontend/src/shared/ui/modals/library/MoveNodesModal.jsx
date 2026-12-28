@@ -58,7 +58,7 @@ export default function MoveNodesModal({ nodes, onDone, onClose }) {
       footer={(
         <>
           <button type="button" className="btn" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn primary" disabled={busy}>Mover</button>
+          <button type="submit" className="btn primary" aria-busy={busy} disabled={busy}>Mover</button>
         </>
       )}>
       <PickerHead title="Para dentro de" action="Nova coleção" onCreate={createCollection} />

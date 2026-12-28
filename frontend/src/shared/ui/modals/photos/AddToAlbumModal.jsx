@@ -34,7 +34,7 @@ export default function AddToAlbumModal({ ids, onDone, onClose }) {
   return (
     <ModalBase title={`Adicionar ${photosText(ids.length)}`} onClose={onClose} onSubmit={submit}
       footer={(
-        <button type="submit" className="btn primary block" disabled={!target || busy}>
+        <button type="submit" className="btn primary block" aria-busy={busy} disabled={!target || busy}>
           {name ? `Adicionar a ${name}` : 'Escolha um álbum'}
         </button>
       )}>

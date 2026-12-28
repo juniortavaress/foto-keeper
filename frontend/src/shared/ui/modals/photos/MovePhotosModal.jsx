@@ -35,7 +35,7 @@ export default function MovePhotosModal({ ids, onDone, onClose }) {
   return (
     <ModalBase title={`Mover ${photosText(ids.length)}`} onClose={onClose} onSubmit={submit}
       footer={(
-        <button type="submit" className="btn primary block" disabled={target === undefined || busy}>
+        <button type="submit" className="btn primary block" aria-busy={busy} disabled={target === undefined || busy}>
           {name ? `Mover para ${name}` : 'Escolha uma pasta'}
         </button>
       )}>

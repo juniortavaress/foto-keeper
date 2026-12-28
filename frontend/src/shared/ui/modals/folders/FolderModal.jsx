@@ -38,7 +38,7 @@ export default function FolderModal({ folder, parentId = null, onClose }) {
 
   return (
     <ModalBase title={folder ? 'Editar pasta' : 'Nova pasta'} onClose={onClose} onSubmit={submit} initialFocus={input}
-      footer={<button type="submit" className="btn primary block" disabled={busy || !name.trim()}>{folder ? 'Salvar' : 'Criar'}</button>}>
+      footer={<button type="submit" className="btn primary block" aria-busy={busy} disabled={busy || !name.trim()}>{folder ? 'Salvar' : 'Criar'}</button>}>
       <label htmlFor="folder-name" className="label">Nome</label>
       <input id="folder-name" ref={input} className="input" value={name} maxLength={255} autoComplete="off"
         onChange={(e) => setName(e.target.value)} />

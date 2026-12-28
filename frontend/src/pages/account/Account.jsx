@@ -61,7 +61,7 @@ function PasswordForm() {
       <label htmlFor="senha-nova" className="label">Senha nova</label>
       <input id="senha-nova" type="password" className="input" autoComplete="new-password" value={form.next} onChange={set('next')} />
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="btn small" disabled={busy || !form.current || !form.next}>Trocar senha</button>
+      <button type="submit" className="btn small" aria-busy={busy} disabled={busy || !form.current || !form.next}>Trocar senha</button>
     </form>
   );
 }
