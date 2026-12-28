@@ -83,7 +83,7 @@ export default function Menu() {
   }
 
   const thumbHint = progress
-    ? `Baixando ${progress[0]} de ${progress[1]}…${usage ? ` · ${usage.count} já no aparelho` : ''}`
+    ? `Baixando ${progress[0]} de ${progress[1]}…`
     : usage ? `${usage.count} fotos · ${formatBytes(usage.bytes)} no aparelho` : '';
   const favHint = !offlineAvailable() ? 'Só no app publicado'
     : favProgress ? `Baixando ${favProgress[0]} de ${favProgress[1]}…`
