@@ -13,8 +13,9 @@ export default function PopoverMenu({ label, items, onClose }) {
   const [place] = useState(() => {
     const el = document.activeElement;
     if (!el || el === document.body) return undefined;
-    const r = el.getBoundingClientRect();
-    return { top: r.bottom + 6, right: Math.max(12, window.innerWidth - r.right) };
+    // A borda direita do menu fica na linha do ícone (o botão é maior que o desenho dele)
+    const r = (el.querySelector('svg') || el).getBoundingClientRect();
+    return { top: el.getBoundingClientRect().bottom + 6, right: Math.max(12, window.innerWidth - r.right) };
   });
 
   useEffect(() => {

@@ -274,10 +274,10 @@ describe('Albums', () => {
     await waitFor(() => expect(screen.queryByText('1 selecionado')).not.toBeInTheDocument());
   });
 
-  it('creates a collection from the + menu', async () => {
+  it('creates a collection from the menu', async () => {
     const calls = mockApi({ 'GET nodes': root, 'GET nodes/tree': tree, 'POST nodes': { id: 9, name: '2027', kind: 'collection' } });
     renderApp(<Albums />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Criar ou enviar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais opções' }));
     await userEvent.click(screen.getByRole('menuitem', { name: /Nova coleção/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Criar' });
     await userEvent.type(within(dialog).getByLabelText('Nome'), '2027');

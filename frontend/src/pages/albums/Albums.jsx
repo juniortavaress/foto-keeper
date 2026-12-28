@@ -1,5 +1,5 @@
 // Aba Álbuns: coleções e álbuns, só no app. No início, o "Sem álbum".
-// O + cria coleção, álbum ou envia fotos; o ⋮ edita ou apaga a coleção/álbum aberto.
+// O ⋮ cria coleção, álbum ou envia fotos, e edita ou apaga a coleção/álbum aberto.
 // Usado por: app/App.jsx
 
 import { useEffect, useState } from 'react';
@@ -8,7 +8,7 @@ import { api } from '../../api/client';
 import { refresh, useData } from '../../api/store';
 import EmptyState from '../../shared/components/feedback/EmptyState';
 import Loading from '../../shared/components/feedback/Loading';
-import { IconAlbums, IconImages, IconMore, IconMove, IconPlus, IconTrash } from '../../shared/components/icons';
+import { IconAlbums, IconImages, IconMore, IconMove, IconTrash } from '../../shared/components/icons';
 import Layout from '../../shared/components/layout/Layout';
 import PhotoBrowser from '../../shared/components/photos/PhotoBrowser';
 import SelectionBars from '../../shared/components/photos/SelectionBars';
@@ -58,7 +58,7 @@ export default function Albums() {
   const isAlbum = node?.kind === 'album';
   const { data: photos, error: photosError } = useData(isAlbum ? `nodes/${id}/photos` : null);
   const upload = usePickPhotos({ album: isAlbum ? { id: node.id, name: node.name } : null });
-  const [menu, setMenu] = useState(null); // 'add' | 'more'
+  const [menu, setMenu] = useState(false);
   const [creating, setCreating] = useState(null); // tipo a criar
   const [editing, setEditing] = useState(false);
   const selection = useSelection();
@@ -142,14 +142,10 @@ export default function Albums() {
 
   const actions = (
     <>
-      <button type="button" className="icon-btn" onClick={() => setMenu('add')} aria-label="Criar ou enviar" title="Criar ou enviar">
-        <IconPlus {...ICON} />
+      {/* Um botão só: criar, enviar e as opções do álbum/coleção aberto */}
+      <button type="button" className="icon-btn" onClick={() => setMenu(true)} aria-label="Mais opções" title="Mais opções">
+        <IconMore {...ICON} />
       </button>
-      {node && (
-        <button type="button" className="icon-btn" onClick={() => setMenu('more')} aria-label="Mais opções" title="Mais opções">
-          <IconMore {...ICON} />
-        </button>
-      )}
     </>
   );
   // Soltar um cartão numa coleção (ou na trilha, para tirar da coleção) muda ele de lugar
@@ -197,7 +193,7 @@ export default function Albums() {
 
   const extras = (
     <>
-      {menu && <PopoverMenu label={menu === 'add' ? 'Criar ou enviar' : 'Opções'} items={menu === 'add' ? addItems : moreItems} onClose={() => setMenu(null)} />}
+      {menu && <PopoverMenu label="Opções" items={[...addItems, ...moreItems]} onClose={() => setMenu(false)} />}
       {creating && <CreateNodeModal kind={creating} parentId={node?.kind === 'collection' ? node.id : null} onClose={() => setCreating(null)} />}
       {editing && <EditNodeModal node={node} onClose={() => setEditing(false)} />}
       {movingNodes && <MoveNodesModal nodes={chosen} onDone={clear} onClose={() => setMovingNodes(false)} />}
