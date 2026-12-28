@@ -67,10 +67,10 @@ describe('login', () => {
 
 describe('Photos', () => {
   it('groups photos by day, newest first', async () => {
-    mockApi({ 'GET photos': [photo({ takenAt: '2026-12-20T10:00:00' }), photo({ takenAt: '2026-12-06T09:00:00' })] });
+    mockApi({ 'GET photos': [photo({ takenAt: '2026-12-20T10:00:00' }), photo({ takenAt: '2026-11-29T09:00:00' })] });
     renderApp(<Photos />);
     expect(await screen.findByRole('heading', { name: 'DOM 20 DEZ' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'DOM 6 DEZ' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'DOM 29 NOV' })).toBeInTheDocument();
   });
 
   it('a tap opens the photo; holding starts the selection with the actions', async () => {

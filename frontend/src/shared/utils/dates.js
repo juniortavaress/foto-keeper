@@ -1,4 +1,5 @@
-// Datas das fotos em português: rótulo do dia na grade, ano, data longa e agrupamentos.
+// Datas das fotos em português: rótulo do dia na grade, ano, data longa e agrupamentos
+// (dia com uma foto só se junta ao vizinho do mesmo mês).
 // Usado por:
 //   - pages/photos/Photos.jsx
 //   - pages/viewer/Viewer.jsx
@@ -45,4 +46,30 @@ export function groupBy(photos, keyOf, labelOf) {
     else groups.push({ key, label: labelOf(p.takenAt), items: [p] });
   }
   return groups;
+}
+
+const monthKey = (iso) => iso.slice(0, 7);
+
+/** "18–20 DEZ" (do dia mais antigo ao mais novo), com o ano quando não é o ano atual. */
+export function dayRangeLabel(newest, oldest, now = new Date()) {
+  const a = parse(oldest);
+  const b = parse(newest);
+  if (a.getDate() === b.getDate()) return dayLabel(newest, now);
+  const base = `${a.getDate()}–${b.getDate()} ${MONTH[b.getMonth()]}`;
+  return b.getFullYear() === now.getFullYear() ? base : `${base} ${b.getFullYear()}`;
+}
+
+/** Dia com uma foto só se junta ao dia vizinho do mesmo mês (grupos de groupBy por dia, mais novo primeiro). */
+export function mergeLonelyDays(days, now = new Date()) {
+  const out = [];
+  for (const d of days) {
+    const last = out[out.length - 1];
+    const first = d.items[0].takenAt;
+    if (last && monthKey(last.items[0].takenAt) === monthKey(first) && (d.items.length === 1 || last.items.length === 1)) {
+      last.items.push(...d.items);
+      last.key += `+${d.key}`;
+      last.label = dayRangeLabel(last.items[0].takenAt, d.items[d.items.length - 1].takenAt, now);
+    } else out.push({ ...d, items: [...d.items] });
+  }
+  return out;
 }

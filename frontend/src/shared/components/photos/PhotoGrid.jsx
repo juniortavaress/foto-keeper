@@ -6,7 +6,7 @@
 import { useRef } from 'react';
 import { photoDragProps } from '../../hooks/useNodeDrop';
 import usePinchColumns from '../../hooks/usePinchColumns';
-import { dayKey, dayLabel, groupBy, yearOf } from '../../utils/dates';
+import { dayKey, dayLabel, groupBy, mergeLonelyDays, yearOf } from '../../utils/dates';
 import { durationText, photoUrl, photosText } from '../../utils/photos';
 import { IconCheck, IconHeart, IconPlay } from '../icons';
 import ScrollYearTag from './ScrollYearTag';
@@ -97,7 +97,7 @@ export default function PhotoGrid({ photos, group = 'day', selection, onOpen }) 
       {years.map((y) => (
         <section key={y.key} aria-label={y.label} data-year={y.label}>
           {years.length > 1 && yearHead(y)}
-          {group === 'year' ? grid(y.items) : groupBy(y.items, dayKey, (iso) => dayLabel(iso, new Date(iso))).map((d) => (
+          {group === 'year' ? grid(y.items) : mergeLonelyDays(groupBy(y.items, dayKey, (iso) => dayLabel(iso, new Date(iso))), new Date(y.items[0].takenAt)).map((d) => (
             <section key={d.key} aria-label={d.label}>
               <h2 className="day-label">{d.label}</h2>
               {grid(d.items)}

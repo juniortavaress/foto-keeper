@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { mockApi, renderApp, tree } from '../../test/helpers';
 import TreePicker from '../shared/components/library/TreePicker';
-import { dayLabel, groupBy, longDate, timeOf, yearOf } from '../shared/utils/dates';
+import { dayKey, dayLabel, groupBy, longDate, mergeLonelyDays, timeOf, yearOf } from '../shared/utils/dates';
 import { photosText } from '../shared/utils/photos';
 
 describe('dates', () => {
@@ -24,6 +24,15 @@ describe('dates', () => {
   it('groups consecutive photos by key', () => {
     const photos = [{ takenAt: '2026-01-01T00:00:00' }, { takenAt: '2026-05-01T00:00:00' }, { takenAt: '2025-01-01T00:00:00' }];
     expect(groupBy(photos, yearOf, yearOf).map((g) => [g.key, g.items.length])).toEqual([['2026', 2], ['2025', 1]]);
+  });
+
+  it('a day with a single photo joins the next day of the same month', () => {
+    const at = (iso) => ({ takenAt: iso });
+    const photos = [at('2026-12-20T10:00:00'), at('2026-12-20T09:00:00'), at('2026-12-18T10:00:00'),
+      at('2026-12-10T10:00:00'), at('2026-12-10T09:00:00'), at('2026-11-30T10:00:00')];
+    const days = mergeLonelyDays(groupBy(photos, dayKey, (iso) => dayLabel(iso, now)), now);
+    // 18 junta com 20; 10 fica sozinho (tem 2); 30 de novembro é de outro mês
+    expect(days.map((d) => [d.label, d.items.length])).toEqual([['18–20 DEZ', 3], ['QUI 10 DEZ', 2], ['SEG 30 NOV', 1]]);
   });
 
   it('plural', () => {
