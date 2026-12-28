@@ -1,8 +1,8 @@
 // Fotos guardadas no aparelho pelo service worker: miniaturas (cache "thumbs") e favoritas em boa qualidade
 // (cache "favorites"). Contar o espaço, baixar e apagar.
 // Usado por:
+//   - pages/account/components/DeviceSettings.jsx
 //   - pages/albums/Albums.jsx
-//   - pages/menu/Menu.jsx
 //   - shared/auth/AuthContext.jsx
 //   - shared/hooks/useOneDriveSync.js
 //   - shared/hooks/usePhotoActions.js
@@ -75,7 +75,15 @@ export function lastUsage(name) {
   try { return JSON.parse(localStorage.getItem(`offline:usage:${name === 'thumbs' ? THUMBS : FAVORITES}`)); } catch { return null; }
 }
 export const thumbUsage = remembered(THUMBS);
-export const favoritesUsage = remembered(FAVORITES);
+const VIDEOS_KEY = 'offline:favorites:videos';
+/** Quantos vídeos entre as favoritas e os álbuns mantidos (abrem só com internet). */
+export const favoriteVideos = () => Number(localStorage.getItem(VIDEOS_KEY)) || 0;
+export const favoritesUsage = async () => {
+  const u = await usage(FAVORITES);
+  const all = { count: u.count + favoriteVideos(), bytes: u.bytes };
+  localStorage.setItem(`offline:usage:${FAVORITES}`, JSON.stringify(all));
+  return all;
+};
 
 /** Roda `job(id)` de PARALLEL em PARALLEL, avisando onProgress(feitas, total). */
 async function inParallel(items, job, onProgress, signal, startAt = 0) {
@@ -211,7 +219,10 @@ export function syncFavorites(onProgress, signal) {
       offlineOn('favorites') ? api.get('photos?view=favorites') : [],
       ...keptAlbums().map((id) => api.get(`nodes/${id}/photos`).catch(() => [])),
     ]);
-    const ids = [...new Set(lists.flat().filter((p) => !p.video).map((p) => p.id))];
+    const items = [...new Map(lists.flat().map((p) => [p.id, p])).values()];
+    const ids = items.filter((p) => !p.video).map((p) => p.id);
+    // Vídeo é pesado demais para guardar: fica fora do cache, mas entra na conta de itens
+    localStorage.setItem(VIDEOS_KEY, String(items.length - ids.length));
     const cache = await caches.open(FAVORITES);
     const want = new Set(ids.map((id) => `/api/photos/${id}/large`));
     const have = await keysOf(cache);

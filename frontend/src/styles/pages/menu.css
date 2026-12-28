@@ -9,9 +9,6 @@
 .list .grow { flex: 1; min-width: 0; }
 .list .grow small { display: block; font-size: 13px; color: var(--muted); }
 .list .mono { color: var(--muted); }
-.settings-group { margin-top: 22px; }
-.settings-group .label { margin: 0 0 10px var(--gutter); }
-.settings-group .list { margin-top: 0; }
 .changes-list { margin-top: 14px; border-top: 1px solid var(--line); }
 .change-item { padding: 12px var(--gutter) 12px var(--gutter); border-bottom: 1px solid var(--line); }
 .change-item p { margin: 0; }

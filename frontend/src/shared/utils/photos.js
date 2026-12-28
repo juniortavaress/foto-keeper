@@ -1,5 +1,5 @@
 // Endereço dos arquivos de uma foto e textos com plural ("1 foto", "3 fotos").
-// Usado por: vários arquivos (12 no total)
+// Usado por: vários arquivos (13 no total)
 
 /** size: 'thumb' (grade), 'large' (tela cheia) ou 'original' (baixado direto do OneDrive). */
 export const photoUrl = (id, size = 'thumb') => `/api/photos/${id}/${size}`;

@@ -41,3 +41,14 @@
 /* Trilha como alvo de soltar: pílula com folga, sem mover o texto (margem negativa compensa o padding) */
 .crumbs a.drop-over { margin: 0 -10px; padding: 6px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .top > .link-btn { margin-right: 12px; } /* texto no topo termina na mesma linha que os ícones */
+
+/* Lista suspensa (Dropdown): botão em pílula com o verde do app e a lista logo abaixo, alinhada à direita */
+.dropdown { position: relative; flex: none; }
+.dropdown-trigger { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px 6px 14px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: 14px; font-weight: 600; }
+.dropdown-trigger svg { transition: transform 0.16s ease; }
+.dropdown-trigger[aria-expanded='true'] svg { transform: rotate(180deg); }
+.dropdown-list { position: absolute; z-index: 60; top: calc(100% + 6px); right: 0; min-width: 170px; margin: 0; padding: 4px 0; list-style: none; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 14px 40px var(--shadow); animation: pop-in 0.16s ease both; }
+.dropdown-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; font-size: 15px; cursor: pointer; }
+.dropdown-list li.active { background: var(--surface-2, var(--line)); }
+.dropdown-list li[aria-selected='true'] { color: var(--accent); font-weight: 600; }
+.dropdown-list li[aria-disabled='true'] { color: var(--muted); cursor: default; }

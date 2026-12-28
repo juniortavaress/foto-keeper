@@ -5,6 +5,7 @@
 //   - pages/auth/login/Login.jsx
 //   - pages/auth/register/Register.jsx
 //   - pages/menu/Menu.jsx
+//   - shared/ui/modals/account/NameModal.jsx
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';

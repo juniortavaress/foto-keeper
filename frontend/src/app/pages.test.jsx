@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { folderTree, mockApi, node, photo, renderApp, tree } from '../../test/helpers';
+import Account from '../pages/account/Account';
 import Albums from '../pages/albums/Albums';
 import Favorites from '../pages/favorites/Favorites';
 import Folders from '../pages/folders/Folders';
@@ -476,15 +477,29 @@ describe('Menu and its screens', () => {
 
   it('theme choice is saved and applied', async () => {
     mockApi({});
-    renderApp(<Menu />);
-    await userEvent.click(await screen.findByRole('button', { name: /Tema/ }));
-    await userEvent.click(screen.getByRole('menuitem', { name: /Claro/ }));
+    renderApp(<Account />);
+    const theme = await screen.findByLabelText(/^Tema/);
+    await userEvent.click(theme);
+    await userEvent.click(screen.getByRole('option', { name: /Claro/ }));
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(localStorage.getItem('theme')).toBe('light');
-    expect(screen.getByRole('button', { name: /Tema/ })).toHaveTextContent('Claro');
-    await userEvent.click(screen.getByRole('button', { name: /Tema/ }));
-    await userEvent.click(screen.getByRole('menuitem', { name: /Escuro/ }));
+    expect(theme).toHaveTextContent('Claro');
+    await userEvent.click(theme);
+    await userEvent.click(screen.getByRole('option', { name: /Escuro/ }));
     expect(document.documentElement.dataset.theme).toBe('dark');
+  });
+
+  it('changes the name in a modal from the account screen', async () => {
+    const calls = mockApi({ 'PATCH me': (_, body) => ({ id: 1, name: body.name, email: 'dono@exemplo.com' }) });
+    renderApp(<Account />);
+    await userEvent.click(await screen.findByRole('button', { name: /^Nome/ }));
+    const dialog = await screen.findByRole('dialog');
+    const input = within(dialog).getByLabelText('Como você quer ser chamado');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'Novo nome');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Salvar nome' }));
+    await waitFor(() => expect(calls.find((c) => c.path === 'me' && c.method === 'PATCH').body).toEqual({ name: 'Novo nome' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });
 
