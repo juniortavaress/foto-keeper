@@ -73,6 +73,22 @@ describe('Photos', () => {
     expect(screen.getByRole('heading', { name: 'DOM 29 NOV' })).toBeInTheDocument();
   });
 
+  it('holding with the finger keeps the photo selected after the fake mouse events', async () => {
+    mockApi({ 'GET photos': [photo({ id: 7 }), photo({ id: 8 })] });
+    renderApp(<Photos />);
+    const [tile] = await screen.findAllByRole('button', { name: /Foto de/ });
+    vi.useFakeTimers();
+    fireEvent.touchStart(tile, { touches: [{ clientX: 5, clientY: 5 }] });
+    act(() => { vi.advanceTimersByTime(500); });
+    fireEvent.touchEnd(tile);
+    // o celular imita o mouse depois do toque
+    fireEvent.mouseDown(tile, { clientX: 5, clientY: 5 });
+    fireEvent.mouseUp(tile);
+    fireEvent.click(tile);
+    vi.useRealTimers();
+    expect(screen.getByRole('heading', { name: '1 selecionada' })).toBeInTheDocument();
+  });
+
   it('a tap opens the photo; holding starts the selection with the actions', async () => {
     const calls = mockApi({ 'GET photos': [photo({ id: 7 }), photo({ id: 8 })], 'POST photos/favorite': { changed: 2 } });
     renderApp(<Photos />);

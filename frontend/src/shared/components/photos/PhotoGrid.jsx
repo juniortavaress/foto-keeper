@@ -18,8 +18,12 @@ const MOVE_TOLERANCE = 10; // px: mais que isso é rolagem, não "segurar"
 function Tile({ photo, selecting, on, onOpen, onToggle, onHold, drag }) {
   const hold = useRef(null);
   const held = useRef(false);
+  const lastTouch = useRef(0);
 
   const start = (e) => {
+    // No celular, depois do toque o navegador imita um mousedown: ele não pode zerar o "segurou"
+    if (e.touches) lastTouch.current = Date.now();
+    else if (Date.now() - lastTouch.current < 1000) return;
     held.current = false;
     const p = e.touches ? e.touches[0] : e;
     hold.current = { x: p.clientX, y: p.clientY, timer: setTimeout(() => {
