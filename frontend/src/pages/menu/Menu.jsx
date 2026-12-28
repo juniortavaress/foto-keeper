@@ -87,7 +87,7 @@ export default function Menu() {
     : usage ? `${usage.count} fotos · ${formatBytes(usage.bytes)} no aparelho` : '';
   const favHint = !offlineAvailable() ? 'Só no app publicado'
     : favProgress ? `Baixando ${favProgress[0]} de ${favProgress[1]}…`
-      : favUsage ? `${favUsage.count} fotos · ${formatBytes(favUsage.bytes)} · ficam no aparelho sozinhas` : '';
+      : favUsage ? `${favUsage.count} fotos · ${formatBytes(favUsage.bytes)} · guardadas automaticamente` : '';
   const current = THEMES.find(([id]) => id === choice) || THEMES[2];
 
   const onedriveHint = !status ? '' : status.connected
