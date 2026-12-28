@@ -96,6 +96,45 @@ export async function downloadThumbs(ids, onProgress, signal) {
   return { failed };
 }
 
+// O "baixar todas" fica aqui, fora da tela: navegar pelo app não para o download
+let thumbJob = null; // { progress: [feitas, total] | null, abort }
+const thumbListeners = new Set();
+const notifyThumbs = () => thumbListeners.forEach((fn) => fn(thumbJob?.progress ?? null));
+
+/** Avisa fn([feitas, total] ou null) a cada mudança. Devolve a função que desliga. */
+export function watchThumbDownload(fn) {
+  thumbListeners.add(fn);
+  fn(thumbJob?.progress ?? null);
+  return () => thumbListeners.delete(fn);
+}
+
+/** Começa a baixar todas (se já não estiver baixando). onDone(mensagem) ao terminar, mesmo fora do Menu. */
+export function startThumbDownload(onDone) {
+  if (thumbJob) return;
+  const abort = new AbortController();
+  thumbJob = { progress: [0, 0], abort };
+  notifyThumbs();
+  (async () => {
+    try {
+      const photos = await api.get('photos?view=all');
+      const { failed } = await downloadThumbs(photos.map((p) => p.id), (done, total) => {
+        thumbJob.progress = [done, total];
+        notifyThumbs();
+      }, abort.signal);
+      if (abort.signal.aborted) return;
+      onDone?.(failed ? `${failed} miniaturas não vieram. Toque de novo para continuar de onde parou.`
+        : 'Miniaturas guardadas no aparelho.');
+    } catch {
+      if (!abort.signal.aborted) onDone?.('Não foi possível baixar as miniaturas.');
+    } finally {
+      thumbJob = null;
+      notifyThumbs();
+    }
+  })();
+}
+
+export const stopThumbDownload = () => thumbJob?.abort.abort();
+
 let syncing = null;
 /** Deixa no aparelho a versão boa de todas as favoritas (e só delas). Chamado ao abrir e ao favoritar. */
 export function syncFavorites(onProgress, signal) {
@@ -118,7 +157,7 @@ export function syncFavorites(onProgress, signal) {
 }
 
 /** Apaga tudo do aparelho (ao sair da conta: são fotos pessoais). */
-export const clearOffline = () => ('caches' in window
+export const clearOffline = () => (stopThumbDownload(), 'caches' in window
   ? Promise.all([caches.delete(THUMBS), caches.delete(FAVORITES)])
   : Promise.resolve());
 export const clearThumbs = () => ('caches' in window ? caches.delete(THUMBS) : Promise.resolve(false));

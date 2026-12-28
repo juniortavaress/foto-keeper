@@ -1,9 +1,8 @@
 // Aba Menu: uma lista só com Conta, OneDrive (conexão e importação), Lixeira, tema, miniaturas no aparelho e sair.
 // Usado por: app/App.jsx
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../../api/client';
 import { useData } from '../../api/store';
 import { useAuth } from '../../shared/auth/AuthContext';
 import Layout from '../../shared/components/layout/Layout';
@@ -12,7 +11,8 @@ import { useTheme } from '../../shared/theme/ThemeContext';
 import PopoverMenu from '../../shared/ui/popover/PopoverMenu';
 import { useToast } from '../../shared/ui/toast/ToastProvider';
 import {
-  clearThumbs, downloadThumbs, favoritesUsage, formatBytes, offlineAvailable, syncFavorites, thumbUsage,
+  clearThumbs, favoritesUsage, formatBytes, offlineAvailable, startThumbDownload, stopThumbDownload, syncFavorites,
+  thumbUsage, watchThumbDownload,
 } from '../../shared/utils/offlineCache';
 
 const THEMES = [['dark', 'Escuro', IconMoon], ['light', 'Claro', IconSun], ['system', 'Do sistema', IconSystem]];
@@ -41,7 +41,6 @@ export default function Menu() {
   const [favUsage, setFavUsage] = useState(null); // { count, bytes } das favoritas no aparelho
   const [favProgress, setFavProgress] = useState(null);
   const [progress, setProgress] = useState(null); // [feitas, total] enquanto baixa
-  const abort = useRef(null);
 
   const refreshUsage = () => {
     thumbUsage().then(setUsage).catch(() => {});
@@ -52,29 +51,18 @@ export default function Menu() {
     // Confere as favoritas mostrando o andamento (se já estiver tudo lá, termina na hora)
     syncFavorites((done, total) => setFavProgress(done < total ? [done, total] : null))
       .catch(() => {}).finally(() => { setFavProgress(null); refreshUsage(); });
-    return () => abort.current?.abort(); // sair da tela para o download
+    // O download continua ao sair da tela; aqui só se acompanha
+    let wasRunning = false;
+    return watchThumbDownload((p) => {
+      setProgress(p);
+      if (wasRunning && !p) refreshUsage();
+      wasRunning = !!p;
+    });
   }, []);
 
-  async function downloadAll() {
+  function downloadAll() {
     if (!offlineAvailable()) { toast('Só funciona no app publicado (instalado ou aberto pelo site).'); return; }
-    abort.current = new AbortController();
-    try {
-      const photos = await api.get('photos?view=all');
-      let last = 0;
-      const { failed } = await downloadThumbs(photos.map((p) => p.id), (done, total) => {
-        setProgress([done, total]);
-        // O número do aparelho sobe junto (a cada 3 s): parar mantém o que já baixou
-        if (Date.now() - last > 3000) { last = Date.now(); refreshUsage(); }
-      }, abort.current.signal);
-      if (abort.current.signal.aborted) return;
-      if (failed) toast(`${failed} miniaturas não vieram. Toque de novo para continuar de onde parou.`);
-      else toast('Miniaturas guardadas no aparelho.');
-    } catch {
-      toast('Não foi possível baixar as miniaturas.');
-    } finally {
-      setProgress(null);
-      refreshUsage();
-    }
+    startThumbDownload(toast);
   }
   async function clearAll() {
     await clearThumbs();
@@ -83,7 +71,7 @@ export default function Menu() {
   }
 
   const thumbHint = progress
-    ? `Baixando ${progress[0]} de ${progress[1]}…`
+    ? (progress[1] ? `Baixando ${progress[0]} de ${progress[1]}…` : 'Preparando…')
     : usage ? `${usage.count} fotos · ${formatBytes(usage.bytes)} no aparelho` : '';
   const favHint = !offlineAvailable() ? 'Só no app publicado'
     : favProgress ? `Baixando ${favProgress[0]} de ${favProgress[1]}…`
@@ -129,7 +117,7 @@ export default function Menu() {
         <PopoverMenu label="Miniaturas no aparelho" onClose={() => setThumbMenu(false)}
           items={[
             progress
-              ? { label: 'Parar o download', icon: IconDownload, onClick: () => abort.current?.abort() }
+              ? { label: 'Parar o download', icon: IconDownload, onClick: stopThumbDownload }
               : { label: 'Baixar todas', icon: IconDownload, hint: 'Para abrir a grade na hora e sem internet', onClick: downloadAll },
             { label: 'Apagar do aparelho', icon: IconTrash, hint: 'As fotos continuam no OneDrive', onClick: clearAll },
           ]} />
