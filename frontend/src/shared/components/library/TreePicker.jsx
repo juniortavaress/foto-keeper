@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react';
 import { useData } from '../../../api/store';
 import Loading from '../feedback/Loading';
-import { IconCheck, IconChevronDown, IconChevronRight, IconFolder, IconImages } from '../icons';
+import { IconAlbums, IconCheck, IconChevronDown, IconChevronRight, IconFolder, IconImages } from '../icons';
 
 // Ids dos itens acima de `id` (para abrir o caminho até o escolhido)
 function ancestors(nodes, id, path = []) {
@@ -53,7 +53,7 @@ export default function TreePicker({ value, onChange, allow = () => true, root, 
 
   const rows = (nodes, depth) => nodes.flatMap((n) => {
     const ok = allow(n);
-    const Icon = folders ? IconFolder : n.kind === 'collection' ? IconChevronDown : IconImages;
+    const Icon = folders ? IconFolder : n.kind === 'collection' ? IconAlbums : IconImages;
     const isOpen = open.has(n.id);
     return [
       <div key={n.id} className="tree-item" style={{ paddingLeft: (depth + (root ? 1 : 0)) * 20 }}>
