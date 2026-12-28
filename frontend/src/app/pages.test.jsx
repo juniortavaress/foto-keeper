@@ -188,8 +188,11 @@ describe('Albums', () => {
   it('shows collections and albums as cards', async () => {
     mockApi({ 'GET nodes': root });
     renderApp(<Albums />);
-    expect(await screen.findByText('1 coleção · 3 álbuns')).toBeInTheDocument();
-    expect(screen.getByText('233 fotos')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Comidas/ })).toBeInTheDocument();
+    expect(screen.queryByText('1 coleção · 3 álbuns')).not.toBeInTheDocument(); // coleções na outra aba
+    await userEvent.click(screen.getByRole('tab', { name: /Coleções/ }));
+    expect(screen.getByText('1 coleção · 3 álbuns')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: /Álbuns/ }));
     expect(screen.getByRole('link', { name: /Comidas/ })).toHaveAttribute('href', '/albuns/4');
     expect(screen.getByRole('link', { name: /Sem álbum/ })).toHaveAttribute('href', '/albuns/sem-album');
   });
@@ -198,10 +201,11 @@ describe('Albums', () => {
     const calls = mockApi({ 'GET nodes': root, 'PATCH nodes/4': { id: 4 } });
     renderApp(<Albums />);
     const album = (await screen.findByText('Comidas')).closest('a');
-    const collection = screen.getByText('2026').closest('a');
     const data = {};
     const dataTransfer = { types: ['application/x-node-ids'], setData: (k, v) => { data[k] = v; }, getData: (k) => data[k] };
     fireEvent.dragStart(album, { dataTransfer });
+    fireEvent.dragOver(screen.getByRole('tab', { name: /Coleções/ }), { dataTransfer }); // a aba abre sozinha
+    const collection = (await screen.findByText('2026')).closest('a');
     fireEvent.dragOver(collection, { dataTransfer });
     fireEvent.drop(collection, { dataTransfer });
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH').body).toEqual({ parentId: 1 }));

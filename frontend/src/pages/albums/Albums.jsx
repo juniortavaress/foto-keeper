@@ -35,15 +35,29 @@ function Cards({ children: nodes, loose, moveInto, reorder, selection }) {
   const looseCard = loose?.photos > 0 && (
     <NodeCard key="loose" to="/albuns/sem-album" node={{ name: 'Sem álbum', kind: 'album', covers: loose.covers, photos: loose.photos }} />
   );
-  // Com os dois tipos, separa em seções; com um só, a grade fica direta.
+  // Com os dois tipos, uma chave escolhe qual mostrar (lembrada enquanto o app está aberto); com um só, a grade fica direta
   const both = collections.length > 0 && (albums.length > 0 || looseCard);
+  const [tab, setTab] = useState(() => sessionStorage.getItem('albumsTab') || 'albums');
+  const pickTab = (t) => { sessionStorage.setItem('albumsTab', t); setTab(t); };
+  const showAlbums = !both || tab === 'albums';
+  const showCollections = !both || tab === 'collections';
+  const tabButton = (id, label, count) => (
+    // Arrastando um álbum por cima da aba, ela abre: dá para soltar numa coleção
+    <button type="button" role="tab" aria-selected={tab === id} onClick={() => pickTab(id)}
+      onDragOver={(e) => { if (e.dataTransfer?.types?.includes('application/x-node-ids')) { e.preventDefault(); if (tab !== id) pickTab(id); } }}>
+      {label}<span>{count}</span>
+    </button>
+  );
   return (
     <>
-      {/* Álbuns soltos primeiro, coleções depois */}
-      {both && <h2 className="kind-label">Álbuns<span>{albums.length + (looseCard ? 1 : 0)}</span></h2>}
-      {(albums.length > 0 || looseCard) && <div className="cards">{looseCard}{albums.map((n) => <NodeCard key={n.id} node={n} selected={selection.ids.has(n.id)} {...pick} />)}</div>}
-      {both && <h2 className="kind-label second">Coleções<span>{collections.length}</span></h2>}
-      {collections.length > 0 && <div className="cards">{collections.map((n) => <NodeCard key={n.id} node={n} onDropNode={(ids) => moveInto(ids, n.id, n.name)} selected={selection.ids.has(n.id)} {...pick} />)}</div>}
+      {both && (
+        <div className="kind-tabs" role="tablist" aria-label="Mostrar">
+          {tabButton('albums', 'Álbuns', albums.length + (looseCard ? 1 : 0))}
+          {tabButton('collections', 'Coleções', collections.length)}
+        </div>
+      )}
+      {showAlbums && (albums.length > 0 || looseCard) && <div className="cards">{looseCard}{albums.map((n) => <NodeCard key={n.id} node={n} selected={selection.ids.has(n.id)} {...pick} />)}</div>}
+      {showCollections && collections.length > 0 && <div className="cards">{collections.map((n) => <NodeCard key={n.id} node={n} onDropNode={(ids) => moveInto(ids, n.id, n.name)} selected={selection.ids.has(n.id)} {...pick} />)}</div>}
     </>
   );
 }

@@ -9,4 +9,5 @@ URL.revokeObjectURL ??= () => {};
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
 });

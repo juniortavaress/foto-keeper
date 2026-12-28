@@ -85,7 +85,8 @@ def summarize(nodes: list[Node]) -> list[dict]:
     out = []
     for n in nodes:
         ids = album_ids[n.id]
-        thumbs = [t for i in ids for t in covers.get(i, [])][:4]
+        # Coleção: a capa de cada álbum, até 4 (o mosaico se divide pela quantidade); álbum: as fotos dele
+        thumbs = ([covers[i][0] for i in ids if covers.get(i)] if n.kind == "collection" else covers.get(n.id, []))[:4]
         item = {"id": n.id, "name": n.name, "kind": n.kind, "covers": thumbs,
                 "photos": sum(counts.get(i, 0) for i in ids)}
         if n.kind == "collection":

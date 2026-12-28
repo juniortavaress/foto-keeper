@@ -46,10 +46,9 @@ export default function NodeCard({ node, to, note, onDropNode, onReorder, select
       {covers.length === 0 ? (
         <span className="card-cover empty"><IconImages size={28} strokeWidth={1.4} aria-hidden="true" /></span>
       ) : (
-        <span className={`card-cover ${mosaic ? 'mosaic' : ''}`}>
-          {(mosaic ? [0, 1, 2, 3] : [0]).map((i) => (covers[i]
-            ? <img key={i} src={photoUrl(covers[i])} alt="" loading="lazy" />
-            : <span key={i} />))}
+        // Coleção: uma capa por álbum, dividida em 2, 3 ou 4 partes conforme a quantidade
+        <span className={`card-cover ${mosaic ? `mosaic m${Math.min(covers.length, 4)}` : ''}`}>
+          {(mosaic ? covers.slice(0, 4) : covers.slice(0, 1)).map((c, i) => <img key={i} src={photoUrl(c)} alt="" loading="lazy" />)}
         </span>
       )}
       <strong>{node.name}</strong>
