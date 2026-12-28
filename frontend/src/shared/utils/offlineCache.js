@@ -1,6 +1,7 @@
 // Fotos guardadas no aparelho pelo service worker: miniaturas (cache "thumbs") e favoritas em boa qualidade
 // (cache "favorites"). Contar o espaço, baixar e apagar.
 // Usado por:
+//   - pages/albums/Albums.jsx
 //   - pages/menu/Menu.jsx
 //   - shared/auth/AuthContext.jsx
 //   - shared/hooks/useOneDriveSync.js
@@ -32,7 +33,20 @@ export function setOfflineOn(name, on, onDone) {
     stopThumbDownload();
     return clearThumbs();
   }
-  return on ? Promise.resolve() : ('caches' in window ? caches.delete(FAVORITES) : Promise.resolve());
+  return on ? Promise.resolve() : syncFavorites(); // desligou: tira as favoritas, ficam os álbuns mantidos
+}
+
+// Álbuns com "Manter baixado" (por aparelho): as fotos deles ficam junto com as favoritas
+const ALBUMS_KEY = 'offline:albums';
+/** Ids dos álbuns mantidos no aparelho. */
+export function keptAlbums() {
+  try { return JSON.parse(localStorage.getItem(ALBUMS_KEY)) || []; } catch { return []; }
+}
+/** Liga ou desliga o "Manter baixado" de um álbum e já baixa (ou apaga) as fotos dele. */
+export function setAlbumKept(id, on) {
+  const ids = keptAlbums().filter((a) => a !== id);
+  localStorage.setItem(ALBUMS_KEY, JSON.stringify(on ? [...ids, id] : ids));
+  return syncFavorites();
 }
 
 /** { count, bytes } guardados num cache. */
@@ -160,12 +174,16 @@ export function startThumbDownload(onDone) {
 export const stopThumbDownload = () => thumbJob?.abort.abort();
 
 let syncing = null;
-/** Deixa no aparelho a versão boa de todas as favoritas (e só delas), se a chave estiver ligada. */
+/** Deixa no aparelho a versão boa das favoritas (chave ligada) e dos álbuns mantidos, e só delas. */
 export function syncFavorites(onProgress, signal) {
-  if (!offlineAvailable() || !offlineOn('favorites')) return Promise.resolve();
-  if (syncing) return syncing; // um de cada vez
+  if (!offlineAvailable()) return Promise.resolve();
+  if (syncing) return syncing.then(() => syncFavorites(onProgress, signal)); // um de cada vez, com o pedido mais novo
   syncing = (async () => {
-    const ids = (await api.get('photos?view=favorites')).filter((p) => !p.video).map((p) => p.id);
+    const lists = await Promise.all([
+      offlineOn('favorites') ? api.get('photos?view=favorites') : [],
+      ...keptAlbums().map((id) => api.get(`nodes/${id}/photos`).catch(() => [])),
+    ]);
+    const ids = [...new Set(lists.flat().filter((p) => !p.video).map((p) => p.id))];
     const cache = await caches.open(FAVORITES);
     const want = new Set(ids.map((id) => `/api/photos/${id}/large`));
     const have = await keysOf(cache);

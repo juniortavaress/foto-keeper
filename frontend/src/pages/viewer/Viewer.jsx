@@ -1,5 +1,5 @@
-// Foto em tela cheia. Um toque esconde ou mostra os menus; deslizar para os lados troca de foto;
-// arrastar para cima mostra as informações; para baixo, fecha.
+// Foto em tela cheia. Um toque esconde ou mostra os menus, dois favoritam; deslizar para os lados troca de foto;
+// arrastar para cima mostra as informações; para baixo, fecha. As vizinhas carregam antes (1 atrás, 2 à frente).
 // Usado por: app/App.jsx
 
 import { useEffect, useRef, useState } from 'react';
@@ -21,6 +21,8 @@ import useZoom from './hooks/useZoom';
 
 const ICON = { size: 22, strokeWidth: 1.8, 'aria-hidden': true };
 const SWIPE = 60; // px para contar como deslizar
+const SLIDE_MS = 200; // saída da foto ao trocar
+const AHEAD = [-1, 1, 2]; // vizinhas que já carregam em boa qualidade
 
 export default function Viewer() {
   const { id } = useParams();
@@ -49,15 +51,43 @@ export default function Viewer() {
   }, [photoId, retry, sharp, failed, photo?.video]);
 
   const touch = useRef(null);
-  const zoom = useZoom(photoId);
+  const [slide, setSlide] = useState(null); // { x, enter }: foto saindo para o lado ou a nova entrando
+  const [heart, setHeart] = useState(null); // { id, n }: n muda a cada toque duplo e o coração aparece de novo
 
   const ids = state?.ids?.includes(photoId) ? state.ids : [photoId];
   const index = ids.indexOf(photoId);
   const close = () => (state?.ids ? navigate(-1) : navigate('/'));
+  // A foto atual desliza para fora e a próxima entra do outro lado
   const go = (step) => {
     const next = ids[index + step];
-    if (next) navigate(`/foto/${next}`, { replace: true, state });
+    if (!next || slide) return;
+    setSlide({ x: -step * window.innerWidth });
+    setTimeout(() => {
+      navigate(`/foto/${next}`, { replace: true, state });
+      setSlide({ enter: step > 0 ? 'next' : 'prev' });
+    }, SLIDE_MS);
   };
+  useEffect(() => { if (slide?.enter) { const t = setTimeout(() => setSlide(null), 260); return () => clearTimeout(t); } return undefined; }, [slide]);
+
+  const zoom = useZoom(photoId, {
+    onTap: () => (info ? setInfo(false) : setChrome((c) => !c)),
+    onDoubleTap: () => {
+      if (!photo || photo.deletedAt) return;
+      setHeart((h) => ({ id: photoId, n: (h?.n || 0) + 1 }));
+      if (!photo.favorite) actions.favorite([photoId], true).catch(() => {});
+    },
+  });
+
+  // Baixa antes a versão boa das vizinhas: deslizar já mostra a foto pronta
+  const around = AHEAD.map((d) => ids[index + d]).filter(Boolean).join(',');
+  useEffect(() => {
+    const imgs = (around ? around.split(',') : []).map((n) => {
+      const img = new Image();
+      img.src = photoUrl(n, 'large');
+      return img;
+    });
+    return () => imgs.forEach((img) => { img.src = ''; });
+  }, [around]);
 
   // Sem os menus: tela cheia de verdade, por cima das barras do navegador e do celular
   useEffect(() => {
@@ -147,18 +177,21 @@ export default function Viewer() {
   const deleted = !!photo?.deletedAt;
   const waiting = !error && !photo?.video && sharp !== photoId && failed !== photoId;
   // Imagem que já veio do cache pode terminar antes do onLoad ser ligado
+  // Arrastando: segue o dedo; trocando: desliza para fora
+  const stageStyle = slide?.x !== undefined ? { transform: `translateX(${slide.x}px)`, opacity: 0.4 }
+    : offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined;
   const sharpRef = (img) => { if (img?.complete && img.naturalWidth) setSharp(photoId); };
 
   return (
     <div className={`viewer ${chrome ? '' : 'bare'} ${info ? 'with-info' : ''}`} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
       {error && !photo ? <Loading error={error} /> : photo?.video ? (
         // Vídeo toca direto do OneDrive (o original redireciona para o link de download)
-        <div className="viewer-stage" style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}>
+        <div className={`viewer-stage ${slide?.enter ? `enter-${slide.enter}` : ''}`} style={stageStyle}>
           <video key={photoId} src={photoUrl(photoId, 'original')} poster={photoUrl(photoId, 'large')} controls autoPlay playsInline />
         </div>
       ) : (
-        <button type="button" className="viewer-stage" style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}
-          {...zoom.stageProps} onClick={() => { if (zoom.busy()) return; if (info) setInfo(false); else setChrome((c) => !c); }}
+        <button type="button" className={`viewer-stage ${slide?.enter ? `enter-${slide.enter}` : ''}`} style={stageStyle}
+          {...zoom.stageProps} onClick={(e) => { if (e.detail === 0) setChrome((c) => !c); }} // só teclado: o toque vem pelo useZoom
           onContextMenu={(e) => e.preventDefault()} aria-label="Mostrar ou esconder os menus">
           <span className={`zoom-layer ${zoom.zoomed ? 'zoomed' : ''}`} style={zoom.style}>
           {sharp !== photoId && <img className="blurry" src={photoUrl(photoId)} alt="" />}
@@ -168,6 +201,7 @@ export default function Viewer() {
               alt="Foto" onLoad={() => setSharp(photoId)} onError={() => setFailed(photoId)} />
           )}
           </span>
+          {heart?.id === photoId && <IconHeart key={heart.n} className="heart-burst" size={96} strokeWidth={1.5} aria-hidden="true" />}
         </button>
       )}
 

@@ -480,9 +480,22 @@ describe('Viewer', () => {
   it('a tap hides and shows the menus', async () => {
     mockApi({ 'GET photos/7': detail });
     const { container } = renderViewer();
+    // O toque espera um pouco para ver se vem o segundo
     await userEvent.click(await screen.findByRole('button', { name: 'Mostrar ou esconder os menus' }));
-    expect(container.querySelector('.viewer')).toHaveClass('bare');
+    await waitFor(() => expect(container.querySelector('.viewer')).toHaveClass('bare'));
     await userEvent.click(screen.getByRole('button', { name: 'Mostrar ou esconder os menus' }));
+    await waitFor(() => expect(container.querySelector('.viewer')).not.toHaveClass('bare'));
+  });
+
+  it('a double tap favorites without zoom or hiding the menus', async () => {
+    const calls = mockApi({ 'GET photos/7': detail, 'POST photos/favorite': { changed: 1 } });
+    const { container } = renderViewer();
+    await screen.findByText('20 de dezembro de 2026');
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Mostrar ou esconder os menus' }));
+    await waitFor(() => expect(calls.find((c) => c.path === 'photos/favorite').body).toEqual({ ids: [7], value: true }));
+    expect(container.querySelector('.heart-burst')).toBeInTheDocument();
+    expect(container.querySelector('.zoom-layer')).not.toHaveClass('zoomed');
+    await new Promise((r) => setTimeout(r, 400));
     expect(container.querySelector('.viewer')).not.toHaveClass('bare');
   });
 

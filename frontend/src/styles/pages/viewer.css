@@ -66,3 +66,17 @@
 .zoom-layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transform-origin: center; transition: transform 0.12s ease-out; will-change: transform; }
 .zoom-layer.zoomed { cursor: grab; }
 .zoom-layer.zoomed:active { cursor: grabbing; }
+/* Trocar de foto: a atual sai deslizando e a nova entra do outro lado */
+.viewer-stage { transition: transform 0.2s ease-in, opacity 0.2s ease-in; }
+.viewer-stage.enter-next { animation: enter-next 0.26s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.viewer-stage.enter-prev { animation: enter-prev 0.26s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes enter-next { from { transform: translateX(40%); opacity: 0.4; } }
+@keyframes enter-prev { from { transform: translateX(-40%); opacity: 0.4; } }
+/* Toque duplo: coração que cresce e some no meio da foto */
+.heart-burst { position: absolute; left: 50%; top: 50%; z-index: 2; color: var(--accent); fill: var(--accent); pointer-events: none; animation: heart-burst 0.8s ease-out both; filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.4)); }
+@keyframes heart-burst {
+  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+  20% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+  60% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
+}

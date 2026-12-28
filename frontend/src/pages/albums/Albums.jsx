@@ -20,6 +20,7 @@ import EditNodeModal from '../../shared/ui/modals/library/EditNodeModal';
 import MoveNodesModal from '../../shared/ui/modals/library/MoveNodesModal';
 import PopoverMenu from '../../shared/ui/popover/PopoverMenu';
 import { useToast } from '../../shared/ui/toast/ToastProvider';
+import { keptAlbums, offlineAvailable, setAlbumKept } from '../../shared/utils/offlineCache';
 import NodeCard from './components/NodeCard';
 
 const ICON = { size: 24, strokeWidth: 1.8, 'aria-hidden': true };
@@ -60,6 +61,7 @@ export default function Albums() {
   const [creating, setCreating] = useState(null); // tipo a criar
   const [editing, setEditing] = useState(false);
   const selection = useSelection();
+  const [kept, setKept] = useState(keptAlbums);
   const [movingNodes, setMovingNodes] = useState(false);
   const chosen = (data?.children || []).filter((n) => selection.ids.has(n.id));
   const { clear } = selection;
@@ -119,7 +121,20 @@ export default function Albums() {
     ]),
     ...(isAlbum ? [{ label: 'Enviar fotos', hint: `Para ${node.name}`, onClick: upload.pick }] : []),
   ];
+  // Manter baixado: as fotos do álbum em boa qualidade no aparelho, abrindo sem internet
+  async function toggleKept() {
+    if (!offlineAvailable()) { toast('Só funciona no app publicado (instalado ou aberto pelo site).'); return; }
+    const on = !kept.includes(node.id);
+    setKept(on ? [...kept, node.id] : kept.filter((a) => a !== node.id));
+    toast(on ? `Baixando "${node.name}" para o aparelho…` : `"${node.name}" não fica mais no aparelho.`);
+    await setAlbumKept(node.id, on).catch(() => {});
+    if (on) toast(`"${node.name}" guardado no aparelho.`);
+  }
+
   const moreItems = node ? [
+    ...(isAlbum ? [kept.includes(node.id)
+      ? { label: 'Deixar de manter baixado', hint: 'Apaga do aparelho; as fotos continuam no OneDrive', onClick: toggleKept }
+      : { label: 'Manter baixado', hint: 'Abre na hora e sem internet', onClick: toggleKept }] : []),
     { label: 'Renomear ou mudar de lugar', onClick: () => setEditing(true) },
     { label: 'Apagar', hint: isAlbum ? 'As fotos ficam nas pastas' : 'Só se estiver vazia', danger: true, onClick: remove },
   ] : [];

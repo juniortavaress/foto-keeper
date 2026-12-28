@@ -1,20 +1,24 @@
-// Zoom da foto aberta: pinça e toque duplo no celular; rodinha, clique duplo e arrastar no computador.
+// Zoom da foto aberta (pinça no celular; rodinha e arrastar no computador) e os toques nela:
+// um toque chama onTap (espera um pouco para ver se vem o segundo), dois chamam onDoubleTap.
 // Usado por: pages/viewer/Viewer.jsx
 
 import { useEffect, useRef, useState } from 'react';
 
 const MAX = 5;
-const DOUBLE = 2.5; // zoom do toque/clique duplo
+const DOUBLE_MS = 280; // tempo entre os dois toques
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-export default function useZoom(resetKey) {
+export default function useZoom(resetKey, { onTap, onDoubleTap } = {}) {
   const [zoom, setZoom] = useState({ s: 1, x: 0, y: 0 });
   const stage = useRef(null);
   const pointers = useRef(new Map());
   const gesture = useRef(null);
   const moved = useRef(false); // arrastou: o clique que vem depois não mexe nos menus
   const lastTap = useRef(0);
-  const lastTouch = useRef(0); // o celular também dispara clique duplo: ignora logo depois de um toque
+  const tapTimer = useRef(null);
+  const handlers = useRef({ onTap, onDoubleTap });
+  useEffect(() => { handlers.current = { onTap, onDoubleTap }; });
+  useEffect(() => () => clearTimeout(tapTimer.current), []);
   const z = useRef(zoom);
   z.current = zoom;
 
@@ -32,7 +36,6 @@ export default function useZoom(resetKey) {
     const { px, py } = local(cx, cy);
     return { s, x: px - (px - cur.x) * (s / cur.s), y: py - (py - cur.y) * (s / cur.s) };
   };
-  const toggleAt = (cx, cy) => setZoom((cur) => (cur.s > 1 ? { s: 1, x: 0, y: 0 } : zoomAt(cur, DOUBLE, cx, cy)));
 
   // Rodinha precisa de listener não passivo para impedir a rolagem da página
   useEffect(() => {
@@ -52,7 +55,6 @@ export default function useZoom(resetKey) {
   };
 
   const onPointerDown = (e) => {
-    if (e.pointerType === 'touch') lastTouch.current = Date.now();
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 1) moved.current = false;
     if (pointers.current.size === 2) gesture.current = { kind: 'pinch', ...pair(), start: z.current };
@@ -85,21 +87,26 @@ export default function useZoom(resetKey) {
       const [p] = [...pointers.current.values()];
       gesture.current = { kind: 'pan', sx: p.x, sy: p.y, start: z.current };
     }
-    // Toque duplo no celular (o clique duplo do mouse vem pelo onDoubleClick)
-    if (e.pointerType === 'touch' && !moved.current && pointers.current.size === 0) {
+    // Toque (dedo ou mouse) que não arrastou: um ou dois, mesmo com zoom
+    if (e.type === 'pointerup' && !moved.current && pointers.current.size === 0) {
       const now = Date.now();
-      if (now - lastTap.current < 300) { toggleAt(e.clientX, e.clientY); lastTap.current = 0; moved.current = true; }
-      else lastTap.current = now;
+      clearTimeout(tapTimer.current);
+      if (now - lastTap.current < DOUBLE_MS) {
+        lastTap.current = 0;
+        handlers.current.onDoubleTap?.(e.clientX, e.clientY);
+      } else {
+        lastTap.current = now;
+        tapTimer.current = setTimeout(() => handlers.current.onTap?.(), DOUBLE_MS);
+      }
     }
   };
 
   return {
     zoomed: zoom.s > 1,
-    busy: () => z.current.s > 1 || pointers.current.size > 1 || moved.current,
+    busy: () => z.current.s > 1 || pointers.current.size > 1 || moved.current, // não troca de foto nem fecha
     style: { transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})` },
     stageProps: {
       ref: stage, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp,
-      onDoubleClick: (e) => { if (Date.now() - lastTouch.current > 800) toggleAt(e.clientX, e.clientY); },
     },
   };
 }
