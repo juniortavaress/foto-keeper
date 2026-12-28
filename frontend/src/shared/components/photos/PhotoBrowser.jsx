@@ -23,12 +23,11 @@ import SelectionBars from './SelectionBars';
 /**
  * layout:  props do Layout (title, actions, crumbs...) quando ninguém está selecionado
  * photos:  lista já carregada
- * group:   'day' | 'year'
  * album:   { id, name } quando a tela é um álbum (aparece "Tirar do álbum")
  * top:     algo antes da grade (ex.: a lista de subpastas)
  * empty:   o que mostrar sem fotos
  */
-export default function PhotoBrowser({ layout, photos, group = 'day', album, top, empty }) {
+export default function PhotoBrowser({ layout, photos, album, top, empty }) {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const actions = usePhotoActions();
@@ -72,7 +71,7 @@ export default function PhotoBrowser({ layout, photos, group = 'day', album, top
   return (
     <Layout {...layout} header={header || undefined}>
       {top}
-      {photos.length ? <PhotoGrid photos={photos} group={group} selection={selection} onOpen={open} /> : empty}
+      {photos.length ? <PhotoGrid photos={photos} selection={selection} onOpen={open} /> : empty}
       {modal === 'move' && <MovePhotosModal ids={ids} onDone={selection.clear} onClose={() => setModal(null)} />}
       {modal === 'date' && (
         <PhotoDateModal ids={ids} takenAt={photos.find((p) => p.id === ids[0])?.takenAt} onDone={selection.clear} onClose={() => setModal(null)} />

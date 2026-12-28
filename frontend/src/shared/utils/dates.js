@@ -1,5 +1,5 @@
 // Datas das fotos em português: rótulo do dia na grade, ano, data longa e agrupamentos
-// (dia com uma foto só se junta ao vizinho do mesmo mês).
+// (dias com poucas fotos se juntam aos vizinhos da mesma semana).
 // Usado por:
 //   - pages/photos/Photos.jsx
 //   - pages/viewer/Viewer.jsx
@@ -48,24 +48,38 @@ export function groupBy(photos, keyOf, labelOf) {
   return groups;
 }
 
-const monthKey = (iso) => iso.slice(0, 7);
+export const monthKey = (iso) => iso.slice(0, 7);
 
-/** "18–20 DEZ" (do dia mais antigo ao mais novo), com o ano quando não é o ano atual. */
+/** "DEZEMBRO" */
+export const monthLabel = (iso) => MONTH_LONG[parse(iso).getMonth()].toUpperCase();
+
+// Segunda-feira da semana da foto (as semanas vão de segunda a domingo)
+function weekKey(iso) {
+  const d = parse(iso.slice(0, 10) + 'T12:00:00');
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+/** "18–20 DEZ" (do dia mais antigo ao mais novo); de um mês a outro: "29 NOV–2 DEZ". Ano quando não é o atual. */
 export function dayRangeLabel(newest, oldest, now = new Date()) {
   const a = parse(oldest);
   const b = parse(newest);
-  if (a.getDate() === b.getDate()) return dayLabel(newest, now);
-  const base = `${a.getDate()}–${b.getDate()} ${MONTH[b.getMonth()]}`;
+  if (dayKey(newest) === dayKey(oldest)) return dayLabel(newest, now);
+  const base = a.getMonth() === b.getMonth()
+    ? `${a.getDate()}–${b.getDate()} ${MONTH[b.getMonth()]}`
+    : `${a.getDate()} ${MONTH[a.getMonth()]}–${b.getDate()} ${MONTH[b.getMonth()]}`;
   return b.getFullYear() === now.getFullYear() ? base : `${base} ${b.getFullYear()}`;
 }
 
-/** Dia com uma foto só se junta ao dia vizinho do mesmo mês (grupos de groupBy por dia, mais novo primeiro). */
-export function mergeLonelyDays(days, now = new Date()) {
+const FEW = 3; // dia com até 3 fotos se junta com os vizinhos da mesma semana
+
+/** Dias com poucas fotos se juntam aos vizinhos da mesma semana (grupos de groupBy por dia, mais novo primeiro). */
+export function mergeSmallDays(days, now = new Date()) {
   const out = [];
   for (const d of days) {
     const last = out[out.length - 1];
     const first = d.items[0].takenAt;
-    if (last && monthKey(last.items[0].takenAt) === monthKey(first) && (d.items.length === 1 || last.items.length === 1)) {
+    if (last && weekKey(last.items[0].takenAt) === weekKey(first) && (d.items.length <= FEW || last.items.length <= FEW)) {
       last.items.push(...d.items);
       last.key += `+${d.key}`;
       last.label = dayRangeLabel(last.items[0].takenAt, d.items[d.items.length - 1].takenAt, now);

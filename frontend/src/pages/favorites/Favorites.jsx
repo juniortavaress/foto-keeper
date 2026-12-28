@@ -13,7 +13,7 @@ export default function Favorites() {
   const count = photos?.length ? <span className="mono muted top-count">{photos.length}</span> : null;
   if (!photos) return <Layout title="Favoritas"><Loading error={error} /></Layout>;
   return (
-    <PhotoBrowser layout={{ title: 'Favoritas', actions: count }} photos={photos} group="year"
+    <PhotoBrowser layout={{ title: 'Favoritas', actions: count }} photos={photos} 
       empty={<EmptyState icon={IconHeart} title="Nenhuma favorita" subtitle="Abra uma foto e toque no coração, ou segure várias e use Favoritar." />} />
   );
 }

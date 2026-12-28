@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const KEY = 'gridColumns';
 const MIN = 2;
-const MAX = 7;
+const MAX = 10;
 const STEP = 60; // px de pinça para trocar uma coluna
 
 const clamp = (n) => Math.min(MAX, Math.max(MIN, n));

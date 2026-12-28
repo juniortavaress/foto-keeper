@@ -1,12 +1,13 @@
-// Grade de fotos agrupada (por dia, por ano ou sem grupo). Segurar uma foto começa a seleção; pinça muda o tamanho.
+// Grade de fotos agrupada pelo tamanho: até 4 colunas por dia (os de poucas fotos juntos na semana), até 7 por mês,
+// depois por ano. Segurar uma foto começa a seleção; pinça muda o tamanho e a foto do meio da tela fica no lugar.
 // Usado por:
 //   - pages/trash/Trash.jsx
 //   - shared/components/photos/PhotoBrowser.jsx
 
-import { useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { photoDragProps } from '../../hooks/useNodeDrop';
 import usePinchColumns from '../../hooks/usePinchColumns';
-import { dayKey, dayLabel, groupBy, mergeLonelyDays, yearOf } from '../../utils/dates';
+import { dayKey, dayLabel, groupBy, mergeSmallDays, monthKey, monthLabel, yearOf } from '../../utils/dates';
 import { durationText, photoUrl, photosText } from '../../utils/photos';
 import { IconCheck, IconHeart, IconPlay } from '../icons';
 import ScrollYearTag from './ScrollYearTag';
@@ -43,7 +44,7 @@ function Tile({ photo, selecting, on, onOpen, onToggle, onHold, drag }) {
   };
 
   return (
-    <button type="button" className={`tile ${on ? 'on' : ''}`} aria-pressed={selecting ? on : undefined}
+    <button type="button" className={`tile ${on ? 'on' : ''}`} data-photo={photo.id} aria-pressed={selecting ? on : undefined}
       aria-label={`Foto de ${dayLabel(photo.takenAt).toLowerCase()}${photo.favorite ? ', favorita' : ''}`}
       onTouchStart={start} onTouchMove={move} onTouchEnd={cancel} onTouchCancel={cancel}
       onMouseDown={start} onMouseMove={move} onMouseUp={cancel} onMouseLeave={cancel}
@@ -65,17 +66,34 @@ function Tile({ photo, selecting, on, onOpen, onToggle, onHold, drag }) {
 
 /**
  * photos:    já em ordem (mais nova primeiro)
- * group:     'day' | 'year' | 'none'
+ * group:     'date' (agrupa pelas colunas) | 'none'
  * selection: { ids: Set, active, toggle(photo), start(photo) }
  * onOpen:    abre a foto (fora do modo seleção)
  */
-export default function PhotoGrid({ photos, group = 'day', selection, onOpen }) {
+export default function PhotoGrid({ photos, group = 'date', selection, onOpen }) {
   // Arrastar uma foto selecionada leva todas as selecionadas; uma fora da seleção vai sozinha
   const dragOf = (photo) => {
     const ids = () => (selection.ids.has(photo.id) ? [...selection.ids] : [photo.id]);
     return photoDragProps(ids, () => ids().map((id) => photoUrl(id)));
   };
   const [cols, pinchRef] = usePinchColumns();
+  const mode = group === 'none' ? 'none' : cols <= 4 ? 'day' : cols <= 7 ? 'month' : 'year';
+
+  // Foto no meio da tela: depois de trocar o tamanho, volta a ficar no meio (a página muda de altura)
+  const anchor = useRef(null);
+  useEffect(() => {
+    const el = pinchRef.current;
+    if (!el) return undefined;
+    const mark = () => {
+      anchor.current = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2)?.closest('.tile')?.dataset.photo;
+    };
+    el.addEventListener('touchstart', mark, { passive: true });
+    el.addEventListener('wheel', mark, { passive: true });
+    return () => { el.removeEventListener('touchstart', mark); el.removeEventListener('wheel', mark); };
+  }, [pinchRef]);
+  useLayoutEffect(() => {
+    if (anchor.current) pinchRef.current?.querySelector(`[data-photo="${anchor.current}"]`)?.scrollIntoView({ block: 'center' });
+  }, [cols, pinchRef]);
   const grid = (items) => (
     <div className="photo-grid">
       {items.map((p) => (
@@ -88,16 +106,19 @@ export default function PhotoGrid({ photos, group = 'day', selection, onOpen }) 
     <h2 className="year-label"><strong>{y.label}</strong><i /><span className="mono muted">{photosText(y.items.length)}</span></h2>
   );
 
-  if (group === 'none') return <div ref={pinchRef} style={{ '--cols': cols }}>{grid(photos)}</div>;
+  if (mode === 'none') return <div ref={pinchRef} style={{ '--cols': cols }}>{grid(photos)}</div>;
   const years = groupBy(photos, yearOf, yearOf); // um ano só: sem o título do ano
-  // Sempre por ano; no modo 'day' cada ano ainda se divide por dia (o dia já não repete o ano)
+  // Sempre por ano; por dia ou por mês cada ano ainda se divide (sem repetir o ano)
   return (
     <div ref={pinchRef} style={{ '--cols': cols }}>
       <ScrollYearTag rootRef={pinchRef} />
       {years.map((y) => (
         <section key={y.key} aria-label={y.label} data-year={y.label}>
           {years.length > 1 && yearHead(y)}
-          {group === 'year' ? grid(y.items) : mergeLonelyDays(groupBy(y.items, dayKey, (iso) => dayLabel(iso, new Date(iso))), new Date(y.items[0].takenAt)).map((d) => (
+          {mode === 'year' ? grid(y.items) : (mode === 'month'
+            ? groupBy(y.items, monthKey, monthLabel)
+            : mergeSmallDays(groupBy(y.items, dayKey, (iso) => dayLabel(iso, new Date(iso))), new Date(y.items[0].takenAt))
+          ).map((d) => (
             <section key={d.key} aria-label={d.label}>
               <h2 className="day-label">{d.label}</h2>
               {grid(d.items)}
