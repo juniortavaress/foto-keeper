@@ -7,6 +7,7 @@ import { useData } from '../../api/store';
 import { useAuth } from '../../shared/auth/AuthContext';
 import Layout from '../../shared/components/layout/Layout';
 import { IconChevronRight, IconMoon, IconSun, IconSystem } from '../../shared/components/icons';
+import { useConfirm } from '../../shared/confirm/ConfirmContext';
 import { useTheme } from '../../shared/theme/ThemeContext';
 import PopoverMenu from '../../shared/ui/popover/PopoverMenu';
 import { useToast } from '../../shared/ui/toast/ToastProvider';
@@ -47,6 +48,7 @@ export default function Menu() {
   const { user, logout } = useAuth();
   const [themeMenu, setThemeMenu] = useState(false);
   const toast = useToast();
+  const confirm = useConfirm();
   const [on, setOn] = useState(() => ({ thumbs: offlineOn('thumbs'), favorites: offlineOn('favorites') }));
   const [usage, setUsage] = useState(() => lastUsage('thumbs')); // { count, bytes } das miniaturas no aparelho
   const [favUsage, setFavUsage] = useState(() => lastUsage('favorites')); // { count, bytes } das favoritas no aparelho
@@ -74,6 +76,22 @@ export default function Menu() {
   async function toggle(name) {
     if (!offlineAvailable()) { toast('Só funciona no app publicado (instalado ou aberto pelo site).'); return; }
     const value = !on[name];
+    if (!value) {
+      // Desligar apaga do aparelho: diz quanto sai e o que muda antes
+      const u = name === 'thumbs' ? usage : favUsage;
+      const ok = await confirm({
+        title: name === 'thumbs' ? 'Desligar as miniaturas no aparelho?' : 'Desligar as favoritas no aparelho?',
+        message: [
+          u ? `${u.count} fotos (${formatBytes(u.bytes)}) saem do aparelho.` : 'O que está guardado sai do aparelho.',
+          name === 'thumbs'
+            ? 'A grade passa a carregar as miniaturas pela internet e, sem internet, fica vazia.'
+            : 'As favoritas passam a abrir só com internet e demoram mais para ficar nítidas. Os álbuns com "Manter baixado" continuam.',
+          'As fotos continuam no OneDrive e dá para ligar de novo quando quiser.',
+        ].join(' '),
+        confirmLabel: 'Desligar e apagar',
+      });
+      if (!ok) return;
+    }
     setOn((o) => ({ ...o, [name]: value }));
     await setOfflineOn(name, value, toast).catch(() => {});
     if (name === 'favorites' && value) {
