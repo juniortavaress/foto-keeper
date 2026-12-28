@@ -33,7 +33,12 @@
       /* Abertura: aparece antes do app e fica até o servidor responder (o Render dorme e leva até 1 min para acordar) */
       #splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: #f4f0ea; color: #6b625a; font: 500 14px 'IBM Plex Mono', monospace; transition: opacity 0.25s ease; }
       [data-theme='dark'] #splash { background: #151311; color: #a39a90; }
+      [data-theme='dark'] #splash .mark::after { border-top-color: #62A883; border-right-color: #62A883; }
+      #splash .mark { position: relative; width: 112px; height: 112px; display: grid; place-items: center; }
       #splash img { width: 88px; height: 88px; border-radius: 20px; animation: splash-pulse 2.8s ease-in-out infinite; }
+      /* Anel girando em volta do ícone: mostra que está carregando */
+      #splash .mark::after { content: ''; position: absolute; inset: 0; border-radius: 30px; border: 3px solid transparent; border-top-color: #2F6B4F; border-right-color: #2F6B4F; animation: splash-spin 1.1s linear infinite; }
+      @keyframes splash-spin { to { transform: rotate(360deg); } }
       #splash p { margin: 0; min-height: 1.5em; text-align: center; padding: 0 24px; }
       #splash.gone { opacity: 0; pointer-events: none; }
       @keyframes splash-pulse { 50% { transform: scale(0.98); opacity: 0.9; } }
@@ -41,14 +46,14 @@
   </head>
   <body>
     <div id="splash" role="status" aria-label="Abrindo o app">
-      <img src="/favicon.svg" alt="" />
+      <div class="mark"><img src="/favicon.svg" alt="" /></div>
       <p></p>
     </div>
     <script>
       /* Se demorar, avisa que o servidor está acordando */
       setTimeout(function () {
         var p = document.querySelector('#splash p');
-        if (p) p.textContent = 'Acordando o servidor… pode levar até 1 minuto.';
+        if (p) p.textContent = 'Organizando suas fotos…';
       }, 3000);
     </script>
     <div id="root"></div>

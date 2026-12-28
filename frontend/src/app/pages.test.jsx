@@ -448,7 +448,7 @@ describe('Menu and its screens', () => {
     renderApp(<Trash />);
     await userEvent.click(await screen.findByRole('button', { name: 'Esvaziar' }));
     expect(await screen.findByText(/dá para recuperar pelo site/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Tirar da lixeira' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar de vez' }));
     await waitFor(() => expect(calls.find((c) => c.path === 'trash/empty').body).toEqual({ ids: [3] }));
   });
 

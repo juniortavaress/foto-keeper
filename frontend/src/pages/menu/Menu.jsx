@@ -11,7 +11,7 @@ import { useTheme } from '../../shared/theme/ThemeContext';
 import PopoverMenu from '../../shared/ui/popover/PopoverMenu';
 import { useToast } from '../../shared/ui/toast/ToastProvider';
 import {
-  favoritesUsage, formatBytes, offlineAvailable, offlineOn, setOfflineOn, syncFavorites, thumbUsage, watchThumbDownload,
+  favoritesUsage, formatBytes, lastUsage, offlineAvailable, offlineOn, setOfflineOn, syncFavorites, thumbUsage, watchThumbDownload,
 } from '../../shared/utils/offlineCache';
 
 const THEMES = [['dark', 'Escuro', IconMoon], ['light', 'Claro', IconSun], ['system', 'Do sistema', IconSystem]];
@@ -48,8 +48,8 @@ export default function Menu() {
   const [themeMenu, setThemeMenu] = useState(false);
   const toast = useToast();
   const [on, setOn] = useState(() => ({ thumbs: offlineOn('thumbs'), favorites: offlineOn('favorites') }));
-  const [usage, setUsage] = useState(null); // { count, bytes } das miniaturas no aparelho
-  const [favUsage, setFavUsage] = useState(null); // { count, bytes } das favoritas no aparelho
+  const [usage, setUsage] = useState(() => lastUsage('thumbs')); // { count, bytes } das miniaturas no aparelho
+  const [favUsage, setFavUsage] = useState(() => lastUsage('favorites')); // { count, bytes } das favoritas no aparelho
   const [favProgress, setFavProgress] = useState(null);
   const [progress, setProgress] = useState(null); // [feitas, total] enquanto baixa
 
@@ -85,7 +85,7 @@ export default function Menu() {
     if (!value) toast(name === 'thumbs' ? 'Miniaturas apagadas do aparelho.' : 'Favoritas apagadas do aparelho.');
   }
 
-  const usageText = (u) => (u ? `${u.count} fotos · ${formatBytes(u.bytes)} no aparelho` : '');
+  const usageText = (u) => (u ? `${u.count} fotos · ${formatBytes(u.bytes)} no aparelho` : 'Contando o que está no aparelho…');
   const thumbHint = !offlineAvailable() ? 'Só no app publicado' : !on.thumbs ? 'Desligado · abre só com internet'
     : progress ? (progress[1] ? `Baixando ${progress[0]} de ${progress[1]}…` : 'Preparando…') : usageText(usage);
   const favHint = !offlineAvailable() ? 'Só no app publicado' : !on.favorites ? 'Desligado · abre só com internet'

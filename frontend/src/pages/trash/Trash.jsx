@@ -24,9 +24,9 @@ export default function Trash() {
 
   async function purge(list) {
     const ok = await confirm({
-      title: `Tirar ${photosText(list.length)} da lixeira do app?`,
+      title: `Apagar ${photosText(list.length)} de vez do app?`,
       message: 'Elas somem daqui. No OneDrive continuam na lixeira de lá por 30 dias, e dá para recuperar pelo site.',
-      confirmLabel: 'Tirar da lixeira',
+      confirmLabel: 'Apagar de vez',
     });
     if (ok) await actions.purge(list).then(selection.clear, () => {});
   }
@@ -35,7 +35,7 @@ export default function Trash() {
     <SelectionBars count={ids.length} onCancel={selection.clear} onAll={() => selection.selectAll(photos)}
       actions={[
         { key: 'restore', label: 'Recuperar', icon: IconRestore, onClick: () => actions.restore(ids).then(selection.clear, () => {}) },
-        { key: 'purge', label: 'Tirar da lixeira', icon: IconTrash, danger: true, onClick: () => purge(ids) },
+        { key: 'purge', label: 'Apagar de vez', icon: IconTrash, danger: true, onClick: () => purge(ids) },
       ]} />
   );
   const empty = photos?.length > 0 && (

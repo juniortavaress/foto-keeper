@@ -57,8 +57,18 @@ async function usage(name) {
   for (const r of responses) bytes += Number(r.headers.get('content-length')) || 0;
   return { count: responses.length, bytes };
 }
-export const thumbUsage = () => usage(THUMBS);
-export const favoritesUsage = () => usage(FAVORITES);
+// Contar lê o cache inteiro e demora: guarda a última conta para o Menu mostrar na hora
+const remembered = (name) => async () => {
+  const u = await usage(name);
+  localStorage.setItem(`offline:usage:${name}`, JSON.stringify(u));
+  return u;
+};
+/** Última conta guardada ({ count, bytes } ou null), para mostrar antes da conta nova terminar. */
+export function lastUsage(name) {
+  try { return JSON.parse(localStorage.getItem(`offline:usage:${name === 'thumbs' ? THUMBS : FAVORITES}`)); } catch { return null; }
+}
+export const thumbUsage = remembered(THUMBS);
+export const favoritesUsage = remembered(FAVORITES);
 
 /** Roda `job(id)` de PARALLEL em PARALLEL, avisando onProgress(feitas, total). */
 async function inParallel(items, job, onProgress, signal, startAt = 0) {
