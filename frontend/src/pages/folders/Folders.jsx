@@ -8,7 +8,7 @@ import { api } from '../../api/client';
 import { refresh, useData } from '../../api/store';
 import EmptyState from '../../shared/components/feedback/EmptyState';
 import Loading from '../../shared/components/feedback/Loading';
-import { IconChevronRight, IconEdit, IconFolder, IconFolderPlus, IconFolderUp, IconMore, IconPlus, IconTrash, IconUpload } from '../../shared/components/icons';
+import { IconChevronRight, IconEdit, IconFolder, IconFolderPlus, IconFolderUp, IconMore, IconTrash, IconUpload } from '../../shared/components/icons';
 import Layout from '../../shared/components/layout/Layout';
 import PhotoBrowser from '../../shared/components/photos/PhotoBrowser';
 import { useConfirm } from '../../shared/confirm/ConfirmContext';
@@ -63,7 +63,7 @@ export default function Folders() {
   const { data, error } = useData(id ? `folders/${id}` : 'folders');
   const folder = data?.folder;
   const upload = usePickPhotos({ folderId: folder?.id ?? null });
-  const [menu, setMenu] = useState(null); // 'add' | 'more'
+  const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState(null); // 'create' | 'edit' | 'deleting'
   const [fileOver, setFileOver] = useState(false);
   const photoActions = usePhotoActions();
@@ -117,14 +117,14 @@ export default function Folders() {
     { label: 'Enviar fotos', icon: IconUpload, onClick: upload.pick },
     { label: 'Enviar pasta', icon: IconFolderUp, onClick: upload.pickFolder },
   ];
-  const moreItems = [
+  const moreItems = !folder ? [] : [
     { label: 'Renomear ou mover', icon: IconEdit, onClick: () => setModal('edit') },
     { label: 'Apagar pasta', icon: IconTrash, danger: true, onClick: remove },
   ];
   const actions = (
     <>
-      <button type="button" className="icon-btn" onClick={() => setMenu('add')} aria-label="Criar ou enviar" title="Criar ou enviar"><IconPlus {...ICON} /></button>
-      {folder && <button type="button" className="icon-btn" onClick={() => setMenu('more')} aria-label="Mais opções" title="Mais opções"><IconMore {...ICON} /></button>}
+      {/* Um botão só: criar, enviar e as opções da pasta aberta */}
+      <button type="button" className="icon-btn" onClick={() => setMenu(true)} aria-label="Mais opções" title="Mais opções"><IconMore {...ICON} /></button>
     </>
   );
   // Arrastar uma pasta para outra (ou para a trilha) muda ela de lugar no OneDrive
@@ -164,7 +164,7 @@ export default function Folders() {
 
   const extras = (
     <>
-      {menu && <PopoverMenu label={menu === 'add' ? 'Criar ou enviar' : 'Opções da pasta'} items={menu === 'add' ? addItems : moreItems} onClose={() => setMenu(null)} />}
+      {menu && <PopoverMenu label="Opções" items={[...addItems, ...moreItems]} onClose={() => setMenu(false)} />}
       {modal === 'create' && <FolderModal parentId={folder?.id ?? null} onClose={() => setModal(null)} />}
       {modal === 'edit' && <FolderModal folder={folder} onClose={() => setModal(null)} />}
       {modal === 'deleting' && <DeleteFolderModal folder={folder} onDone={afterDelete} />}

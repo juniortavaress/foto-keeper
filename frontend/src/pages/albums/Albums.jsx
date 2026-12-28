@@ -133,9 +133,7 @@ export default function Albums() {
   }
 
   const moreItems = node ? [
-    ...(isAlbum ? [kept.includes(node.id)
-      ? { label: 'Deixar de manter baixado', hint: 'Apaga do aparelho; as fotos continuam no OneDrive', onClick: toggleKept }
-      : { label: 'Manter baixado', hint: 'Abre na hora e sem internet', onClick: toggleKept }] : []),
+    ...(isAlbum ? [{ label: 'Manter baixado', hint: 'Abre na hora e sem internet', checked: kept.includes(node.id), onClick: toggleKept }] : []),
     { label: 'Renomear ou mudar de lugar', onClick: () => setEditing(true) },
     { label: 'Apagar', hint: isAlbum ? 'As fotos ficam nas pastas' : 'Só se estiver vazia', danger: true, onClick: remove },
   ] : [];
