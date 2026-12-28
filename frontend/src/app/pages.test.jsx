@@ -99,7 +99,7 @@ describe('Photos', () => {
     expect(screen.getByRole('heading', { name: '2 selecionadas' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Favoritar' }));
     await waitFor(() => expect(calls.find((c) => c.path === 'photos/favorite').body).toEqual({ ids: [7, 8], value: true }));
-    expect(await screen.findByText('2 fotos nas favoritas')).toBeInTheDocument();
+    expect(await screen.findByText('2 itens nas favoritas')).toBeInTheDocument();
   });
 
   it('opens the photo on a tap', async () => {
@@ -154,7 +154,7 @@ describe('Photos', () => {
     await screen.findByText('Nenhuma foto ainda');
     const files = [new File(['a'], 'a.jpg', { type: 'image/jpeg' }), new File(['b'], 'b.jpg', { type: 'image/jpeg' })];
     fireEvent.change(screen.getByTestId('pick-photos'), { target: { files } });
-    const dialog = await screen.findByRole('dialog', { name: 'Enviar 2 fotos' });
+    const dialog = await screen.findByRole('dialog', { name: 'Enviar 2 itens' });
     await userEvent.click(within(dialog).getByRole('button', { name: /^Abrir/ }));
     await userEvent.click(within(dialog).getByRole('option', { name: /Galeria/ }));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Enviar' }));
@@ -356,7 +356,7 @@ describe('Folders', () => {
     await screen.findByRole('heading', { name: 'Viagem' });
     await userEvent.click(screen.getByRole('button', { name: 'Mais opções' }));
     await userEvent.click(screen.getByRole('menuitem', { name: /Apagar pasta/ }));
-    expect(await screen.findByText(/Os itens dentro da pasta \(5 fotos e 1 subpasta\) serão apagados/)).toBeInTheDocument();
+    expect(await screen.findByText(/Os itens dentro da pasta \(5 itens e 1 subpasta\) serão apagados/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Apagar com as fotos' }));
     const call = await waitFor(() => calls.find((c) => c.method === 'DELETE'));
     expect(call.path).toMatch(/^folders\/3\?opId=\w+&withPhotos=1$/);
@@ -378,7 +378,7 @@ describe('Folders', () => {
     fireEvent.dragOver(folder, { dataTransfer });
     fireEvent.drop(folder, { dataTransfer });
     await waitFor(() => expect(calls.find((c) => c.path === 'photos/move').body).toEqual({ ids: [7], folderId: 20 }));
-    expect(await screen.findByText(/movida para 2026/)).toBeInTheDocument();
+    expect(await screen.findByText(/movido para 2026/)).toBeInTheDocument();
   });
 
   it('opens the upload modal when photos are dropped from the computer', async () => {
@@ -393,7 +393,7 @@ describe('Folders', () => {
     fireEvent.dragEnter(window, { dataTransfer });
     expect(screen.getByText(/Solte para enviar para a pasta principal/)).toBeInTheDocument();
     fireEvent.drop(window, { dataTransfer });
-    expect(await screen.findByRole('dialog', { name: 'Enviar 1 foto' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Enviar 1 item' })).toBeInTheDocument();
   });
 
   it('lists the OneDrive folders like a file manager and creates one there', async () => {
@@ -422,7 +422,7 @@ describe('Favorites', () => {
     mockApi({ 'GET photos': [photo({ favorite: true, takenAt: `${year}-01-02T10:00:00` }), photo({ favorite: true, takenAt: '2020-05-02T10:00:00' })] });
     const { container } = renderApp(<Favorites />);
     expect(await screen.findByRole('heading', { name: /2020/ })).toBeInTheDocument();
-    expect([...container.querySelectorAll('.year-label')].map((h) => h.textContent)).toEqual(['20201 foto']);
+    expect([...container.querySelectorAll('.year-label')].map((h) => h.textContent)).toEqual(['20201 item']);
   });
 });
 

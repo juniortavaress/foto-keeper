@@ -124,7 +124,7 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
 
   const ok = status.filter((s) => s === 'done').length;
   const where = pathOf(tree, target);
-  const doneTitle = ok ? `${photosText(ok)} ${ok === 1 ? 'enviada' : 'enviadas'}` : 'Nenhuma foto nova enviada';
+  const doneTitle = ok ? `${photosText(ok)} ${ok === 1 ? 'enviado' : 'enviados'}` : 'Nada novo enviado';
   const thumbClass = (i) => (running && i === done ? 'now' : status[i] === 'wait' ? (running || finished ? 'wait' : '') : status[i]);
 
   return (
@@ -163,7 +163,7 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
         <p className="upload-step center">Envio cancelado: {photosText(status.filter((x) => x === 'wait').length)} não {status.filter((x) => x === 'wait').length === 1 ? 'foi' : 'foram'}</p>
       )}
       {finished && skipped > 0 && <p className="upload-step center">{skipped} já {skipped === 1 ? 'estava' : 'estavam'} na pasta e {skipped === 1 ? 'foi pulada' : 'foram puladas'}</p>}
-      {finished && failed > 0 && <p className="error">{photosText(failed)} não {failed === 1 ? 'foi enviada' : 'foram enviadas'}. Confira se são fotos (JPG, PNG, WEBP ou GIF).</p>}
+      {finished && failed > 0 && <p className="error">{photosText(failed)} não {failed === 1 ? 'foi enviado' : 'foram enviados'}. Confira se são fotos (JPG, PNG, WEBP ou GIF).</p>}
       {!running && !finished && (
         <>
           <PickerHead title="Para qual pasta" action="Nova pasta" onCreate={createFolder} />

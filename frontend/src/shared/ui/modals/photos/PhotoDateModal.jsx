@@ -6,6 +6,7 @@
 import { useRef, useState } from 'react';
 import { api } from '../../../../api/client';
 import { refresh } from '../../../../api/store';
+import { photosText } from '../../../utils/photos';
 import { useToast } from '../../toast/ToastProvider';
 import ModalBase from '../ModalBase';
 
@@ -33,7 +34,7 @@ export default function PhotoDateModal({ ids, takenAt, onDone, onClose }) {
     setError('');
     try {
       const { changed } = await api.post('photos/date', { ids, takenAt: iso });
-      toast(changed === 1 ? 'Data trocada' : `Data trocada em ${changed} fotos`);
+      toast(changed === 1 ? 'Data trocada' : `Data trocada em ${photosText(changed)}`);
       onDone?.();
       onClose();
     } catch (err) {
@@ -45,7 +46,7 @@ export default function PhotoDateModal({ ids, takenAt, onDone, onClose }) {
   }
 
   return (
-    <ModalBase title={ids.length === 1 ? 'Data da foto' : `Data de ${ids.length} fotos`} onClose={onClose} onSubmit={submit} initialFocus={first}
+    <ModalBase title={ids.length === 1 ? 'Data da foto' : `Data de ${photosText(ids.length)}`} onClose={onClose} onSubmit={submit} initialFocus={first}
       footer={(
         <>
           <button type="button" className="btn" onClick={onClose}>Cancelar</button>

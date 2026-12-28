@@ -38,8 +38,8 @@ describe('dates', () => {
   });
 
   it('plural', () => {
-    expect(photosText(1)).toBe('1 foto');
-    expect(photosText(3)).toBe('3 fotos');
+    expect(photosText(1)).toBe('1 item');
+    expect(photosText(3)).toBe('3 itens');
   });
 });
 

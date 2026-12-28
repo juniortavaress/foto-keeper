@@ -51,12 +51,12 @@ export default function usePhotoActions() {
         return { changed: ids.length };
       }
     },
-    move: (ids, folderId, name) => run('photos/move', { ids, folderId }, (n) => `${said(n, 'movida', 'movidas')} para ${name}`),
+    move: (ids, folderId, name) => run('photos/move', { ids, folderId }, (n) => `${said(n, 'movido', 'movidos')} para ${name}`),
     add: (ids, nodeId, name) => run('photos/add', { ids, nodeId },
-      (n) => (n ? `${said(n, 'adicionada', 'adicionadas')} a ${name}` : `Já estavam em ${name}`)),
+      (n) => (n ? `${said(n, 'adicionado', 'adicionados')} a ${name}` : `Já estavam em ${name}`)),
     remove: (ids, nodeId, name) => run('photos/remove', { ids, nodeId }, (n) => `${photosText(n)} fora de ${name}`),
     trash: (ids) => run('photos/trash', { ids }, (n) => `${said(n, 'foi', 'foram')} para a lixeira`),
     restore: (ids) => run('photos/restore', { ids }, (n) => `${said(n, 'voltou', 'voltaram')} da lixeira`),
-    purge: (ids) => run('trash/empty', { ids }, (n) => `${said(n, 'apagada', 'apagadas')} de vez do app`),
+    purge: (ids) => run('trash/empty', { ids }, (n) => `${said(n, 'apagado', 'apagados')} de vez do app`),
   }), [run]);
 }
