@@ -76,6 +76,17 @@ export function refresh(match) {
   return Promise.all([...cache.keys()].filter(match).map(load));
 }
 
+/** Procura um item já carregado em qualquer lista guardada (ex.: a foto da grade antes do detalhe chegar). */
+export function peek(match) {
+  for (const { data } of cache.values()) {
+    if (Array.isArray(data)) {
+      const found = data.find(match);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
 export function forget(key) {
   cache.delete(key);
   localStorage.removeItem(SAVED + key);

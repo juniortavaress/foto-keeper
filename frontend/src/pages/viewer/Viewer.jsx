@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { useData } from '../../api/store';
+import { peek, useData } from '../../api/store';
 import Loading from '../../shared/components/feedback/Loading';
 import {
   IconAddTo, IconBack, IconChevronLeft, IconChevronRight, IconHeart, IconInfo, IconMove, IconRestore, IconShare, IconTrash,
@@ -33,6 +33,8 @@ export default function Viewer() {
   const toast = useToast();
   const actions = usePhotoActions();
   const { data: photo, error } = useData(`photos/${photoId}`);
+  // A data já está na grade: aparece junto com a foto, sem esperar o detalhe
+  const quick = photo || peek((p) => p.id === photoId);
   const [chrome, setChrome] = useState(true);
   const [info, setInfo] = useState(false);
   const [moving, setMoving] = useState(null);
@@ -218,8 +220,8 @@ export default function Viewer() {
       <header className="viewer-bar top-bar">
         <button type="button" className="icon-btn" onClick={close} aria-label="Fechar"><IconBack {...ICON} /></button>
         <div className="when">
-          {photo && <strong>{longDate(photo.takenAt)}</strong>}
-          {photo && <span>{timeOf(photo.takenAt)}{photo.folder ? ` · ${photo.folder.path.split('/').pop()}` : ''}</span>}
+          {quick && <strong>{longDate(quick.takenAt)}</strong>}
+          {quick && <span>{timeOf(quick.takenAt)}{photo?.folder ? ` · ${photo.folder.path.split('/').pop()}` : ''}</span>}
         </div>
         <button type="button" className="icon-btn" onClick={() => setInfo(true)} aria-label="Informações"><IconInfo {...ICON} /></button>
       </header>
