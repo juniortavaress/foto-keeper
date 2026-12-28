@@ -102,7 +102,7 @@ export default function Menu() {
 
   const usageText = (u) => (u ? `${u.count} fotos · ${formatBytes(u.bytes)} no aparelho` : 'Contando o que está no aparelho…');
   const thumbHint = !offlineAvailable() ? 'Só no app publicado' : !on.thumbs ? 'Desligado · abre só com internet'
-    : progress ? (progress[1] ? `Baixando ${progress[0]} de ${progress[1]}…` : 'Preparando…') : usageText(usage);
+    : progress ? (progress[1] ? `Baixando ${progress[0]} de ${progress[1]}…` : 'Buscando a lista de fotos…') : usageText(usage);
   const favHint = !offlineAvailable() ? 'Só no app publicado' : !on.favorites ? 'Desligado · abre só com internet'
     : favProgress ? `Baixando ${favProgress[0]} de ${favProgress[1]}…` : usageText(favUsage);
   const current = THEMES.find(([id]) => id === choice) || THEMES[2];

@@ -124,7 +124,8 @@ export async function downloadThumbs(ids, onProgress, signal) {
   const cache = await caches.open(THUMBS);
   const have = await keysOf(cache);
   const want = new Set(ids.map((id) => `/api/photos/${id}/thumb`));
-  await Promise.all([...have].filter((k) => !want.has(k)).map((k) => cache.delete(k)));
+  // As de fotos que saíram vão embora em segundo plano: com milhares, esperar isso travava o "Preparando"
+  Promise.all([...have].filter((k) => !want.has(k)).map((k) => cache.delete(k))).catch(() => {});
   const missing = ids.filter((id) => !have.has(`/api/photos/${id}/thumb`));
   const chunks = [];
   for (let i = 0; i < missing.length; i += BATCH) chunks.push(missing.slice(i, i + BATCH));
@@ -164,31 +165,41 @@ export function watchThumbDownload(fn) {
 
 /** Deixa no aparelho as miniaturas de todas as fotos (se já não estiver baixando e a chave estiver ligada).
  * onDone(mensagem) ao terminar, mesmo fora do Menu; sem ele (automático) não avisa nada. */
+const LIST_TIMEOUT = 90000; // servidor dormindo acorda em ~1 min; passou disso, desiste e tenta na próxima
+
 export function startThumbDownload(onDone) {
   if (thumbJob || !offlineOn('thumbs') || !offlineAvailable()) return;
   const abort = new AbortController();
-  thumbJob = { progress: [0, 0], abort };
+  const job = { progress: [0, 0], abort };
+  thumbJob = job;
   notifyThumbs();
+  const stopped = new Promise((_, reject) => abort.signal.addEventListener('abort', () => reject(new Error('stopped'))));
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), LIST_TIMEOUT));
   (async () => {
     try {
-      const photos = await api.get('photos?view=all');
+      const photos = await Promise.race([api.get('photos?view=all'), stopped, timeout]);
       const { failed } = await downloadThumbs(photos.map((p) => p.id), (done, total) => {
-        thumbJob.progress = [done, total];
-        notifyThumbs();
+        job.progress = [done, total];
+        if (thumbJob === job) notifyThumbs();
       }, abort.signal);
       if (abort.signal.aborted) return;
       onDone?.(failed ? `${failed} miniaturas não vieram. Vão na próxima vez que o app abrir.`
         : 'Miniaturas guardadas no aparelho.');
     } catch {
-      if (!abort.signal.aborted) onDone?.('Não foi possível baixar as miniaturas.');
+      if (!abort.signal.aborted) onDone?.('Não foi possível baixar as miniaturas. Tenta de novo quando o app abrir.');
     } finally {
-      thumbJob = null;
-      notifyThumbs();
+      if (thumbJob === job) { thumbJob = null; notifyThumbs(); }
     }
   })();
 }
 
-export const stopThumbDownload = () => thumbJob?.abort.abort();
+/** Para na hora: o download pode ser começado de novo logo em seguida (o antigo termina sozinho). */
+export function stopThumbDownload() {
+  if (!thumbJob) return;
+  thumbJob.abort.abort();
+  thumbJob = null;
+  notifyThumbs();
+}
 
 let syncing = null;
 /** Deixa no aparelho a versão boa das favoritas (chave ligada) e dos álbuns mantidos, e só delas. */

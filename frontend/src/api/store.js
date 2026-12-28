@@ -76,6 +76,9 @@ export function refresh(match) {
   return Promise.all([...cache.keys()].filter(match).map(load));
 }
 
+/** Dado já carregado de uma chave (ou undefined), sem buscar. */
+export const getData = (key) => entry(key).data;
+
 /** Procura um item já carregado em qualquer lista guardada (ex.: a foto da grade antes do detalhe chegar). */
 export function peek(match) {
   for (const { data } of cache.values()) {

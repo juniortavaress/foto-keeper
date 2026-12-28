@@ -8,8 +8,9 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
-import { load, resetCache } from '../../api/store';
+import { getData, load, resetCache } from '../../api/store';
 import { clearOffline, syncOffline } from '../utils/offlineCache';
+import { photoUrl } from '../utils/photos';
 import { clearPendingFavorites, flushFavorites } from '../utils/pendingFavorites';
 import { useToast } from '../ui/toast/ToastProvider';
 
@@ -55,7 +56,12 @@ export function AuthProvider({ signedOut, children }) {
     };
     const onVisible = () => { if (document.visibilityState === 'visible') sync(); };
     sync();
-    load('nodes').catch(() => {}); // a aba Álbuns já abre pronta
+    // A aba Álbuns já abre pronta: a lista e as capas (o navegador guarda as miniaturas no aparelho)
+    load('nodes').then(() => {
+      const d = getData('nodes');
+      const covers = [...(d?.children || []).flatMap((n) => n.covers || []), ...(d?.loose?.covers || []).slice(0, 1)];
+      covers.forEach((id) => { new Image().src = photoUrl(id); });
+    }).catch(() => {});
     window.addEventListener('online', sync);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
