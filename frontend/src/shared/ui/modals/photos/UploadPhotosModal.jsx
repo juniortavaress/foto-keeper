@@ -8,6 +8,7 @@ import { IconCheck } from '../../../components/icons';
 import PickerHead from '../../../components/library/PickerHead';
 import TreePicker from '../../../components/library/TreePicker';
 import { useToast } from '../../toast/ToastProvider';
+import { syncOffline } from '../../../utils/offlineCache';
 import { photosText } from '../../../utils/photos';
 import ModalBase from '../ModalBase';
 
@@ -118,7 +119,7 @@ export default function UploadPhotosModal({ files, folderId = null, album = null
     setRunning(false);
     setFinished(true);
     await refresh(() => true);
-
+    syncOffline(); // as fotos novas entram no aparelho
   }
 
   const ok = status.filter((s) => s === 'done').length;

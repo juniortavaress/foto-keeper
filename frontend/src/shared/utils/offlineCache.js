@@ -3,7 +3,9 @@
 // Usado por:
 //   - pages/menu/Menu.jsx
 //   - shared/auth/AuthContext.jsx
+//   - shared/hooks/useOneDriveSync.js
 //   - shared/hooks/usePhotoActions.js
+//   - shared/ui/modals/photos/UploadPhotosModal.jsx
 
 import { api } from '../../api/client';
 
@@ -13,6 +15,25 @@ const PARALLEL = 3; // poucos de cada vez: o servidor grátis atende tudo, inclu
 
 /** O aparelho consegue guardar? (só no app publicado: no dev não há service worker) */
 export const offlineAvailable = () => 'caches' in window && !!navigator.serviceWorker?.controller;
+
+// Chaves do Menu, por aparelho: ligada, o aparelho acompanha sozinho (foto nova entra, a que sai é apagada)
+const DEFAULTS = { thumbs: false, favorites: true };
+/** A chave está ligada? name: 'thumbs' ou 'favorites'. */
+export function offlineOn(name) {
+  const v = localStorage.getItem(`offline:${name}`);
+  return v === null ? DEFAULTS[name] : v === '1';
+}
+/** Liga ou desliga: ligar as miniaturas começa o download (as favoritas o Menu baixa mostrando o andamento),
+ * desligar apaga do aparelho. */
+export function setOfflineOn(name, on, onDone) {
+  localStorage.setItem(`offline:${name}`, on ? '1' : '0');
+  if (name === 'thumbs') {
+    if (on) return startThumbDownload(onDone);
+    stopThumbDownload();
+    return clearThumbs();
+  }
+  return on ? Promise.resolve() : ('caches' in window ? caches.delete(FAVORITES) : Promise.resolve());
+}
 
 /** { count, bytes } guardados num cache. */
 async function usage(name) {
@@ -66,11 +87,13 @@ async function fetchChunk(chunk, signal) {
   return null;
 }
 
-/** Baixa as miniaturas que faltam em pacotes de 20, dois por vez, avisando a cada pacote.
- * Devolve { failed }: quantas não vieram por queda do pedido (tocar de novo continua de onde parou). */
+/** Baixa as miniaturas que faltam em pacotes de 20, dois por vez, avisando a cada pacote, e apaga as de fotos
+ * que saíram. Devolve { failed }: quantas não vieram por queda do pedido (a próxima volta continua de onde parou). */
 export async function downloadThumbs(ids, onProgress, signal) {
   const cache = await caches.open(THUMBS);
   const have = await keysOf(cache);
+  const want = new Set(ids.map((id) => `/api/photos/${id}/thumb`));
+  await Promise.all([...have].filter((k) => !want.has(k)).map((k) => cache.delete(k)));
   const missing = ids.filter((id) => !have.has(`/api/photos/${id}/thumb`));
   const chunks = [];
   for (let i = 0; i < missing.length; i += BATCH) chunks.push(missing.slice(i, i + BATCH));
@@ -108,9 +131,10 @@ export function watchThumbDownload(fn) {
   return () => thumbListeners.delete(fn);
 }
 
-/** Começa a baixar todas (se já não estiver baixando). onDone(mensagem) ao terminar, mesmo fora do Menu. */
+/** Deixa no aparelho as miniaturas de todas as fotos (se já não estiver baixando e a chave estiver ligada).
+ * onDone(mensagem) ao terminar, mesmo fora do Menu; sem ele (automático) não avisa nada. */
 export function startThumbDownload(onDone) {
-  if (thumbJob) return;
+  if (thumbJob || !offlineOn('thumbs') || !offlineAvailable()) return;
   const abort = new AbortController();
   thumbJob = { progress: [0, 0], abort };
   notifyThumbs();
@@ -122,7 +146,7 @@ export function startThumbDownload(onDone) {
         notifyThumbs();
       }, abort.signal);
       if (abort.signal.aborted) return;
-      onDone?.(failed ? `${failed} miniaturas não vieram. Toque de novo para continuar de onde parou.`
+      onDone?.(failed ? `${failed} miniaturas não vieram. Vão na próxima vez que o app abrir.`
         : 'Miniaturas guardadas no aparelho.');
     } catch {
       if (!abort.signal.aborted) onDone?.('Não foi possível baixar as miniaturas.');
@@ -136,9 +160,9 @@ export function startThumbDownload(onDone) {
 export const stopThumbDownload = () => thumbJob?.abort.abort();
 
 let syncing = null;
-/** Deixa no aparelho a versão boa de todas as favoritas (e só delas). Chamado ao abrir e ao favoritar. */
+/** Deixa no aparelho a versão boa de todas as favoritas (e só delas), se a chave estiver ligada. */
 export function syncFavorites(onProgress, signal) {
-  if (!offlineAvailable()) return Promise.resolve();
+  if (!offlineAvailable() || !offlineOn('favorites')) return Promise.resolve();
   if (syncing) return syncing; // um de cada vez
   syncing = (async () => {
     const ids = (await api.get('photos?view=favorites')).filter((p) => !p.video).map((p) => p.id);
@@ -154,6 +178,12 @@ export function syncFavorites(onProgress, signal) {
     }, onProgress, signal, ids.length - missing.length);
   })().finally(() => { syncing = null; });
   return syncing;
+}
+
+/** Acompanha as fotos que mudaram (envio, sincronização, abrir o app): miniaturas e favoritas das chaves ligadas. */
+export function syncOffline() {
+  startThumbDownload();
+  return syncFavorites().catch(() => {});
 }
 
 /** Apaga tudo do aparelho (ao sair da conta: são fotos pessoais). */

@@ -10,7 +10,7 @@
 import { useCallback, useMemo } from 'react';
 import { api } from '../../api/client';
 import { refresh } from '../../api/store';
-import { syncFavorites } from '../utils/offlineCache';
+import { syncFavorites, syncOffline } from '../utils/offlineCache';
 import { markFavorite, queueFavorite } from '../utils/pendingFavorites';
 import { useToast } from '../ui/toast/ToastProvider';
 import { photosText } from '../utils/photos';
@@ -25,6 +25,7 @@ export default function usePhotoActions() {
     try {
       const result = await api.post(path, body);
       await refresh(() => true);
+      syncOffline(); // foto que foi para a lixeira sai do aparelho
       if (message) toast(message(result.changed));
       return result;
     } catch (err) {

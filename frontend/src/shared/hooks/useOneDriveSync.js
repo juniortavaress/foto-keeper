@@ -4,6 +4,7 @@
 import { useEffect } from 'react';
 import { api } from '../../api/client';
 import { refresh } from '../../api/store';
+import { syncOffline } from '../utils/offlineCache';
 
 const EVERY_MS = 2 * 60 * 1000;
 
@@ -15,7 +16,7 @@ export default function useOneDriveSync() {
       busy = true;
       try {
         const { changed } = await api.post('onedrive/sync');
-        if (changed) await refresh(() => true); // só recarrega as telas quando algo mudou lá
+        if (changed) { await refresh(() => true); syncOffline(); } // só quando algo mudou lá
       } catch {
         // sem conexão ou sem OneDrive: tenta de novo na próxima
       } finally {

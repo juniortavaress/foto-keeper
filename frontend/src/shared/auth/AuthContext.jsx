@@ -9,7 +9,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
 import { resetCache } from '../../api/store';
-import { clearOffline, syncFavorites } from '../utils/offlineCache';
+import { clearOffline, syncOffline } from '../utils/offlineCache';
 import { clearPendingFavorites, flushFavorites } from '../utils/pendingFavorites';
 import { useToast } from '../ui/toast/ToastProvider';
 
@@ -45,13 +45,13 @@ export function AuthProvider({ signedOut, children }) {
     return () => { stop = true; window.removeEventListener('auth:expired', expired); };
   }, [toast]);
 
-  // Logado: deixa as favoritas no aparelho em segundo plano
+  // Logado: deixa as miniaturas e favoritas no aparelho (as chaves ligadas no Menu) em segundo plano
   // e tenta de novo ao voltar a internet ou ao voltar para o app (o que falhou sem rede baixa aí)
   useEffect(() => {
     if (!user) return undefined;
     // Primeiro manda as favoritas marcadas sem internet, depois baixa as que faltam
     const sync = () => {
-      if (navigator.onLine) flushFavorites().catch(() => {}).then(() => syncFavorites()).catch(() => {});
+      if (navigator.onLine) flushFavorites().catch(() => {}).then(() => syncOffline()).catch(() => {});
     };
     const onVisible = () => { if (document.visibilityState === 'visible') sync(); };
     sync();

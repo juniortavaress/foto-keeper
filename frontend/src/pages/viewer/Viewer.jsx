@@ -159,7 +159,7 @@ export default function Viewer() {
       ) : (
         <button type="button" className="viewer-stage" style={offset ? { transform: `translateX(${offset}px)`, transition: 'none' } : undefined}
           {...zoom.stageProps} onClick={() => { if (zoom.busy()) return; if (info) setInfo(false); else setChrome((c) => !c); }}
-          aria-label="Mostrar ou esconder os menus">
+          onContextMenu={(e) => e.preventDefault()} aria-label="Mostrar ou esconder os menus">
           <span className={`zoom-layer ${zoom.zoomed ? 'zoomed' : ''}`} style={zoom.style}>
           {sharp !== photoId && <img className="blurry" src={photoUrl(photoId)} alt="" />}
           {failed !== photoId && (
