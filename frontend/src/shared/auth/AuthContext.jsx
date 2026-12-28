@@ -8,7 +8,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
-import { resetCache } from '../../api/store';
+import { load, resetCache } from '../../api/store';
 import { clearOffline, syncOffline } from '../utils/offlineCache';
 import { clearPendingFavorites, flushFavorites } from '../utils/pendingFavorites';
 import { useToast } from '../ui/toast/ToastProvider';
@@ -55,6 +55,7 @@ export function AuthProvider({ signedOut, children }) {
     };
     const onVisible = () => { if (document.visibilityState === 'visible') sync(); };
     sync();
+    load('nodes').catch(() => {}); // a aba Álbuns já abre pronta
     window.addEventListener('online', sync);
     document.addEventListener('visibilitychange', onVisible);
     return () => {

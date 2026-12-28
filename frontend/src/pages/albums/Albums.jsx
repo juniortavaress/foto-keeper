@@ -40,9 +40,9 @@ function Cards({ children: nodes, loose, moveInto, reorder, selection }) {
   return (
     <>
       {/* Álbuns soltos primeiro, coleções depois */}
-      {both && <p className="label section-label">Álbuns</p>}
+      {both && <h2 className="kind-label">Álbuns<span>{albums.length + (looseCard ? 1 : 0)}</span></h2>}
       {(albums.length > 0 || looseCard) && <div className="cards">{looseCard}{albums.map((n) => <NodeCard key={n.id} node={n} selected={selection.ids.has(n.id)} {...pick} />)}</div>}
-      {both && <p className="label section-label">Coleções</p>}
+      {both && <h2 className="kind-label second">Coleções<span>{collections.length}</span></h2>}
       {collections.length > 0 && <div className="cards">{collections.map((n) => <NodeCard key={n.id} node={n} onDropNode={(ids) => moveInto(ids, n.id, n.name)} selected={selection.ids.has(n.id)} {...pick} />)}</div>}
     </>
   );

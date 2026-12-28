@@ -76,3 +76,7 @@
 .card.drop-before::before, .card.drop-after::after { content: ''; position: absolute; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
 .card.drop-before::before { left: -8px; }
 .card.drop-after::after { right: -8px; }
+/* Álbuns: título de cada grupo (Álbuns, Coleções) bem visível, com a contagem e uma linha separando */
+.kind-label { display: flex; align-items: baseline; gap: 10px; margin: 18px var(--gutter) 0; font-size: 20px; font-weight: 700; letter-spacing: -0.2px; color: var(--text); }
+.kind-label span { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--muted); }
+.kind-label.second { margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--line); }

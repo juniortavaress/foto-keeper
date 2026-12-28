@@ -1,4 +1,5 @@
 // Cache dos dados da API: mostra na hora o que ja tem e revalida a cada montagem (304 barato com ETag).
+// Coleções e álbuns também ficam no aparelho, para abrir sem carregamento.
 // Usado por: vários arquivos (22 no total)
 
 // Keys are API paths ("recipes", "recipes/3", "shopping").
@@ -15,10 +16,29 @@ const subscribe = (l) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
-const entry = (key) => cache.get(key) || EMPTY;
+// Coleções e álbuns (listas pequenas) ficam guardados no aparelho: a aba abre na hora, mesmo logo ao abrir o app
+const SAVED = 'store:';
+const keep = (key) => key === 'nodes' || /^nodes\/\d+$/.test(key);
+function saved(key) {
+  if (!keep(key)) return undefined;
+  try {
+    const raw = localStorage.getItem(SAVED + key);
+    return raw ? { data: JSON.parse(raw), error: null } : undefined;
+  } catch { return undefined; }
+}
+function entry(key) {
+  if (!cache.has(key)) {
+    const s = saved(key);
+    if (s) cache.set(key, s);
+  }
+  return cache.get(key) || EMPTY;
+}
 
 function put(key, value) {
   cache.set(key, value);
+  if (keep(key) && value.data !== undefined) {
+    try { localStorage.setItem(SAVED + key, JSON.stringify(value.data)); } catch { /* aparelho sem espaço: só não guarda */ }
+  }
   emit();
 }
 
@@ -58,11 +78,14 @@ export function refresh(match) {
 
 export function forget(key) {
   cache.delete(key);
+  localStorage.removeItem(SAVED + key);
   emit();
 }
 
+/** Ao sair ou trocar de conta: apaga também o que estava guardado no aparelho. */
 export function resetCache() {
   cache.clear();
+  Object.keys(localStorage).filter((k) => k.startsWith(SAVED)).forEach((k) => localStorage.removeItem(k));
   inflight.clear();
   emit();
 }
