@@ -49,13 +49,20 @@ export function setAlbumKept(id, on) {
   return syncFavorites();
 }
 
-/** { count, bytes } guardados num cache. */
+const SAMPLE = 40; // fotos lidas para estimar o tamanho médio
+
+/** { count, bytes } guardados num cache. Ler milhares de respostas demora: conta pelas chaves (rápido)
+ * e estima o espaço pelo tamanho médio de uma amostra. */
 async function usage(name) {
   if (!('caches' in window)) return { count: 0, bytes: 0 };
-  const responses = await (await caches.open(name)).matchAll();
-  let bytes = 0;
-  for (const r of responses) bytes += Number(r.headers.get('content-length')) || 0;
-  return { count: responses.length, bytes };
+  const cache = await caches.open(name);
+  const keys = await cache.keys();
+  if (!keys.length) return { count: 0, bytes: 0 };
+  const step = Math.max(1, Math.floor(keys.length / SAMPLE));
+  const sample = keys.filter((_, i) => i % step === 0).slice(0, SAMPLE);
+  const sizes = await Promise.all(sample.map(async (k) => Number((await cache.match(k))?.headers.get('content-length')) || 0));
+  const avg = sizes.reduce((a, b) => a + b, 0) / sizes.length;
+  return { count: keys.length, bytes: Math.round(avg * keys.length) };
 }
 // Contar lê o cache inteiro e demora: guarda a última conta para o Menu mostrar na hora
 const remembered = (name) => async () => {

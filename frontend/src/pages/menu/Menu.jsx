@@ -83,10 +83,7 @@ export default function Menu() {
         title: name === 'thumbs' ? 'Desligar as miniaturas no aparelho?' : 'Desligar as favoritas no aparelho?',
         message: [
           u ? `${u.count} fotos (${formatBytes(u.bytes)}) saem do aparelho.` : 'O que está guardado sai do aparelho.',
-          name === 'thumbs'
-            ? 'A grade passa a carregar as miniaturas pela internet e, sem internet, fica vazia.'
-            : 'As favoritas passam a abrir só com internet e demoram mais para ficar nítidas. Os álbuns com "Manter baixado" continuam.',
-          'As fotos continuam no OneDrive e dá para ligar de novo quando quiser.',
+          ...(name === 'thumbs' ? [] : ['As favoritas passam a abrir só com internet e demoram mais para ficar nítidas.']),
         ].join(' '),
         confirmLabel: 'Desligar e apagar',
       });
