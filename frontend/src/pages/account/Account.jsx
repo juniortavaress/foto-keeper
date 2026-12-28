@@ -23,13 +23,15 @@ function NameForm() {
   }
 
   return (
-    <form className="account-form" onSubmit={submit}>
-      <label htmlFor="nome" className="label">Nome</label>
+    <form className="account-card" onSubmit={submit}>
+      <h2>Nome</h2>
+      <p className="hint">Aparece no Menu.</p>
+      <label htmlFor="nome" className="label">Como você quer ser chamado</label>
       <input id="nome" className="input" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
-      <label className="label">E-mail</label>
-      <p className="account-email">{user.email}</p>
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="btn small" disabled={!name.trim() || name.trim() === user.name}>Salvar nome</button>
+      <div className="account-actions">
+        <button type="submit" className="btn primary small" disabled={!name.trim() || name.trim() === user.name}>Salvar nome</button>
+      </div>
     </form>
   );
 }
@@ -55,23 +57,43 @@ function PasswordForm() {
   }
 
   return (
-    <form className="account-form" onSubmit={submit}>
+    <form className="account-card" onSubmit={submit}>
+      <h2>Senha</h2>
+      <p className="hint">Ao trocar, os outros aparelhos vão pedir login de novo.</p>
       <label htmlFor="senha-atual" className="label">Senha atual</label>
       <input id="senha-atual" type="password" className="input" autoComplete="current-password" value={form.current} onChange={set('current')} />
       <label htmlFor="senha-nova" className="label">Senha nova</label>
       <input id="senha-nova" type="password" className="input" autoComplete="new-password" value={form.next} onChange={set('next')} />
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="btn small" aria-busy={busy} disabled={busy || !form.current || !form.next}>Trocar senha</button>
+      <div className="account-actions">
+        <button type="submit" className="btn primary small" aria-busy={busy} disabled={busy || !form.current || !form.next}>Trocar senha</button>
+      </div>
     </form>
+  );
+}
+
+// Quem está logado: a inicial em destaque, o nome e o e-mail
+function Profile() {
+  const { user } = useAuth();
+  return (
+    <div className="account-profile">
+      <span className="account-avatar" aria-hidden="true">{(user.name || user.email).trim()[0]?.toUpperCase()}</span>
+      <div className="account-who">
+        <strong>{user.name}</strong>
+        <span>{user.email}</span>
+      </div>
+    </div>
   );
 }
 
 export default function Account() {
   return (
     <Layout title="Conta" crumbs={[{ to: '/menu', label: 'Menu' }]} small>
-      <NameForm />
-      <p className="section-label label">Senha</p>
-      <PasswordForm />
+      <div className="account">
+        <Profile />
+        <NameForm />
+        <PasswordForm />
+      </div>
     </Layout>
   );
 }
