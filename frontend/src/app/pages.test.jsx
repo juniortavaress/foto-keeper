@@ -333,7 +333,8 @@ describe('Folders', () => {
       'GET folders/progress/x': { pct: 50, step: '3/5' },
     });
     renderApp(<Folders />, { path: '/pastas/3', route: '/pastas/:id' });
-    await userEvent.click(await screen.findByRole('button', { name: 'Mais opções' }));
+    await screen.findByRole('heading', { name: 'Viagem' });
+    await userEvent.click(screen.getByRole('button', { name: 'Mais opções' }));
     await userEvent.click(screen.getByRole('menuitem', { name: /Apagar pasta/ }));
     expect(await screen.findByText(/Os itens dentro da pasta \(5 fotos e 1 subpasta\) serão apagados/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Apagar com as fotos' }));
