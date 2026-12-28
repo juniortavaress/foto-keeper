@@ -1,7 +1,7 @@
 // Lixeira: fotos na lixeira do OneDrive. Segure para recuperar; "Esvaziar" tira todas daqui (pede confirmação).
 // Usado por: app/App.jsx
 
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useData } from '../../api/store';
 import EmptyState from '../../shared/components/feedback/EmptyState';
 import Loading from '../../shared/components/feedback/Loading';
@@ -16,6 +16,7 @@ import { photosText } from '../../shared/utils/photos';
 
 export default function Trash() {
   const navigate = useNavigate();
+  const location = useLocation();
   const confirm = useConfirm();
   const actions = usePhotoActions();
   const selection = useSelection();
@@ -46,7 +47,7 @@ export default function Trash() {
     <Layout title="Lixeira" crumbs={[{ to: '/menu', label: 'Menu' }]} small actions={empty} header={header || undefined}>
       {!photos ? <Loading error={error} /> : photos.length ? (
         <PhotoGrid photos={photos} group="none" selection={selection}
-          onOpen={(p) => navigate(`/foto/${p.id}`, { state: { ids: photos.map((x) => x.id) } })} />
+          onOpen={(p) => navigate(`/foto/${p.id}`, { state: { ids: photos.map((x) => x.id), background: location } })} />
       ) : <EmptyState icon={IconTrash} title="Lixeira vazia" />}
     </Layout>
   );

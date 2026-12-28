@@ -16,18 +16,21 @@ import Trash from '../pages/trash/Trash';
 import Viewer from '../pages/viewer/Viewer';
 import useOneDriveSync from '../shared/hooks/useOneDriveSync';
 
-function ScrollToTop() {
-  const { pathname } = useLocation();
+// Abrir uma foto por cima da tela não conta como trocar de tela: a de trás fica onde estava
+function ScrollToTop({ pathname }) {
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return null;
 }
 
 export default function App() {
   useOneDriveSync();
+  const location = useLocation();
+  // Foto aberta a partir de uma tela: a tela continua montada por trás (aparece ao arrastar para baixo)
+  const background = location.state?.background;
   return (
     <>
-      <ScrollToTop />
-      <Routes>
+      <ScrollToTop pathname={(background || location).pathname} />
+      <Routes location={background || location}>
         <Route path="/" element={<Photos />} />
         <Route path="/albuns" element={<Albums />} />
         <Route path="/albuns/sem-album" element={<LoosePhotos />} />
@@ -42,6 +45,11 @@ export default function App() {
         <Route path="/foto/:id" element={<Viewer />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {background && (
+        <Routes>
+          <Route path="/foto/:id" element={<Viewer />} />
+        </Routes>
+      )}
     </>
   );
 }

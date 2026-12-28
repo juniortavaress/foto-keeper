@@ -7,7 +7,7 @@
 //   - pages/photos/Photos.jsx
 
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useConfirm } from '../../confirm/ConfirmContext';
 import usePhotoActions from '../../hooks/usePhotoActions';
 import useSelection from '../../hooks/useSelection';
@@ -29,6 +29,7 @@ import SelectionBars from './SelectionBars';
  */
 export default function PhotoBrowser({ layout, photos, album, top, empty }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const confirm = useConfirm();
   const actions = usePhotoActions();
   const selection = useSelection();
@@ -39,7 +40,7 @@ export default function PhotoBrowser({ layout, photos, album, top, empty }) {
   const gone = ids.some((id) => !photos.some((p) => p.id === id));
   useEffect(() => { if (gone) clear(); }, [gone, clear]);
 
-  const open = (photo) => navigate(`/foto/${photo.id}`, { state: { ids: photos.map((p) => p.id) } });
+  const open = (photo) => navigate(`/foto/${photo.id}`, { state: { ids: photos.map((p) => p.id), background: location } }); // a tela fica por trás
 
   const allFavorite = ids.length > 0 && photos.filter((p) => selection.ids.has(p.id)).every((p) => p.favorite);
 
