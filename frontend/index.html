@@ -33,7 +33,7 @@
       /* Abertura: aparece antes do app e fica até o servidor responder (o Render dorme e leva até 1 min para acordar) */
       #splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: #f4f0ea; color: #6b625a; font: 500 14px 'IBM Plex Mono', monospace; transition: opacity 0.25s ease; }
       [data-theme='dark'] #splash { background: #151311; color: #a39a90; }
-      #splash img { width: 88px; height: 88px; border-radius: 20px; animation: splash-pulse 2.8s ease-in-out infinite; }
+      #splash svg { width: 88px; height: 88px; border-radius: 20px; animation: splash-pulse 2.8s ease-in-out infinite; }
       /* Barra fina correndo embaixo do ícone: mostra que está carregando */
       #splash .bar { width: 120px; height: 3px; border-radius: 3px; background: rgba(47, 107, 79, 0.2); overflow: hidden; }
       #splash .bar::after { content: ''; display: block; width: 40%; height: 100%; border-radius: 3px; background: #2F6B4F; animation: splash-bar 1.2s ease-in-out infinite; }
@@ -47,7 +47,15 @@
   </head>
   <body>
     <div id="splash" role="status" aria-label="Abrindo o app">
-      <img src="/favicon.svg" alt="" />
+      <!-- Ícone desenhado aqui mesmo: aparece na hora, sem depender de baixar nada -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" aria-hidden="true">
+        <rect width="512" height="512" rx="112" fill="#151311"/>
+        <rect x="136" y="132" width="240" height="248" rx="18" fill="#3A3531" transform="rotate(-10 256 256) translate(-18 -6)"/>
+        <rect x="136" y="132" width="240" height="248" rx="18" fill="#EDE6DA"/>
+        <rect x="156" y="152" width="200" height="168" rx="6" fill="#62A883"/>
+        <circle cx="316" cy="196" r="22" fill="#EDE6DA"/>
+        <path d="M156 320 L230 236 L280 286 L312 256 L356 300 L356 320 Z" fill="#1B2A22"/>
+      </svg>
       <div class="bar"></div>
       <p></p>
     </div>
