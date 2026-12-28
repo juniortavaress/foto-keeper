@@ -112,9 +112,10 @@ export default function PhotoGrid({ photos, group = 'date', selection, onOpen })
   return (
     <div ref={pinchRef} style={{ '--cols': cols }}>
       <ScrollYearTag rootRef={pinchRef} />
-      {years.map((y) => (
+      {years.map((y, i) => (
         <section key={y.key} aria-label={y.label} data-year={y.label}>
-          {years.length > 1 && yearHead(y)}
+          {/* O primeiro ano, se for o atual, não precisa de título: ficaria colado no cabeçalho */}
+          {years.length > 1 && !(i === 0 && y.key === String(new Date().getFullYear())) && yearHead(y)}
           {mode === 'year' ? grid(y.items) : (mode === 'month'
             ? groupBy(y.items, monthKey, monthLabel)
             : mergeSmallDays(groupBy(y.items, dayKey, (iso) => dayLabel(iso, new Date(iso))), new Date(y.items[0].takenAt))

@@ -397,11 +397,12 @@ describe('Folders', () => {
 });
 
 describe('Favorites', () => {
-  it('splits favorites by year', async () => {
-    mockApi({ 'GET photos': [photo({ favorite: true, takenAt: '2026-01-02T10:00:00' }), photo({ favorite: true, takenAt: '2025-05-02T10:00:00' })] });
-    renderApp(<Favorites />);
-    expect(await screen.findByRole('heading', { name: /2026/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /2025/ })).toBeInTheDocument();
+  it('splits favorites by year, without a title for the current year at the top', async () => {
+    const year = new Date().getFullYear();
+    mockApi({ 'GET photos': [photo({ favorite: true, takenAt: `${year}-01-02T10:00:00` }), photo({ favorite: true, takenAt: '2020-05-02T10:00:00' })] });
+    const { container } = renderApp(<Favorites />);
+    expect(await screen.findByRole('heading', { name: /2020/ })).toBeInTheDocument();
+    expect([...container.querySelectorAll('.year-label')].map((h) => h.textContent)).toEqual(['20201 foto']);
   });
 });
 
