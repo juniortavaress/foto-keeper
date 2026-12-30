@@ -11,6 +11,8 @@
 .viewer-bar.top-bar { top: 0; padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px 6px 4px; }
 .viewer-bar.bottom-bar { bottom: 0; display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: var(--safe-bottom); height: calc(72px + var(--safe-bottom)); }
 .viewer-bar .icon-btn { color: #EDE6DA; }
+/* Baixar fica colado no "i": só a folga em volta dos ícones se sobrepõe */
+.viewer-bar .download { margin-right: -12px; }
 .viewer-bar .when { flex: 1; min-width: 0; }
 .viewer-bar .when strong { display: block; font-size: 16px; }
 .viewer-bar .when span { font-family: var(--mono); font-size: 11px; color: #9C9286; }

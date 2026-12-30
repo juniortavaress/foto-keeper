@@ -7,7 +7,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { peek, useData } from '../../api/store';
 import Loading from '../../shared/components/feedback/Loading';
 import {
-  IconAddTo, IconBack, IconChevronLeft, IconChevronRight, IconHeart, IconInfo, IconMove, IconRestore, IconShare, IconTrash,
+  IconAddTo, IconBack, IconChevronLeft, IconChevronRight, IconDownload, IconHeart, IconInfo, IconMove, IconRestore, IconShare, IconTrash,
 } from '../../shared/components/icons';
 import { useConfirm } from '../../shared/confirm/ConfirmContext';
 import usePhotoActions from '../../shared/hooks/usePhotoActions';
@@ -140,6 +140,15 @@ export default function Viewer() {
     } else setDragY(0);
   };
 
+  // O navegador baixa direto do OneDrive: vídeo grande não passa pela memória do app
+  function download() {
+    const a = document.createElement('a');
+    a.href = photoUrl(photoId, 'original');
+    a.download = photo.filename;
+    a.click();
+    toast(photo.video ? 'Baixando o vídeo.' : 'Baixando a foto.');
+  }
+
   async function share() {
     try {
       const blob = await fetch(photoUrl(photoId, 'original')).then((r) => r.blob());
@@ -215,6 +224,7 @@ export default function Viewer() {
           {quick && <strong>{longDate(quick.takenAt)}</strong>}
           {quick && <span>{timeOf(quick.takenAt)}{photo?.folder ? ` · ${photo.folder.path.split('/').pop()}` : ''}</span>}
         </div>
+        {!deleted && <button type="button" className="icon-btn download" onClick={download} disabled={!photo} aria-label="Baixar"><IconDownload {...ICON} /></button>}
         <button type="button" className="icon-btn" onClick={() => setInfo(true)} aria-label="Informações"><IconInfo {...ICON} /></button>
       </header>
 

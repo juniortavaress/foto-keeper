@@ -571,6 +571,26 @@ describe('Viewer', () => {
     expect(container.querySelector('.viewer')).not.toHaveClass('bare');
   });
 
+  it('downloads the original with its own name', async () => {
+    mockApi({ 'GET photos/7': detail });
+    let link;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click() { link = this; });
+    renderViewer();
+    await screen.findByText(/Galeria/);
+    await userEvent.click(screen.getByRole('button', { name: 'Baixar' }));
+    expect(link.getAttribute('href')).toBe('/api/photos/7/original');
+    expect(link.download).toBe('IMG_7.jpg');
+    expect(await screen.findByText('Baixando a foto.')).toBeInTheDocument();
+    click.mockRestore();
+  });
+
+  it('a photo in the trash has no download', async () => {
+    mockApi({ 'GET photos/7': { ...detail, deletedAt: '2026-12-21T10:00:00' } });
+    renderViewer();
+    await screen.findByRole('button', { name: 'Recuperar da lixeira' });
+    expect(screen.queryByRole('button', { name: 'Baixar' })).not.toBeInTheDocument();
+  });
+
   it('heart toggles favorite', async () => {
     const calls = mockApi({ 'GET photos/7': detail, 'POST photos/favorite': { changed: 1 } });
     renderViewer();
