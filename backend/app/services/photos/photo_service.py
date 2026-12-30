@@ -13,6 +13,7 @@ from app.services.folders import folder_service as folders
 from app.services.library.node_service import get as get_node
 from app.services.onedrive import drive
 from app.services.onedrive.change_log import record
+from app.services.onedrive.hashes import hash_of
 from app.services.photos import images
 from app.services.photos import upload_progress as progress
 
@@ -183,7 +184,8 @@ def upload(folder_id, album_id, file, last_modified=None, sub_path=None, upload_
     progress.set(upload_id, 90)
     photo = Photo(token=secrets.token_hex(8), filename=item.get("name", name), size=len(data),
                   width=info["width"], height=info["height"], mime=info["mime"], taken_at=info["taken_at"],
-                  camera=info["camera"], folder=folder, onedrive_item_id=item["id"])
+                  camera=info["camera"], folder=folder, onedrive_item_id=item["id"],
+                  content_hash=hash_of(item))
     db.session.add(photo)
     db.session.flush()
     record("upload_file", f'"{photo.filename}" enviada para "{folders.path_of(folder)}"', photo_id=photo.id)
@@ -331,6 +333,7 @@ def set_date(ids, taken_at) -> dict:
             if p.mime == "image/jpeg" and p.onedrive_item_id:
                 item = drive.replace_content(p, images.with_date(drive.download(p), when), p.mime)
                 p.size = item.get("size") or p.size  # o arquivo cresce um pouco; álbuns ligam por nome + tamanho
+                p.content_hash = hash_of(item)  # o conteúdo mudou
                 p.date_fixed, where = False, "no arquivo"
             else:
                 p.date_fixed, where = True, "só no app"

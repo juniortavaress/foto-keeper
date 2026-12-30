@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Account from '../pages/account/Account';
 import Albums from '../pages/albums/Albums';
+import Duplicates from '../pages/duplicates/Duplicates';
 import Favorites from '../pages/favorites/Favorites';
 import Folders from '../pages/folders/Folders';
 import LoosePhotos from '../pages/loose-photos/LoosePhotos';
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/menu" element={<Menu />} />
         <Route path="/menu/conta" element={<Account />} />
         <Route path="/menu/onedrive" element={<OneDrive />} />
+        <Route path="/menu/repetidas" element={<Duplicates />} />
         <Route path="/menu/lixeira" element={<Trash />} />
         <Route path="/foto/:id" element={<Viewer />} />
         <Route path="*" element={<Navigate to="/" replace />} />

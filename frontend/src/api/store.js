@@ -1,6 +1,6 @@
 // Cache dos dados da API: mostra na hora o que ja tem e revalida a cada montagem (304 barato com ETag).
 // Coleções e álbuns também ficam no aparelho, para abrir sem carregamento.
-// Usado por: vários arquivos (22 no total)
+// Usado por: vários arquivos (23 no total)
 
 // Keys are API paths ("recipes", "recipes/3", "shopping").
 import { useEffect, useSyncExternalStore } from 'react';

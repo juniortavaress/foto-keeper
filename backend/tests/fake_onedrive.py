@@ -1,4 +1,5 @@
 """OneDrive de mentira, em memória: pastas, arquivos, álbuns e login. Responde como o Graph."""
+import hashlib
 import io
 import itertools
 import json
@@ -81,13 +82,21 @@ class FakeOneDrive:
         return {**self._view(item), "parentReference": {"id": item["parent"]}}
 
     # Respostas
+    @staticmethod
+    def _file(item):
+        """Conteúdo igual = hash igual. Sem conteúdo, vale o item; `no_hash` finge o OneDrive ainda calculando."""
+        if item.get("no_hash"):
+            return {"mimeType": item["mime"]}
+        digest = hashlib.sha1(item.get("data") or item["id"].encode()).hexdigest()
+        return {"mimeType": item["mime"], "hashes": {"quickXorHash": digest}}
+
     def _view(self, item):
         if item.get("folder"):
             return {"id": item["id"], "name": item["name"], "folder": {"childCount": 0}}
         if item["mime"].startswith("video/"):
-            return {"id": item["id"], "name": item["name"], "size": item["size"], "file": {"mimeType": item["mime"]},
+            return {"id": item["id"], "name": item["name"], "size": item["size"], "file": self._file(item),
                     "video": {"width": 1920, "height": 1080, "duration": 12500}}
-        return {"id": item["id"], "name": item["name"], "size": item["size"], "file": {"mimeType": item["mime"]},
+        return {"id": item["id"], "name": item["name"], "size": item["size"], "file": self._file(item),
                 "image": {"width": 4000, "height": 3000},
                 "photo": {"takenDateTime": item["taken"], "cameraMake": "samsung", "cameraModel": "Galaxy S24"}}
 
@@ -127,7 +136,7 @@ class FakeOneDrive:
     def _new_file(self, name, parent, data):
         item_id = f"i{next(self.ids)}"
         self.items[item_id] = {"id": item_id, "name": name, "parent": parent, "size": len(data),
-                               "mime": "image/jpeg", "taken": "2026-12-06T10:30:00Z"}
+                               "mime": "image/jpeg", "taken": "2026-12-06T10:30:00Z", "data": data}
         return self.items[item_id]
 
     def _conflict(self, parent, name):
@@ -191,7 +200,7 @@ class FakeOneDrive:
                 return 404, b"{}"
             item = self.items[item_id]
             if method == "GET":
-                return self._ok({"id": item_id, "@microsoft.graph.downloadUrl": f"https://download.example/{item_id}"})
+                return self._ok({**self._view(item), "@microsoft.graph.downloadUrl": f"https://download.example/{item_id}"})
             if method == "DELETE":
                 item["deleted"] = True
                 return 204, b""

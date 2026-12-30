@@ -1,15 +1,5 @@
 // Moldura das telas: cabeçalho (voltar, título, ações), trilha "Álbuns › 2026" e a barra de abas embaixo.
-// Usado por:
-//   - pages/account/Account.jsx
-//   - pages/albums/Albums.jsx
-//   - pages/favorites/Favorites.jsx
-//   - pages/folders/Folders.jsx
-//   - pages/loose-photos/LoosePhotos.jsx
-//   - pages/menu/Menu.jsx
-//   - pages/onedrive/OneDrive.jsx
-//   - pages/photos/Photos.jsx
-//   - pages/trash/Trash.jsx
-//   - shared/components/photos/PhotoBrowser.jsx
+// Usado por: vários arquivos (11 no total)
 
 import { Link, NavLink } from 'react-router-dom';
 import useNodeDrop from '../../hooks/useNodeDrop';

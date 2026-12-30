@@ -62,3 +62,15 @@
 .folder-list li.drop-before::before, .folder-list li.drop-after::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
 .folder-list li.drop-before::before { top: -2px; }
 .folder-list li.drop-after::after { bottom: -2px; }
+
+/* Repetidas: um cartão por grupo, com as cópias lado a lado */
+.dup-group { margin: 14px var(--gutter) 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.dup-group > .mono { margin: 0 0 10px; color: var(--muted); }
+.dup-copies { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin: 0 0 14px; padding: 0; list-style: none; }
+.dup-copies li { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.dup-copies .tile { width: 100%; border-radius: 10px; }
+.dup-copies .out .tile img { opacity: 0.4; }
+.dup-info { flex: 1; font-size: 13px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.dup-info strong { display: block; color: var(--text); font-size: 15px; }
+.dup-copies .btn[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+.dup-copies .btn[aria-pressed='false'] { color: var(--danger); }

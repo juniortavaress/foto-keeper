@@ -4,7 +4,7 @@ from urllib.parse import quote
 from flask import Blueprint, Response, abort, jsonify, redirect, request
 
 from app.core.auth_decorator import login_required
-from app.services.photos import photo_service
+from app.services.photos import duplicate_service, photo_service
 
 photos_bp = Blueprint("photos", __name__)
 
@@ -112,6 +112,19 @@ def remove():
 @login_required
 def trash():
     return jsonify(photo_service.trash(_body().get("ids")))
+
+
+@photos_bp.get("/photos/duplicates")
+@login_required
+def duplicates():
+    return jsonify(duplicate_service.groups())
+
+
+@photos_bp.post("/photos/duplicates/resolve")
+@login_required
+def resolve_duplicates():
+    body = _body()
+    return jsonify(duplicate_service.resolve(body.get("keep"), body.get("remove")))
 
 
 @photos_bp.post("/photos/restore")

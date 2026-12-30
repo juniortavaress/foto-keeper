@@ -13,7 +13,7 @@ from app.core.errors import ApiError
 from app.core.extensions import db
 from app.models import Folder, Photo
 from app.services.folders.folder_service import names_of
-from app.services.onedrive import account, drive, graph
+from app.services.onedrive import account, drive, graph, hashes
 from app.services.onedrive.importer import FIELDS, _photo, media_mime
 
 log = logging.getLogger(__name__)
@@ -51,6 +51,11 @@ def _sync(acc) -> int:
     changed = _apply(items, root, full)
     acc.delta_link = link
     db.session.commit()
+    try:
+        hashes.fill_missing()
+        db.session.commit()
+    except ApiError:  # o hash é um extra: se falhar, tenta na próxima, sem derrubar a sincronização
+        db.session.rollback()
     return changed
 
 
@@ -109,6 +114,8 @@ def _apply(items: list[dict], root: str, full: bool) -> int:
             _photo(item, parent)
             changed += 1
             continue
+        # O arquivo pode ter sido editado direto lá: o hash acompanha o conteúdo
+        photo.content_hash, photo.size = hashes.hash_of(item), item.get("size") or photo.size
         parent_id = parent.id if parent else None
         if photo.folder_id != parent_id or photo.filename != item["name"][:255]:
             photo.folder, photo.filename = parent, item["name"][:255]

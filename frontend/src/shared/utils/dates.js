@@ -1,6 +1,7 @@
 // Datas das fotos em português: rótulo do dia na grade, ano, data longa e agrupamentos
 // (dias com poucas fotos se juntam aos vizinhos da mesma semana).
 // Usado por:
+//   - pages/duplicates/Duplicates.jsx
 //   - pages/photos/Photos.jsx
 //   - pages/viewer/Viewer.jsx
 //   - pages/viewer/components/InfoSheet.jsx

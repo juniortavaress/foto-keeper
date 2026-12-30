@@ -18,6 +18,7 @@ from app.core.extensions import db
 from app.models import AlbumPhoto, Folder, Photo
 from app.services.onedrive import account, graph
 from app.services.onedrive.change_log import record
+from app.services.onedrive.hashes import hash_of
 
 log = logging.getLogger(__name__)
 
@@ -172,6 +173,7 @@ def _photo(item: dict, folder: Folder | None) -> Photo:
     fs = item.get("fileSystemInfo") or {}
     photo.filename = item["name"][:255]
     photo.size = item.get("size") or 0
+    photo.content_hash = hash_of(item)
     photo.width = image.get("width") or 0
     photo.height = image.get("height") or 0
     photo.mime = (media_mime(item) or "image/jpeg")[:40]

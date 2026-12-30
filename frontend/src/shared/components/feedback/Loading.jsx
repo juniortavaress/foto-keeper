@@ -1,6 +1,7 @@
 // Carregando (um anel girando) ou o aviso de erro ao carregar.
 // Usado por:
 //   - pages/albums/Albums.jsx
+//   - pages/duplicates/Duplicates.jsx
 //   - pages/favorites/Favorites.jsx
 //   - pages/folders/Folders.jsx
 //   - pages/loose-photos/LoosePhotos.jsx

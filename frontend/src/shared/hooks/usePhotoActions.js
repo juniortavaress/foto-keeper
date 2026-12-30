@@ -1,5 +1,6 @@
 // Ações sobre fotos (favoritar, mover, adicionar, tirar do álbum, lixeira): chama a API, avisa e atualiza as telas.
 // Usado por:
+//   - pages/duplicates/Duplicates.jsx
 //   - pages/folders/Folders.jsx
 //   - pages/trash/Trash.jsx
 //   - pages/viewer/Viewer.jsx
@@ -56,6 +57,8 @@ export default function usePhotoActions() {
       (n) => (n ? `${said(n, 'adicionado', 'adicionados')} a ${name}` : `Já estavam em ${name}`)),
     remove: (ids, nodeId, name) => run('photos/remove', { ids, nodeId }, (n) => `${photosText(n)} fora de ${name}`),
     trash: (ids) => run('photos/trash', { ids }, (n) => `${said(n, 'foi', 'foram')} para a lixeira`),
+    resolveDuplicates: (keep, remove) => run('photos/duplicates/resolve', { keep, remove },
+      (n) => (n ? `${said(n, 'foi', 'foram')} para a lixeira` : 'Cópias mantidas')),
     restore: (ids) => run('photos/restore', { ids }, (n) => `${said(n, 'voltou', 'voltaram')} da lixeira`),
     purge: (ids) => run('trash/empty', { ids }, (n) => `${said(n, 'apagado', 'apagados')} de vez do app`),
   }), [run]);

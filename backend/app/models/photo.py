@@ -25,6 +25,8 @@ class Photo(db.Model):
     deleted_at = db.Column(db.DateTime(timezone=True), index=True)  # na lixeira desde
     trash_path = db.Column(db.String(500))  # pasta de onde saiu ("2026/Viagem"), recriada ao restaurar
     created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=now)
+    content_hash = db.Column(db.String(64))  # quickXorHash do OneDrive: igual (com o mesmo tamanho) = mesmo arquivo
+    duplicate_ok = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())  # repetida que a pessoa quis manter
     onedrive_item_id = db.Column(db.String(64), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
 

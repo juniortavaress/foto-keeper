@@ -3,6 +3,7 @@
 //   - app/Providers.jsx
 //   - pages/account/components/DeviceSettings.jsx
 //   - pages/albums/Albums.jsx
+//   - pages/duplicates/Duplicates.jsx
 //   - pages/folders/Folders.jsx
 //   - pages/onedrive/OneDrive.jsx
 //   - pages/trash/Trash.jsx
