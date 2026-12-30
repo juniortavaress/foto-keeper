@@ -63,14 +63,23 @@
 .folder-list li.drop-before::before { top: -2px; }
 .folder-list li.drop-after::after { bottom: -2px; }
 
-/* Repetidas: um cartão por grupo, com as cópias lado a lado */
-.dup-group { margin: 14px var(--gutter) 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.dup-group > .mono { margin: 0 0 10px; color: var(--muted); }
-.dup-copies { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin: 0 0 14px; padding: 0; list-style: none; }
+/* Repetidas: um cartão por grupo; as cópias dividem a largura e a selecionada fica */
+.dup-group { margin: 14px var(--gutter) 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.dup-group > .mono { margin: 0; padding: 14px 16px 0; color: var(--muted); }
+.dup-copies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 12px 16px 16px; list-style: none; }
 .dup-copies li { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.dup-copies .tile { width: 100%; border-radius: 10px; }
-.dup-copies .out .tile img { opacity: 0.4; }
-.dup-info { flex: 1; font-size: 13px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
-.dup-info strong { display: block; color: var(--text); font-size: 15px; }
-.dup-copies .btn[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
-.dup-copies .btn[aria-pressed='false'] { color: var(--danger); }
+.dup-copies .tile { width: 100%; flex: none; border-radius: 10px; }
+.dup-copies .tile .video-badge { top: auto; bottom: 6px; } /* em cima fica o check */
+.dup-copies .tile.on { box-shadow: 0 0 0 3px var(--accent); } /* contorno por fora: a foto não encolhe */
+.dup-copies .tile.on img { transform: none; }
+.dup-copies .out { opacity: 0.55; }
+.dup-info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; font-size: 14px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.dup-info strong { color: var(--text); font-size: 16px; }
+.dup-info .link-btn { padding: 6px 0; }
+.dup-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--line); color: var(--text-2); font-size: 15px; }
+.dup-foot .btn { flex: none; }
+@media (min-width: 700px) {
+  .dup-copies { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .dup-copies li { flex-direction: row; align-items: center; gap: 16px; }
+  .dup-copies .tile { width: 160px; }
+}

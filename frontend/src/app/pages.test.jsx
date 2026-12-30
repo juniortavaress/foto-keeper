@@ -484,24 +484,33 @@ describe('Menu and its screens', () => {
 
   const copies = () => [7, 8].map((id) => ({ ...photo({ id }), filename: `IMG_${id}.jpg`, size: 2400000, folder: '2026', albums: [] }));
 
-  it('keeps one copy by default and asks before removing the other', async () => {
-    const calls = mockApi({ 'GET photos/duplicates': [{ photos: copies() }], 'POST photos/duplicates/resolve': { changed: 1 } });
+  const resolved = (calls) => calls.filter((c) => c.path === 'photos/duplicates/resolve').map((c) => c.body);
+
+  it('starts with the first copy selected; each group applies its own selection and asks before deleting', async () => {
+    const other = [photo({ id: 20 }), photo({ id: 21 })].map((p) => ({ ...p, filename: `B_${p.id}.jpg`, size: 1, folder: '2026', albums: [] }));
+    const calls = mockApi({ 'GET photos/duplicates': [{ photos: copies() }, { photos: other }], 'POST photos/duplicates/resolve': { changed: 1 } });
     renderApp(<Duplicates />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Manter 1 e apagar 1' }));
-    expect(calls.some((c) => c.path === 'photos/duplicates/resolve')).toBe(false);
+    const second = await screen.findByRole('button', { name: 'Manter IMG_8.jpg' });
+    const [firstApply, otherApply] = screen.getAllByRole('button', { name: 'Aplicar' });
+    const first = screen.getByRole('button', { name: 'Manter IMG_7.jpg' });
+    expect(first).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(first);
+    expect(firstApply).toBeDisabled(); // nunca apagar todas
+    await userEvent.click(second);
+    expect(screen.getAllByText('1 fica, 1 vai para a lixeira')).toHaveLength(2);
+    expect(otherApply).toBeEnabled();
+    await userEvent.click(firstApply);
+    expect(resolved(calls)).toEqual([]);
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Apagar' }));
-    await waitFor(() => expect(calls.find((c) => c.path === 'photos/duplicates/resolve').body).toEqual({ keep: [7], remove: [8] }));
+    await waitFor(() => expect(resolved(calls)).toEqual([{ keep: [8], remove: [7] }]));
   });
 
-  it('can keep every copy, but never remove them all', async () => {
+  it('can keep every copy of a group', async () => {
     const calls = mockApi({ 'GET photos/duplicates': [{ photos: copies() }], 'POST photos/duplicates/resolve': { changed: 0 } });
     renderApp(<Duplicates />);
-    await userEvent.click(await screen.findByRole('button', { name: /IMG_7.jpg: fica/ }));
-    expect(screen.getByRole('button', { name: 'Escolha ao menos uma para ficar' })).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: /IMG_7.jpg: sai/ }));
-    await userEvent.click(screen.getByRole('button', { name: /IMG_8.jpg: sai/ }));
-    await userEvent.click(screen.getByRole('button', { name: 'Manter as 2' }));
-    await waitFor(() => expect(calls.find((c) => c.path === 'photos/duplicates/resolve').body).toEqual({ keep: [7, 8], remove: [] }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Manter IMG_8.jpg' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+    await waitFor(() => expect(resolved(calls)).toEqual([{ keep: [7, 8], remove: [] }]));
   });
 
   it('theme choice is saved and applied', async () => {
